@@ -165,7 +165,7 @@ describe('CheckInDialog', () => {
     })
   })
 
-  describe('code limits (#73)', () => {
+  describe('code format (#73)', () => {
     it('shows what is typed in capitals and submits it trimmed', async () => {
       const user = userEvent.setup()
       render(
@@ -184,37 +184,6 @@ describe('CheckInDialog', () => {
       )
       await user.type(screen.getByRole('textbox'), 'x'.repeat(30))
       expect((screen.getByRole('textbox') as HTMLInputElement).value).toHaveLength(15)
-    })
-
-    it('locks the form with a countdown after too many wrong codes', () => {
-      render(
-        <CheckInDialog
-          alreadyCheckedIn={false}
-          pending={false}
-          error="Too many attempts"
-          lockedUntil={Date.now() + 9.5 * 60_000}
-          onSubmit={noop}
-        />,
-      )
-      expect(screen.getByText('Too many tries')).toBeInTheDocument()
-      expect(screen.getByText(/paused for this session\. Try again in 10 min/)).toBeInTheDocument()
-      expect(screen.getByRole('textbox')).toBeDisabled()
-      expect(screen.getByRole('button', { name: 'Try again in 10 min' })).toBeDisabled()
-    })
-
-    it('unlocks once the lockout has passed', () => {
-      render(
-        <CheckInDialog
-          alreadyCheckedIn={false}
-          pending={false}
-          error="Too many attempts"
-          lockedUntil={Date.now() - 1_000}
-          onSubmit={noop}
-        />,
-      )
-      expect(screen.queryByText('Too many tries')).not.toBeInTheDocument()
-      expect(screen.queryByText("That code didn't match")).not.toBeInTheDocument()
-      expect(screen.getByRole('textbox')).toBeEnabled()
     })
   })
 })

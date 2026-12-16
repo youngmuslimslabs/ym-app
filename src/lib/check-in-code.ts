@@ -1,12 +1,8 @@
 // Session check-in code rules, shared by the admin editor and the attendee
-// check-in form. Mirrored server-side in check_in_to_session
-// (supabase/migrations/00025_check_in_attempt_limit.sql); change both together.
+// check-in form.
 
 /** Longest code an admin can set; longer attempts can never match. */
 export const CHECK_IN_CODE_MAX_LENGTH = 15
-/** Wrong codes allowed per session before check-in locks for a while. */
-export const CHECK_IN_MAX_FAILURES = 5
-export const CHECK_IN_LOCKOUT_MINUTES = 10
 
 /**
  * Codes are matched case-insensitively, so show and store them in capitals:

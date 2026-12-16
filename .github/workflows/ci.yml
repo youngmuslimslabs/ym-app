@@ -16,6 +16,8 @@ env:
   # Match netlify.toml NODE_VERSION so Bun uses the same Node runtime the
   # production build runs on (Netlify sets NODE_VERSION=20).
   NODE_VERSION: "20"
+  # `next build` runs out of memory at Node's ~2GB default. Match netlify.toml.
+  NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
   ci:

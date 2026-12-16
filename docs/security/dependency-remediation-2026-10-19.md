@@ -65,3 +65,8 @@ on `main` as well as on this branch. Two changes clear it:
 The scan counts above are from October. The full scan now reports 26 advisories:
 zero critical, 7 high. The high ones are in `dompurify`, `ws`, `undici` and
 `launch-editor`. They do not block CI and are not fixed here.
+
+Later the same day a critical Vite advisory was published
+([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)). Vite is
+only used by the test runner here, but it fails the CI audit, so it is pinned to
+7.3.8 through overrides.

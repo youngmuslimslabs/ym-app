@@ -48,3 +48,20 @@ does not apply migration 00026, change RLS or modify Workspace accounts.
 
 These are local compatibility and advisory checks, not a hosted authenticated
 acceptance test. Scanner results can change as new advisories are published.
+
+## Update, 2026-12-16
+
+Advisories published after the October scan made the critical CI audit fail again,
+on `main` as well as on this branch. Two changes clear it:
+
+- Next.js and eslint-config-next: 15.5.27 → 15.5.31. 15.5.28 fixes the critical
+  image-optimization advisory
+  ([GHSA-2464-fhr4-w9xw](https://github.com/advisories/GHSA-2464-fhr4-w9xw));
+  15.5.31 also fixes later advisories, including a middleware authorization bypass
+  ([GHSA-v3w4-h9c5-whmh](https://github.com/vercel/next.js/security/advisories/GHSA-v3w4-h9c5-whmh)).
+- `cross-spawn` is pinned to 7.1.2 through overrides
+  ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), Windows only).
+
+The scan counts above are from October. The full scan now reports 26 advisories:
+zero critical, 7 high. The high ones are in `dompurify`, `ws`, `undici` and
+`launch-editor`. They do not block CI and are not fixed here.

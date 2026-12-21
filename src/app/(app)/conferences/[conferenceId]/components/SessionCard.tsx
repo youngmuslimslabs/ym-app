@@ -70,7 +70,8 @@ export function SessionCard({
   )
 
   const showSignedUp = signedUp && (!ended || pendingCheckIn)
-  const hasStatusRow = showSignedUp || full || inProgress
+  const showEnded = ended && !pendingCheckIn
+  const hasStatusRow = showSignedUp || full || inProgress || showEnded
 
   return (
     <button
@@ -101,6 +102,14 @@ export function SessionCard({
           {full && (
             <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
               Full
+            </span>
+          )}
+          {/* Explicit finished state (#68). Skipped while check-in is still open
+              in the grace tail, where "Check in now" is the message that matters. */}
+          {showEnded && (
+            <span className="ym-eyebrow inline-flex items-center gap-1 text-muted-foreground">
+              <Check className="size-3" aria-hidden="true" />
+              Ended
             </span>
           )}
         </div>

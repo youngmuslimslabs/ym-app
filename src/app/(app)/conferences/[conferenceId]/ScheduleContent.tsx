@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/layout/page-header'
+import { useLastNonNull } from '@/hooks/use-last-non-null'
 import { cn } from '@/lib/utils'
 import { BRAND_PORTAL_CLASS, brandPortalProps } from './lib/brandPortal'
 import { ConferenceOnboardingBanner } from './components/ConferenceOnboardingBanner'
@@ -60,6 +61,13 @@ export function ScheduleContent({ initialView }: Props) {
   const openSession: Session | null = useMemo(
     () => view.sessions.find((s) => s.id === openSessionId) ?? null,
     [view.sessions, openSessionId]
+  )
+  // The sheet keeps rendering the last session while it animates closed —
+  // otherwise it swaps to an empty right-side placeholder mid-close (#57).
+  const sheetSessionId = useLastNonNull(openSessionId)
+  const sheetSession: Session | null = useMemo(
+    () => view.sessions.find((s) => s.id === sheetSessionId) ?? null,
+    [view.sessions, sheetSessionId]
   )
 
   function closeSheet() {
@@ -198,7 +206,10 @@ export function ScheduleContent({ initialView }: Props) {
   const dateRangeLabel = formatDateRange(conference.start_date, conference.end_date)
 
   return (
-    <div className="overflow-hidden pb-16">
+    // overflow-x-clip, not overflow-hidden: a hidden-overflow ancestor becomes
+    // the (non-scrolling) scroll container and silently disables the sticky
+    // day headers below (#68).
+    <div className="overflow-x-clip pb-16">
       <div className="mx-auto max-w-5xl px-6 pt-8 sm:px-10 sm:pt-12">
         <PageHeader
           title={conference.name}
@@ -232,12 +243,13 @@ export function ScheduleContent({ initialView }: Props) {
       />
 
       <SessionSheet
-        session={openSession}
+        open={openSession !== null}
+        session={sheetSession}
         timezone={conference.timezone}
-        signedUp={openSession ? view.mySignupSessionIds.has(openSession.id) : false}
-        checkedIn={openSession ? view.myCheckInSessionIds.has(openSession.id) : false}
-        feedback={openSession ? view.myFeedback[openSession.id] ?? null : null}
-        seatCount={openSession ? view.signupCounts[openSession.id] ?? 0 : 0}
+        signedUp={sheetSession ? view.mySignupSessionIds.has(sheetSession.id) : false}
+        checkedIn={sheetSession ? view.myCheckInSessionIds.has(sheetSession.id) : false}
+        feedback={sheetSession ? view.myFeedback[sheetSession.id] ?? null : null}
+        seatCount={sheetSession ? view.signupCounts[sheetSession.id] ?? 0 : 0}
         checkInError={checkInError}
         pending={pending}
         now={now}

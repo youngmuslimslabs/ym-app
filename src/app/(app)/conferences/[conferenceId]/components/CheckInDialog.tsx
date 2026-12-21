@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Clock, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CHECK_IN_CODE_MAX_LENGTH, formatCheckInCode } from '@/lib/check-in-code'
 
 interface Props {
   alreadyCheckedIn: boolean
@@ -26,6 +27,11 @@ export function CheckInDialog({
   onSubmit,
 }: Props) {
   const [code, setCode] = useState('')
+
+  const submit = () => {
+    const trimmed = code.trim()
+    if (trimmed && !pending) void onSubmit(trimmed)
+  }
 
   if (alreadyCheckedIn) {
     return (
@@ -86,14 +92,17 @@ export function CheckInDialog({
       </div>
       <Input
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={(e) => setCode(formatCheckInCode(e.target.value))}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && code.trim() && !pending) {
-            void onSubmit(code.trim())
-          }
+          if (e.key === 'Enter') submit()
         }}
         disabled={pending}
+        maxLength={CHECK_IN_CODE_MAX_LENGTH}
         autoComplete="one-time-code"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-label="Check-in code"
         placeholder="Enter code"
         className={cn(
           'mb-3 h-11 text-center font-mono tracking-widest',
@@ -103,7 +112,7 @@ export function CheckInDialog({
       <Button
         className="h-11 w-full"
         disabled={!code.trim() || pending}
-        onClick={() => { void onSubmit(code.trim()) }}
+        onClick={submit}
       >
         {pending ? 'Checking in…' : error ? 'Try again' : 'Check in'}
       </Button>

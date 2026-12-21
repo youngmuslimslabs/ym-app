@@ -1,5 +1,9 @@
 # YM App — Product Roadmap
 
+## 2026-12-21 — Database security guards (#82, split out of #106)
+
+- **[IN REVIEW] Migration `00026_security_audit_guards.sql` (NOT applied to prod, needs owner approval):** organization reads now require a linked `@youngmuslims.com` profile (an outside Google account could otherwise read the directory straight from Supabase), members can no longer rewrite their own email/login link, system roles (Event Admin) can't be deleted or retagged by their holder (#47's fix), and signed-out callers can't run the session RPCs. Tests: `supabase/tests/security.sql`, run by the new Database regression workflow. Before applying live: run `supabase/audits/access-inventory.sql` read-only, back up, apply, then check sign-in, onboarding, profile save and the directory as a member and an admin.
+
 ## 2026-10-19 — Issue templates (#80)
 
 - ✅ **[DONE — implementation]** Added GitHub forms for bugs, features, parent initiatives and implementation tasks/sub-issues. Required fields capture reproducibility or acceptance/verification, and the contributor guide explains native hierarchy. YAML and form structure validated locally. **Pending:** merge to main so the issue chooser can display them; no existing issue or board ownership was changed.

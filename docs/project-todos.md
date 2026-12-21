@@ -8,6 +8,7 @@
 
 ## Design reconciliation — 4 November 2026
 
+- ✅ **[DONE] #104 reconciliation:** 392 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
 - ✅ **[DONE] #103 reconciliation:** 394 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
 - ✅ **[DONE] #102 reconciliation:** 394 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
 

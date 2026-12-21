@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CalendarDays, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SessionCard } from './SessionCard'
 import { GRACE_MS } from '../lib/checkInWindow'
@@ -64,14 +64,17 @@ export function DaySchedule(props: Props) {
 
   if (days.length === 0) {
     return (
-      <div className="px-6 md:px-8 py-16 text-center text-sm text-muted-foreground">
-        No sessions scheduled yet.
+      <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-6 py-16 text-center sm:px-10">
+        <div className="rounded-full bg-muted/50 p-4">
+          <CalendarDays className="size-6 text-muted-foreground" aria-hidden="true" />
+        </div>
+        <p className="text-sm text-muted-foreground">No sessions scheduled yet.</p>
       </div>
     )
   }
 
   return (
-    <div className="pb-16">
+    <div className="mx-auto max-w-5xl">
       {days.map((day) => {
         const ended = dayEnded(day)
         const expanded = isExpanded(day)
@@ -80,18 +83,18 @@ export function DaySchedule(props: Props) {
           0
         )
         const heading = (
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-primary">
+          <h2 className="ym-h2">
             {day.dayKey === todayKey && (
               <>
-                <span className="text-foreground">Today ·</span>{' '}
+                <span className="text-primary">Today ·</span>{' '}
               </>
             )}
             {day.dayLabel}
           </h2>
         )
         return (
-          <section key={day.dayKey}>
-            <div className="sticky top-0 z-10 bg-muted backdrop-blur supports-[backdrop-filter]:bg-muted/90 border-y">
+          <section key={day.dayKey} className="mt-10">
+            <div className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
               {ended ? (
                 <button
                   type="button"
@@ -99,35 +102,35 @@ export function DaySchedule(props: Props) {
                     setExpandedOverride((prev) => ({ ...prev, [day.dayKey]: !expanded }))
                   }
                   aria-expanded={expanded}
-                  className="flex w-full items-center gap-3 px-6 md:px-8 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="flex w-full items-center gap-3 px-6 py-3 text-left sm:px-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {heading}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {sessionCount} {sessionCount === 1 ? 'session' : 'sessions'} · Ended
                   </span>
                   <ChevronDown
-                    className={cn('h-4 w-4 text-muted-foreground transition-transform', expanded && 'rotate-180')}
+                    aria-hidden="true"
+                    className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')}
                   />
                 </button>
               ) : (
-                <div className="px-6 md:px-8 py-3">{heading}</div>
+                <div className="px-6 py-3 sm:px-10">{heading}</div>
               )}
             </div>
 
             {expanded && (
-              <div className="px-6 md:px-8 pt-6 space-y-8">
+              <div className="space-y-8 px-6 pt-6 sm:px-10">
                 {day.blocks.map((block) => (
                   <div
                     key={`${day.dayKey}-${block.startMs}-${block.endMs}`}
                     id={blockDomId(block)}
-                    // Clears the sticky day header when jumped to.
-                    className="scroll-mt-16"
+                    // scroll-mt clears the sticky day header when jumped to.
+                    className="scroll-mt-16 md:grid md:grid-cols-[7.5rem_1fr] md:gap-6"
                   >
-                    <div className="flex items-baseline gap-3 mb-3">
-                      <div className="text-sm font-semibold tabular-nums">{block.startLabel}</div>
-                      <div className="text-xs text-muted-foreground">–</div>
-                      <div className="text-sm text-muted-foreground tabular-nums">{block.endLabel}</div>
-                      <div className="h-px bg-border flex-1 ml-2" />
+                    <div className="mb-3 flex items-baseline gap-2 tabular-nums md:mb-0 md:block md:pt-5">
+                      <div className="text-sm font-bold">{block.startLabel}</div>
+                      <div className="text-xs text-muted-foreground md:hidden" aria-hidden="true">–</div>
+                      <div className="text-sm text-muted-foreground">{block.endLabel}</div>
                     </div>
                     <div className="grid gap-3">
                       {block.sessions.map((session) => (

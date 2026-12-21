@@ -14,9 +14,12 @@ interface QuickActionListProps {
 
 export function QuickActionList({ actions }: QuickActionListProps) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="divide-y divide-border overflow-hidden rounded-3xl border bg-card">
       {actions.map((action) => (
-        <QuickActionRow key={action.href} {...action} />
+        <QuickActionRow
+          key={action.href}
+          {...action}
+        />
       ))}
     </div>
   )

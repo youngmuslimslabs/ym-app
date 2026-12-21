@@ -6,6 +6,7 @@ import { ServiceWorkerRegistration } from "@/components/providers/ServiceWorkerR
 import { IOSInstallPrompt } from "@/components/pwa/IOSInstallPrompt";
 import { Toaster } from "@/components/ui/sonner";
 import { PostHogPageView } from "@/components/PostHogPageView";
+import { boldonse, figtree } from "@/lib/brand-fonts";
 import { PHProvider } from "./providers";
 import "./globals.css";
 
@@ -21,10 +22,13 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+// No maximumScale: locking zoom stops people pinch-zooming to read (WCAG
+// 1.4.4). iOS's zoom-on-focus is avoided instead by keeping every text field
+// at 16px or more on phones (Input, Textarea and CommandInput are text-base
+// below md).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
@@ -54,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${figtree.variable} ${boldonse.variable}`}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

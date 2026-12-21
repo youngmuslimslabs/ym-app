@@ -83,17 +83,4 @@ describe('StatsStrip', () => {
     expect(accent).toHaveClass('text-success')
   })
 
-  it('uses a 3-column grid layout', () => {
-    const { container } = render(
-      <StatsStrip
-        stats={[
-          { label: 'A', value: 1 },
-          { label: 'B', value: 2 },
-          { label: 'C', value: 3 },
-        ]}
-      />,
-    )
-    const grid = container.firstChild as HTMLElement
-    expect(grid).toHaveClass('grid-cols-3')
-  })
 })

@@ -7,13 +7,29 @@
 - **On hold:** mixed #99/#101, Profile #104/#111, editor #105, Login #112, Home #113, onboarding #114. Existing branches preserved. Directory #102 and member conferences #103 require feature/screen scope reconciliation before delivery; do not pull in the held parent #99.
 - **Still open:** current-head hosted preview, hosted audit remediation and isolated authenticated validation. Finance expansion remains deferred.
 
+## 2026-10-19 — Issue templates (#80)
+
+- ✅ **[DONE — implementation]** Added GitHub forms for bugs, features, parent initiatives and implementation tasks/sub-issues. Required fields capture reproducibility or acceptance/verification, and the contributor guide explains native hierarchy. YAML and form structure validated locally. **Pending:** merge to main so the issue chooser can display them; no existing issue or board ownership was changed.
 
 > **Immediate goal: get the app working to test live at a convention on ~July 14 2026 (2 weeks away).** Prioritize "does it work for real users" over full production hardening. Work top-down: items are ordered by priority within each tier (P0 → P2). Audit-surfaced items are tagged `[AUDIT]` with file:line references.
 
 ## Design reconciliation — 4 November 2026
 
+- ✅ **[DONE] #105 reconciliation:** 397 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
+- ✅ **[DONE] #104 reconciliation:** 392 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
+- ✅ **[DONE] #103 reconciliation:** 394 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
+- ✅ **[DONE] #102 reconciliation:** 394 tests, type checking and lint pass (existing warnings only). Visual/layout approval remains pending. Reconciled with the shared parent; program-specific fields, props and theme reads removed. Earlier visual/layout work remains a draft for comparison against the current Figma. No unreviewed navigation, section-saving or mobile-editor behavior is introduced.
+
 - **Confirmed:** one shared experience; no program choice or separate Brothers/Sisters app themes. Historical logo assets and palette references may be retained; archived theme CSS is not imported.
+- **[IN REVIEW] #99:** removed program queries/writes, required choice, prompt, cookie theming and directory/profile fields. Old bookmarks recover through existing gates; the unapplied program SQL is reference only. No database was changed. Existing performance work and unified official logos are retained. Broader visual alignment remains design review.
 - **[IN REVIEW] #88:** shared opt-in foundation; existing routes remain unchanged. Broader navigation, Profile section restructuring, completion-step removal, role approval and mobile editor UX remain review proposals.
+
+## Design implementation — 4 November 2026
+
+- **Confirmed:** one shared member experience; program choice and separate Brothers/Sisters themes are superseded. Do not merge the old program branch as product direction.
+- ✅ **[DONE] Save recovery foundation:** Profile uses a full-width footer; save failures persist with one Retry action; duplicate submissions are blocked. Pushed in draft [PR #111](https://github.com/youngmuslimslabs/ym-app/pull/111). Verified with four regression tests, all 379 tests, type checking, lint and a frozen-dependency Next 15.5.24 build; mock responsive checks at 375/393/430/1280px. CI is blocked by the existing critical dependency audit; E2E and a Netlify preview remain unavailable. Broader Profile restructuring remains a design proposal.
+- **Open:** refresh dependency remediation (the current critical audit also covers Next 15.5.27, used in existing PR #109), obtain green CI/preview, and validate the authenticated Profile flow in an isolated environment.
+- **Open:** review the revised Figma exemplars and settle navigation, completion-screen removal, directory visibility, role approval routing, and the mobile editor before implementing those behaviors. Finance expansion stays deferred.
 
 ## Confirmed product decisions (do not relitigate)
 
@@ -22,6 +38,7 @@
 - **PostHog is the error-monitoring + analytics tool.** No separate Sentry.
 - **No communications plan.**
 - **Intra-org PII visibility is acceptable.** Internal staff seeing each other's phone / personal email / ethnicity / DOB is fine; no field-level restriction needed.
+- **One shared experience.** No required program field, program choice, cookie-based member theme, or separate Brothers/Sisters app. This supersedes the 28 September decision. Keep the label **Nationality** for now; the storage key remains compatible.
 - **Freeze deploys to `main` during the convention weekend.** Avoids the PWA service worker swapping versions in attendees' open sessions mid-check-in (the optional reload-prompt code fix stays at P2 #28).
 
 ## Data population model (how real data gets in)
@@ -66,6 +83,8 @@ Single environment — no `dev`/`staging`. Cut `feature/*` from `main`; test on 
 8. ✅ **[DONE] Upgrade Supabase to Pro tier** `[AUDIT]` — ⚠️ **Confirmed FREE in the dashboard 2026-06-30** (project `ym-app-dev`) — this is now a hard blocker, not just a check. A Free-tier project **auto-pauses after ~7 days of inactivity** (prod goes fully offline) and has no PITR. **Before upgrading, verify `ym-app-dev` is the same project the prod Netlify env (`NEXT_PUBLIC_SUPABASE_URL`) points at** — the URL Config in #7 was set on `ym-app-dev`, so if prod points elsewhere that work landed on the wrong project. Upgrading also enables daily backups for P1.
 
 9. **[P0] Manual RLS policy review** — ✅ the role self-assignment path (#2) is now **verified enforced on prod**. **Still open:** the `check_in_code` column read by attendees (`00013:421-430` — column-stripping in the query is cosmetic, so any attendee can read every session's check-in code and forge check-ins). Re-sweep the rest against real users once more onboard.
+
+   **2026-10-19 #82 dependency remediation:** ✅ **[DONE — compatible updates]** Updated framework/test/native/realtime dependency chains and patched nested PostCSS/parser versions. Full scan reduced from 90 advisories (46 high) to one unpatched build-tool advisory (`braces`); production scan reports zero. 375 tests/coverage, production build, typecheck, lint and image/WebSocket smoke checks pass; Bun 1.2.21 frozen install verified. See `docs/security/dependency-remediation-2026-10-19.md`. **2026-12-16:** newer advisories broke the critical CI audit again; Next.js is now 15.5.31 and `cross-spawn` is pinned to 7.1.2, zero critical remain. **Still open:** 7 newer high advisories (`dompurify`, `ws`, `undici`, `launch-editor`), upstream braces fix, security review/merge and the live database acceptance from PR #106.
 
 10. **[P0] End-to-end auth flow test** — manual, owner-assigned gate: confirm sign-in → onboarding (roles + membership saved) → directory works on the prod domain with a real account, immediately before go-live. *Update (this session): the sign-in → onboarding **save** path was verified on prod — the `auth_id`-link bug (#37) that made every save fail is fixed (the failing `auth_id` lookup went 406 → 200). Full gate still open: needs geography seed (#1) so roles + membership can actually be picked, then a real end-to-end run before go-live.*
 
@@ -155,6 +174,10 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 
 ## Quality & Test Hardening (begin right after launch)
 
+### 2026-10-19 — Shared developer workflows (#87)
+
+- ✅ **[DONE — implementation]** Added repository skills for code review, regression testing, browser verification and release readiness. Corrected the existing database skill's stale disposable-DB assumption and reset/ledger-rewrite workflow; the shared project is live and populated. Both project skill directories reference one canonical copy. Frontmatter/naming validated and repository commands/references reviewed. No global skill installation or production workflow execution was performed. Adoption by the team follows merge.
+
 - Authenticated onboarding E2E (un-skip `e2e/onboarding.spec.ts:29`) — **first item post-launch**; every merge to prod is unguarded until then. Needs a seeded test user + `storageState` fixture.
 - Authenticated auth E2E — signed-in redirects, domain validation (un-skip `e2e/auth.spec.ts:61`)
 - Component tests for onboarding steps 2–5, 7
@@ -178,7 +201,8 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 ## UI / UX Polish
 
 - **Wire up dark mode toggle** — `darkMode: ['class']` + dark OKLCH tokens exist, but nothing adds the `dark` class to `<html>`. Needs `next-themes` or a hand-rolled toggle.
-- **Home "Who you are" — many-role overflow** `[LOW]` — `home/page.tsx:50` renders all active roles as a single `join(' · ')` line with no truncation/wrap strategy. Works as designed today; only a concern if a member holds many roles (long run-on line on narrow screens). Decide truncation vs wrap-to-chips if it ever looks bad. *(Noted from Ali Ilyas feedback re: multiple roles, 2026-07-08.)*
+- **Superseded design history — brand rollout** — pass 1 (2026-09-28, branch `feature/redesign-pass-1`) redesigned Login and Home and added the type scale (`.ym-*`), `PageHeader`, `BrandBlob`/`BrandWave`, `LocalLockup`, `MemberAvatar` and the `highlight` token. Review feedback (Omar): pass 1 overused Boldonse and felt too blue. Pass 2 offered three variations (A Warm Snow, B Obsidian, C Palette blocks). **B, Obsidian, was picked (2026-09-28) and is built into Login + Home**: one Deep Obsidian block per screen, a white sidebar, Boldonse once per screen (the Login headline, the member's name on Home, page titles elsewhere), and the side colour only on accents. The variations page is removed. Per Omar's review the brand is **opt-in**: tokens live under `data-theme="ym"` and a screen adopts it by being wrapped in `<BrandScope>` (a route `layout.tsx`), one draft PR per screen. Done: Login, Home, the onboarding side step, `/design-system`. Next: People, Profile, Conferences, Admin (swap title blocks to `PageHeader`). `MemberAvatar` is already rolled out (see Recently shipped). Later: 44px tap targets, dialog margin on mobile, badge status variants, shared `EmptyState` + `ResponsiveSheet`, mobile bottom nav, copy in the brand voice. Photos from the Brandbook are **not** used yet; Omar asked that something in the book not be shown, so get sign-off first.
+- ~~**Home "Who you are" — many-role overflow**~~ — resolved by the redesign: roles now render as wrapping chips in the Home hero.
 - Finalize loading/error state patterns across the app
 - Onboarding motion & transitions (use the `frontend-design` skill): page transitions, step 7 celebration, segmented step indicator, step 1 welcome reveal, micro-interactions
 - PWA: test standalone mode on iOS Safari; consider splash screen config; revisit `IOSInstallPrompt` (animations, timing, analytics)
@@ -187,6 +211,9 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
   > Afghan, Albanian, Algerian, American, Andorran, Angolan, Antiguan, Argentine, Armenian, Australian, Austrian, Azerbaijani, Bahamian, Bahraini, Bangladeshi, Barbadian, Belarusian, Belgian, Belizean, Beninese, Bhutanese, Bolivian, Bosnian, Botswanan, Brazilian, British, Bruneian, Bulgarian, Burkinabé, Burmese, Burundian, Cambodian, Cameroonian, Canadian, Cape Verdean, Central African, Chadian, Chilean, Chinese, Colombian, Comoran, Congolese, Costa Rican, Croatian, Cuban, Cypriot, Czech, Danish, Djiboutian, Dominican, Dutch, East Timorese, Ecuadorian, Egyptian, Emirati, Equatorial Guinean, Eritrean, Estonian, Ethiopian, Fijian, Filipino, Finnish, French, Gabonese, Gambian, Georgian, German, Ghanaian, Greek, Grenadian, Guatemalan, Guinean, Guinea-Bissauan, Guyanese, Haitian, Honduran, Hungarian, Icelandic, Indian, Indonesian, Iranian, Iraqi, Irish, Israeli, Italian, Ivorian, Jamaican, Japanese, Jordanian, Kazakh, Kenyan, I-Kiribati, Kosovar, Kuwaiti, Kyrgyz, Laotian, Latvian, Lebanese, Basotho, Liberian, Libyan, Liechtensteiner, Lithuanian, Luxembourgish, Macedonian, Malagasy, Malawian, Malaysian, Maldivian, Malian, Maltese, Marshallese, Mauritanian, Mauritian, Mexican, Micronesian, Moldovan, Monégasque, Mongolian, Montenegrin, Moroccan, Mozambican, Namibian, Nauruan, Nepali, New Zealander, Nicaraguan, Nigerien, Nigerian, North Korean, Norwegian, Omani, Pakistani, Palauan, Palestinian, Panamanian, Papua New Guinean, Paraguayan, Peruvian, Polish, Portuguese, Qatari, Romanian, Russian, Rwandan, Saint Lucian, Salvadoran, Samoan, San Marinese, São Toméan, Saudi, Senegalese, Serbian, Seychellois, Sierra Leonean, Singaporean, Slovak, Slovenian, Solomon Islander, Somali, South African, South Korean, South Sudanese, Spanish, Sri Lankan, Sudanese, Surinamese, Swazi, Swedish, Swiss, Syrian, Taiwanese, Tajik, Tanzanian, Thai, Togolese, Tongan, Trinidadian, Tunisian, Turkish, Turkmen, Tuvaluan, Ugandan, Ukrainian, Uruguayan, Uzbek, Vanuatuan, Venezuelan, Vietnamese, Yemeni, Zambian, Zimbabwean, Other
 
 ## New Features
+
+- **[SUPERSEDED — reference only] Brothers/Sisters side field and admin correction UI.** Removed from the active shared experience. PR #93 is closed; former migration 00024 is archived under `docs/reference/00024_users_side.sql.txt` and must not be applied. No production schema was changed.
+
 
 - **Org Chart** — visual hierarchy explorer (separate from the directory)
   - Option A: geographic only (Region → Subregion → NN); Option B: scoped by track (Geographic / Cabinet / Cloud)
@@ -206,6 +233,10 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 
 ## Exploratory Spikes (research / ideation — no implementation yet)
 
+### 2026-10-19 — Workspace account audit (#84)
+
+- ✅ **[DONE — tooling]** Added read-only, customer-wide Directory collection plus JSON/Admin-CSV audit input. Produces private inventory/findings and an unapproved account/alias review plan; namesakes, unknown admin status and address conflicts are handled conservatively. Synthetic unit/CLI tests and TypeScript validation cover the tool. **Pending:** real Directory access/export, review with the existing issue owner, approved account-specific changes and post-change login/mail checks. No Workspace or app account was changed.
+
 - **Employment data integration** — referral network across members' companies (LinkedIn API limits, privacy/GDPR)
 - **Collective social media feed** — unified Instagram feed across NeighborNets (API restrictions, moderation)
 - **User engagement & retention** — social features, gamification, community features, personal value (prayer times, masjid info), notifications
@@ -214,6 +245,23 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 
 ## Recently shipped / corrections
 
+- **2026-09-28 branded avatars everywhere** (branch `feature/redesign-pass-1`, local): People cards, People table, person page, own profile and the admin attendee picker use `MemberAvatar`, which shows initials on the side colour and the photo only when it loads, so expired Google photos no longer show broken. Initials are Figtree, not Boldonse.
+- **2026-09-28 Phase 2 bug batch** (branch `fix/phase-2-bugs` off `fix/perf-pass`, local, 6 commits, all verified in the app against local Supabase):
+  - Phone autofill `+1` fix.
+  - No profile fetch for signed-out visitors.
+  - Pinch-zoom allowed (the Command search box moved to 16px on phones so iOS doesn't zoom on focus).
+  - `?next=` kept through `/login`, same-site only.
+  - #74 Event Admin never displayed.
+  - #69 Admin Tools sidebar link.
+  - Note: until this merges, the redesign branch still shows Event Admin on People cards.
+
+- **2026-09-28 backlog batch: #61, #73, #64, #54, #68** ✅ **[DONE locally, not pushed]** (branch `fix/backlog-tickets` off `fix/phase-2-bugs`). Each was verified headlessly against local Docker Supabase. 418 tests pass, tsc clean.
+  - **#61 onboarding stuck:** the member's video shows "Enter the app" flipping back to idle on every tap in the installed app. The CTA re-enabled as soon as `router.push` returned, before /home loaded, so each re-tap re-ran every write and restarted the navigation. Now `EnterAppButton` stays pending, success does `location.replace('/home')`, and thrown errors toast plus capture `onboarding_error`. Separate, not fixed: the iOS "Install YM App" prompt can cover this CTA in Safari.
+  - **#73 check-in codes:** the client shows codes in capitals and caps them at 15 chars; the admin code field stores capitals. Migration **`00025_check_in_null_code.sql` (NOT applied to prod, needs owner approval)** fixes a hole where a `NULL` code checked the member in, and trims both sides. A 5-try lockout was built and then removed before merge (owner call, 2026-12-16): attendees can already read `check_in_code` through the API (item 9), so it would mostly have locked out people mistyping.
+  - **#64 duplicate names:** amir picker namesakes show their subregion, then "NeighborNet · subregion", then email. Combobox search matches every typed word.
+  - **#54 admin attendees:** the tab is split into "Attendees (N)" and "Add people" (only non-attendees).
+  - **#68 live schedule:** jumps to the current block, collapses fully ended days, adds a "Today" label and an "Ended" badge, and fixes sticky day headers (the root `overflow-hidden` had disabled them).
+  - **#48 login glitch:** still open. The replay (session 2026-07-10 21:45 UTC) postdates PR #43, so it's not stale. It needs the PostHog replay to diagnose.
 - **2026-07-11 session check-in grace widened to 60 min** ✅ **[DONE]** — `GRACE_MINUTES` in `src/app/(app)/conferences/[conferenceId]/lib/checkInWindow.ts` bumped from 15 → 60, and the mirrored server-side `interval '15 minutes'` in `signup_for_session` / `cancel_signup` bumped alongside (baseline `00001_initial_schema.sql` updated for greenfield replay; incremental `supabase/migrations/00023_grace_60_minutes.sql` `CREATE OR REPLACE`s both functions for the live DB). No mechanic change — same removability invariant, same error surface, just a longer tail. Unit + component tests updated to the new 16:00 boundary. Remote migration still needs to be applied (`psql --single-transaction -f 00023_grace_60_minutes.sql`).
 - **2026-07-11 session check-in grace period + feedback gating (issue #53)** ✅ **[DONE + VERIFIED LIVE]** — check-in now stays open for the whole session **plus a 15-min grace tail** after `end_at` (was: closed instantly at end); feedback opens at session end and only for checked-in attendees; checking in during the tail flips the sheet straight into the feedback form (same motion). State machine centralized in `lib/checkInWindow.ts` (`GRACE_MINUTES=15`, `getSessionState` → `{window, slot}`) consumed by both `SessionCard` and `SessionSheet` so they can't disagree; card chrome follows "bright while an action is wanted" (grace nudge + pending feedback stay active; dims once nothing is left to ask). **Enforcement is app-layer by explicit owner decision** (internal app, no bypass payoff; a drafted DB migration — RPC window gate + feedback RLS dependency — was deliberately dropped; the pre-existing `end_at < now()` feedback RLS gate remains). High-effort review: 6 findings, 5 fixed (incl. a sticky latch so a 60s clock tick can't unmount a half-typed code), 1 accepted (clock-skew feedback-RLS edge at `end_at`, self-correcting). **Verified end-to-end against the real app + dev DB** (Playwright, disposable magic-link user): wrong code rejected, grace check-in → same-motion feedback → rating persisted through RLS, missed session locked, live session's feedback correctly held until end; test data fully deleted after. 333 tests pass. Design doc: `docs/plans/2026-07-11-session-checkin-grace-feedback-design.md`.
 - **2026-07-11 mobile overlay modals** ✅ **[DONE — code, pending visual QA + 1 data fix]** (branch `fix/mobile-overlay-modals`, design at `docs/plans/2026-07-11-mobile-overlay-modals-design.md`) — fixes issues **#59** (onboarding roles dropdown glitchy), **#51** (DOB date picker cut off), **#63** (profile project-role-type dropdown off-screen). Root cause: every affected overlay is a Radix primitive *anchored to its trigger*; on ≤393px viewports the collision math clips/scroll-locks it. Fix is a hybrid gated on the existing `useIsMobile()` (≤767px), **desktop unchanged**: `SearchableCombobox` → bottom `Sheet` on mobile (keyboard-safe, `max-h-[85dvh]`, search pinned top); `DatePicker` → centered `Dialog` on mobile (`max-w-[calc(100vw-2rem)]`, now also closes on select); new **`ResponsiveSelect`** (`src/components/responsive-select.tsx`) → centered `Dialog` option list on mobile, wired into onboarding `SelectStep` (also fixes subregion + neighbornet steps). Bonus: fixed a latent jsdom gap — `vitest.setup.ts` now stubs `window.matchMedia` so `useIsMobile()` consumers default to desktop in tests. Full gate green locally: **307 tests, tsc clean, lint 0 errors, build OK**. New component tests cover both mobile/desktop branches. **Still owed:** real-device visual QA at 329/375/393/430px — **top check: on a phone, pick a role in onboarding and confirm the next step is tappable** (review flagged a possible stuck-body if unmounting the open Radix modal on auto-advance; mechanism analysis says hard-unmount cleans up synchronously and jsdom agrees, but confirm on real mobile Safari). **Decided not to do:** #51's secondary AC to remove/fix Shaheer Ghazenfer's DOB — the correct value is unknown, so nulling or guessing it is worse than leaving it (owner call, 2026-07-11). **High-effort code review applied** (2026-07-11): fixed a11y listbox/option roles + scroll-selected-into-view on `ResponsiveSelect`, reset combobox search on dismiss, and cleared the Sheet Close-button/search overlap. Accepted as known tradeoff: 1-frame desktop flash from `useIsMobile()` (matches existing sidebar). **Deferred follow-up:** extract a shared responsive-overlay primitive to replace the branch hand-rolled 3× across ResponsiveSelect/DatePicker/SearchableCombobox — revisit once the pattern stops changing.
@@ -225,3 +273,13 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 - Resolved: local jsdom CJS load error — the `lru-cache` override in `package.json` fixed it; the full vitest suite runs clean locally.
 - **CI already runs the full gate** — lint + tsc + `bun audit` + `vitest --coverage` + `next build` + Playwright e2e (`ci.yml`). The remaining gap is making it *blocking* (P1 #20), not adding steps.
 - 4 silent-data-loss holes in the admin schedule editor; color-coded role badge variants (PR #21); iOS Safari install banner (`IOSInstallPrompt`)
+
+### Figma implementation — 2026-11-04
+- ✅ **[DONE]** Login layout translated from Figma 109:196 / 109:350: Figtree, unified logo, exact decorative SVGs, quiet centered layout; real Google Identity Services retained. Wrong-account alert and signing-in status remain accessible. Layout review fixtures and responsive checks tracked in the follow-on preview PR.
+- Home and onboarding implementation are pushed in draft #113/#114; Login is draft #112. Profile overview, navigation restructure, and mobile session-editor proposals still require product review.
+
+- ✅ **[DONE]** Figma Home content implemented (107:2 / 109:7975): green attendance card, desktop identity, list shortcuts, yellow community counts, matching loading/empty/live states. Retains existing data queries and navigation; actual available metrics used, no fabricated check-in count.
+
+- ✅ **[DONE]** Figma onboarding geography (109:8791 / 109:8813): searchable visible choices, explicit Continue, dependent NeighborNet reset and Back preservation; shared Figtree framing and 8-step progress. Keeps Nationality, Role dropdown and Done. Persistent save failure retains answers and retries; production reference IDs remain injected by the authenticated page.
+
+- ✅ **[DONE]** Current screen stack validation: 392/392 full-suite tests, then 57/57 affected Home/onboarding tests after browser refinements. Types, lint (3 existing warnings) and frozen Next 15.5.24 production build pass. Sample browser review at 375/393/430/1280px; no overflow; role-empty guidance visible on mobile. #101 is review-only. Authenticated testing in an isolated environment and a current-head hosted preview remain open.

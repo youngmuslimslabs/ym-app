@@ -1,7 +1,7 @@
 # YM App - Claude Code Rules
 
 ## Stack
-- Next.js 15.5.7 (App Router), React 19, TypeScript (strict), Tailwind CSS 3, shadcn/ui (new-york style)
+- Next.js 15.5.31 (App Router), React 19, TypeScript (strict), Tailwind CSS 3, shadcn/ui (new-york style)
 - Supabase (Auth + Database), Google OAuth
 - **Package manager: Bun** (`bun install`, `bun run dev`, `bun run build`)
 
@@ -22,7 +22,10 @@
 - OKLCH color tokens in CSS variables, Tailwind wraps with `oklch(var(...) / <alpha-value>)`
 - Sidebar tokens use HSL (separate system from main OKLCH tokens)
 - Brand color: `#254FA0` → `oklch(0.445 0.14 261.872)` light, `oklch(0.65 0.14 261.872)` dark. This is what every existing screen uses; `:root` and `.dark` are the legacy tokens.
-- **Brand theme is opt-in, not global** — the Brandbook palette (Royal Blue `#234080`, Warm Snow, Obsidian sidebar), Figtree and -2% tracking only apply inside `data-theme="ym"` (currently just `/design-system`, via its `layout.tsx`, which also loads the fonts). Brothers/Sisters themes are `data-side="brothers|sisters"` on any subtree. Adopt the brand screen by screen, each in its own draft PR, never by editing `:root`. `brand-*` Tailwind colors are fixed (not themed) and support `/opacity`.
+- **The brand is opt-in.** Use the single shared `<BrandScope>` (`data-theme="ym"`) in route layouts. No program choice, themes, cookie, or per-member side fields. Superseded program assets remain reference material only.
+- Current reviewed screen layouts use Figtree headings and the purposeful full brand palette. Figma and `YM-BUILD-MAP.md` supersede the old Obsidian hero direction. Keep unreviewed Profile/navigation/session-editor proposals out of implementation.
+- Page titles normally use `PageHeader`; Login and onboarding have their own accessible screen headings.
+- Brand pieces live in `components/brand/`: `BrandScope`, `Logo`, `BrandBlob`/`BrandWave` (organic shapes, `currentColor`), `LocalLockup`, `MemberAvatar` (use it for every member avatar)
 - Animations: `duration-200` standardized across custom components (shadcn primitives keep their own timing)
 - Card padding: `p-6`. Empty states: Lucide icon in `rounded-full bg-muted/50 p-4`, no emojis, no CTAs
 - Responsive: test at 375px, 393px, 430px, 1280px+
@@ -73,6 +76,7 @@ All profile list sections use `ExpandableCardList` → `ExpandableCard` and must
 
 ## Git
 - Conventional commits: `feat:`, `fix:`, `docs:`, etc.
+- Create regular PRs by default; use a draft only when explicitly requested.
 - **NEVER include Claude as co-author or add AI-generated footers**
 - Branches: `main` is the integration branch; cut `feature/*` from `main` and merge back to `main`
 - Pre-prod, no `dev` or staging branch — revisit when we go to production

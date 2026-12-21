@@ -3,12 +3,14 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 interface EnterAppButtonProps {
   // Resolves true once the app is leaving onboarding (the save worked and a
   // navigation is under way); anything else means the save failed and the
   // user can try again.
   onEnter: () => Promise<boolean | void> | boolean | void
+  className?: string
 }
 
 /**
@@ -18,13 +20,13 @@ interface EnterAppButtonProps {
  * tap re-ran every write and restarted the navigation (#61). Only a failed
  * save hands the button back.
  */
-export function EnterAppButton({ onEnter }: EnterAppButtonProps) {
+export function EnterAppButton({ onEnter, className }: EnterAppButtonProps) {
   const [submitting, setSubmitting] = useState(false)
 
   return (
     <Button
       size="lg"
-      className="w-full"
+      className={cn('w-full', className)}
       disabled={submitting}
       onClick={async () => {
         setSubmitting(true)

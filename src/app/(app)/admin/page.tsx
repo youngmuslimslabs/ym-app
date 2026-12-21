@@ -13,7 +13,7 @@ export default async function AdminToolsPage() {
       <PageHeader
         eyebrow="Internal"
         title="Admin Tools"
-        description="Utilities for managing the app. Not linked anywhere."
+        description="Utilities for managing the app. Only admins see this page."
       />
 
       <section className="flex flex-col gap-6 rounded-2xl border bg-card p-6 sm:flex-row sm:items-start sm:justify-between">

@@ -10,7 +10,7 @@ import posthog from 'posthog-js'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { OnboardingFlow } from '@/components/onboarding-flow/OnboardingFlow'
+import { OnboardingFlow, OTHER_VALUE } from '@/components/onboarding-flow/OnboardingFlow'
 import { completePart1Onboarding } from '@/lib/supabase/onboarding'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import {
@@ -51,13 +51,22 @@ function OnboardingContent() {
       onComplete={async (answers) => {
         let result: { success: boolean; error?: string }
         try {
+          // Resolve raw answers to what the DB accepts. Only a value that is a
+          // known id is written to a FK column; "Other / N/A" writes nothing,
+          // and a role that isn't a known id is the title the member typed.
+          const pick = (v: unknown) =>
+            typeof v === 'string' && v.trim() && v !== OTHER_VALUE ? v.trim() : undefined
+          const subregion = pick(answers.subregion)
+          const neighborNet = pick(answers.neighbornet)
+          const role = pick(answers.role)
+          const isRoleType = roleTypes.some((rt) => rt.id === role)
           result = await completePart1Onboarding({
-            phone: answers.phone as string | undefined,
-            email: answers.email as string | undefined,
-            ethnicity: answers.ethnicity as string | undefined,
-            dob: answers.dob as Date | undefined,
-            neighbornet: answers.neighbornet as string | undefined,
-            role: answers.role as string | undefined,
+            subregionId: subregions.some((s) => s.id === subregion) ? subregion : undefined,
+            neighborNetId: neighborNets.some((nn) => nn.id === neighborNet)
+              ? neighborNet
+              : undefined,
+            roleTypeId: isRoleType ? role : undefined,
+            roleTypeCustom: isRoleType ? undefined : role,
           })
         } catch (err) {
           console.error('Onboarding completion threw:', err)

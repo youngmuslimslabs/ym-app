@@ -1,83 +1,122 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { OnboardingFlow } from './OnboardingFlow'
+import { OnboardingFlow, OTHER_VALUE } from './OnboardingFlow'
+
+type User = ReturnType<typeof userEvent.setup>
+
+// Pick an option on the current question; a pick auto-advances the flow.
+async function pick(user: User, name: string) {
+  await user.click(screen.getByRole('combobox'))
+  await user.click(await screen.findByRole('option', { name }))
+}
 
 describe('OnboardingFlow (Part 1 wiring)', () => {
-  it('lands directly on the phone question — no welcome/intro screen', () => {
+  it('lands directly on the subregion question — no welcome screen, no personal-info questions', () => {
     render(<OnboardingFlow />)
-    expect(screen.getByText("What's your phone number?")).toBeInTheDocument()
-    expect(screen.queryByText(/set up your profile/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Which subregion are you in?')).toBeInTheDocument()
+    expect(screen.queryByText(/phone number/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /get started/i })).not.toBeInTheDocument()
   })
 
-  it('gates the phone step on a VALID phone number, not just non-empty', async () => {
+  it('is three questions: subregion, NeighborNet, role — then the enter screen', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    render(<OnboardingFlow onComplete={onComplete} />)
+    await pick(user, 'Houston')
+    expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
+    await pick(user, 'Katy')
+    expect(screen.getByText('Your current role')).toBeInTheDocument()
+    await pick(user, 'Core Team Member')
+    expect(screen.getByText('Welcome to Young Muslims.')).toBeInTheDocument()
+    expect(screen.getByText('Katy')).toBeInTheDocument()
+    expect(screen.getByText('Core Team Member')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /enter the app/i }))
+    expect(onComplete).toHaveBeenCalledWith({
+      subregion: 'Houston',
+      neighbornet: 'Katy',
+      role: 'Core Team Member',
+    })
+  })
+
+  it('offers "Other / N/A" on every question', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '555')
+    await user.click(screen.getByRole('combobox'))
+    expect(await screen.findByRole('option', { name: 'Other / N/A' })).toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Houston' }))
+
+    await user.click(screen.getByRole('combobox'))
+    expect(await screen.findByRole('option', { name: 'Other / N/A' })).toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Katy' }))
+
+    await user.click(screen.getByRole('combobox'))
+    expect(await screen.findByRole('option', { name: 'Other / N/A' })).toBeInTheDocument()
+  })
+
+  it('"Other / N/A" for subregion skips the NeighborNet question entirely', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow />)
+    await pick(user, 'Other / N/A')
+    expect(screen.getByText('Your current role')).toBeInTheDocument()
+    // Back returns to subregion, not to a NeighborNet list with nothing in it.
+    await user.click(screen.getByRole('button', { name: /back/i }))
+    expect(screen.getByText('Which subregion are you in?')).toBeInTheDocument()
+    // Changing to a real subregion brings the NeighborNet question back.
+    await pick(user, 'Dallas')
+    expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
+  })
+
+  it('all "Other / N/A" still gets you to the enter screen, with no placement summary', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    render(<OnboardingFlow onComplete={onComplete} />)
+    await pick(user, 'Other / N/A')
+    await pick(user, 'Other / N/A')
+    expect(screen.getByText('Welcome to Young Muslims.')).toBeInTheDocument()
+    expect(screen.queryByText('NeighborNet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Role')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /enter the app/i }))
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ subregion: OTHER_VALUE, role: OTHER_VALUE }),
+    )
+  })
+
+  it('shows the subregion on the enter screen when the NeighborNet was "Other / N/A"', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow />)
+    await pick(user, 'Houston')
+    await pick(user, 'Other / N/A')
+    await pick(user, 'Other / N/A')
+    expect(screen.getByText('Subregion')).toBeInTheDocument()
+    expect(screen.getByText('Houston')).toBeInTheDocument()
+  })
+
+  it('changing subregion clears a NeighborNet picked under the old one', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow />)
+    await pick(user, 'Houston')
+    await pick(user, 'Katy')
+    await user.click(screen.getByRole('button', { name: /back/i }))
+    await user.click(screen.getByRole('button', { name: /back/i }))
+    await pick(user, 'Dallas')
+    expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
+    // Nothing carried over, so Continue stays disabled until a Dallas pick.
     expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
-    await user.type(screen.getByRole('textbox'), '1112222')
-    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
   })
 
-  it('auto-formats the phone number as it is typed', async () => {
+  it('lets you proceed from an already-answered question after going Back (no re-selection needed)', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '5551112222')
-    expect(screen.getByRole('textbox')).toHaveValue('(555) 111-2222')
-  })
-
-  it('nationality combobox shows the whole list without typing (not capped at ~50)', async () => {
-    const user = userEvent.setup()
-    render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '5551112222{Enter}')
-    await user.type(screen.getByRole('textbox'), 'me@example.com{Enter}')
-    expect(screen.getByText("What's your nationality?")).toBeInTheDocument()
-    await user.click(screen.getByRole('combobox'))
-    // "Pakistani" sits well past the old 50-item cap (alphabetically far after "D").
-    // Before the fix it was hidden until you typed; it must now be visible directly.
-    expect(await screen.findByRole('option', { name: 'Pakistani' })).toBeInTheDocument()
-  })
-
-  it('Back returns to the previous step with the value preserved', async () => {
-    const user = userEvent.setup()
-    render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '5551112222{Enter}')
-    // now on email
-    expect(screen.getByText(/personal email/i)).toBeInTheDocument()
+    await pick(user, 'Houston')
     await user.click(screen.getByRole('button', { name: /back/i }))
-    expect(screen.getByText("What's your phone number?")).toBeInTheDocument()
-    expect(screen.getByRole('textbox')).toHaveValue('(555) 111-2222')
-  })
-
-  it('lets you proceed from an already-answered single-select after going Back (no re-selection needed)', async () => {
-    const user = userEvent.setup()
-    render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '5551112222{Enter}')
-    await user.type(screen.getByRole('textbox'), 'me@example.com{Enter}')
-    // ethnicity → pick one → auto-advances to DOB
-    await user.click(screen.getByRole('combobox'))
-    await user.click(await screen.findByRole('option', { name: 'American' }))
-    expect(screen.getByText('Your date of birth')).toBeInTheDocument()
-    // go Back to the answered ethnicity screen
-    await user.click(screen.getByRole('button', { name: /back/i }))
-    expect(screen.getByText("What's your nationality?")).toBeInTheDocument()
-    // without changing the selection, Continue must move forward
+    expect(screen.getByText('Which subregion are you in?')).toBeInTheDocument()
     const cta = screen.getByRole('button', { name: /continue/i })
     expect(cta).toBeEnabled()
     await user.click(cta)
-    expect(screen.getByText('Your date of birth')).toBeInTheDocument()
-  })
-
-  it('a single-select (ethnicity) auto-advances to the date-of-birth step', async () => {
-    const user = userEvent.setup()
-    render(<OnboardingFlow />)
-    await user.type(screen.getByRole('textbox'), '5551112222{Enter}')
-    await user.type(screen.getByRole('textbox'), 'me@example.com{Enter}')
-    expect(screen.getByText("What's your nationality?")).toBeInTheDocument()
-    await user.click(screen.getByRole('combobox'))
-    await user.click(await screen.findByRole('option', { name: 'American' }))
-    expect(screen.getByText('Your date of birth')).toBeInTheDocument()
+    expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
   })
 })

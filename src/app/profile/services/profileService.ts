@@ -244,7 +244,9 @@ export async function saveProfile(formData: ProfileFormState): Promise<SaveProfi
         // Update existing membership
         const { error: updateMembershipError } = await supabase
           .from('memberships')
-          .update({ neighbor_net_id: formData.neighborNetId })
+          // Clear the coarser columns too: onboarding can place a member at
+          // a subregion only, and membership_one_location allows just one.
+          .update({ neighbor_net_id: formData.neighborNetId, subregion_id: null, region_id: null })
           .eq('id', existingMembership.id)
 
         if (updateMembershipError) {

@@ -39,6 +39,9 @@ export async function fetchUserContext(): Promise<UserContext | null> {
           subregions (
             name
           )
+        ),
+        subregions (
+          name
         )
       `)
       .eq('user_id', user.id)
@@ -63,7 +66,9 @@ export async function fetchUserContext(): Promise<UserContext | null> {
   // Extract geographic info
   const nn = membership?.neighbor_nets as { name: string; subregions: { name: string } } | null
   const neighborNetName = nn?.name || null
-  const subregionName = nn?.subregions?.name || null
+  // A member placed at subregion level (no NeighborNet) carries it directly.
+  const directSubregion = membership?.subregions as { name: string } | null | undefined
+  const subregionName = nn?.subregions?.name || directSubregion?.name || null
 
   return {
     name: `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Member',

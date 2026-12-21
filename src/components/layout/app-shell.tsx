@@ -2,7 +2,6 @@
 
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/app-sidebar'
-import { AppCompletion } from '@/components/profile-completion/AppCompletion'
 
 interface AppShellProps {
   children: React.ReactNode
@@ -29,7 +28,10 @@ export function AppShell({ children }: AppShellProps) {
         </header>
         {/* Main content */}
         <main className="flex-1">
-          <AppCompletion>{children}</AppCompletion>
+          {/* The profile-completion strip + action gate (AppCompletion) is
+              deliberately not mounted: nothing in the app is blocked on how
+              much of a profile is filled in. */}
+          {children}
         </main>
       </SidebarInset>
     </SidebarProvider>

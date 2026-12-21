@@ -31,8 +31,8 @@ test.describe.skip('Onboarding flow (requires authenticated test user)', () => {
   // onboarding_completed_at, store the auth cookie via Playwright storageState,
   // then drive each step end-to-end. Tracked under "[LAUNCH] E2E tests for
   // onboarding flow" in docs/project-todos.md.
-  test('step 1 disables Next until phone, email, ethnicity, DOB are valid', async () => {})
-  test('completing all 7 steps marks onboarding_completed_at and redirects to /home', async () => {})
+  test('every question offers Other / N/A', async () => {})
+  test('answering subregion and NeighborNet marks onboarding_completed_at and redirects to /home', async () => {})
   test('a completed user hitting /onboarding is bounced to /home', async () => {})
   test('back navigation preserves entered data', async () => {})
 })

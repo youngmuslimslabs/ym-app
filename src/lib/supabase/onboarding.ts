@@ -278,6 +278,9 @@ export async function saveStep1(authId: string, data: {
  */
 export async function saveStep2(authId: string, data: {
   neighborNetId?: string
+  // Fallback for a member whose NeighborNet isn't listed: place them at the
+  // subregion instead. Ignored when a NeighborNet is given.
+  subregionId?: string
 }, userId?: string): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient()
   if (!userId) {
@@ -286,9 +289,15 @@ export async function saveStep2(authId: string, data: {
     userId = userResult.id
   }
 
-  if (!data.neighborNetId) {
+  if (!data.neighborNetId && !data.subregionId) {
     return { success: true } // No location to save
   }
+
+  // membership_one_location allows at most one geography column, so always
+  // write all three: the most specific one known, the others cleared.
+  const location = data.neighborNetId
+    ? { neighbor_net_id: data.neighborNetId, subregion_id: null, region_id: null }
+    : { neighbor_net_id: null, subregion_id: data.subregionId ?? null, region_id: null }
 
   // Check for existing active membership
   const { data: existingMembership, error: fetchError } = await supabase
@@ -307,7 +316,7 @@ export async function saveStep2(authId: string, data: {
     // Update existing membership
     const { error } = await supabase
       .from('memberships')
-      .update({ neighbor_net_id: data.neighborNetId })
+      .update(location)
       .eq('id', existingMembership.id)
 
     if (error) {
@@ -320,7 +329,7 @@ export async function saveStep2(authId: string, data: {
       .from('memberships')
       .insert({
         user_id: userId,
-        neighbor_net_id: data.neighborNetId,
+        ...location,
         status: 'active',
         joined_at: new Date().toISOString().split('T')[0]
       })
@@ -569,19 +578,17 @@ export async function completeOnboarding(authId: string, userId?: string): Promi
 }
 
 /**
- * Persist the new Part-1 typeform in one shot, reusing the proven step-saves:
- * personal info + membership + one lightweight active role, then mark onboarded.
- * Answers carry DB ids for neighbornet/role (the flow runs authenticated), the
- * nationality string for ethnicity, and a Date for dob. Stops at the first
- * failure so we never mark onboarding complete on a partial write.
+ * Persist the Part-1 typeform in one shot: place the member, then mark them
+ * onboarded. Both answers are optional ("Other / N/A" arrives here as
+ * undefined) — the caller resolves the flow's raw answers into DB ids first, so
+ * nothing but a real id ever reaches a write. Roles are not collected at entry.
+ * Stops at the first failure so we never mark onboarding complete on a partial
+ * write.
  */
 export async function completePart1Onboarding(answers: {
-  phone?: string
-  email?: string
-  ethnicity?: string
-  dob?: Date
-  neighbornet?: string
-  role?: string
+  /** Used only when no NeighborNet was picked. */
+  subregionId?: string
+  neighborNetId?: string
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -590,21 +597,12 @@ export async function completePart1Onboarding(answers: {
   const { id: userId, error: idError } = await getUserId(user.id)
   if (!userId) return { success: false, error: idError || 'User not found' }
 
-  const s1 = await saveStep1(
+  const s2 = await saveStep2(
     user.id,
-    { phoneNumber: answers.phone, personalEmail: answers.email, ethnicity: answers.ethnicity, dateOfBirth: answers.dob },
+    { neighborNetId: answers.neighborNetId, subregionId: answers.subregionId },
     userId,
   )
-  if (!s1.success) return s1
-
-  const s2 = await saveStep2(user.id, { neighborNetId: answers.neighbornet }, userId)
   if (!s2.success) return s2
-
-  if (answers.role) {
-    const role: YMRoleEntry = { id: 'part1-current-role', roleTypeId: answers.role, isCurrent: true }
-    const s3 = await saveStep3(user.id, { ymRoles: [role] }, userId)
-    if (!s3.success) return s3
-  }
 
   return completeOnboarding(user.id, userId)
 }

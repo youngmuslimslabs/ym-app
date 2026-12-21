@@ -97,7 +97,9 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     fetchAllPaged((from, to) =>
       supabase
         .from('memberships')
-        .select(`*, neighbor_nets ( *, subregions ( *, regions (*) ) )`)
+        .select(
+          `*, neighbor_nets ( *, subregions ( *, regions (*) ) ), subregions ( *, regions (*) )`,
+        )
         .eq('status', 'active')
         .range(from, to),
     ),
@@ -121,8 +123,13 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     }) | null
 
     const neighborNet = nn ? { id: nn.id, name: nn.name } : null
-    const subregion = nn?.subregions ? { id: nn.subregions.id, name: nn.subregions.name } : null
-    const region = nn?.subregions?.regions ? { id: nn.subregions.regions.id, name: nn.subregions.regions.name } : null
+    // A member whose NeighborNet wasn't listed at onboarding is placed at the
+    // subregion directly — fall back to that so they still show a location.
+    const sr =
+      nn?.subregions ??
+      (userMembership?.subregions as (SubregionRow & { regions: RegionRow }) | null | undefined)
+    const subregion = sr ? { id: sr.id, name: sr.name } : null
+    const region = sr?.regions ? { id: sr.regions.id, name: sr.regions.name } : null
 
     // Calculate years in YM
     let yearsInYM: number | undefined

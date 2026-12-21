@@ -1,8 +1,8 @@
 'use client'
 
 // Part-1 onboarding — the mandatory typeform. Middleware redirects users with
-// onboarding_completed_at = null here. Reference data (subregions / NeighborNets
-// / roles) comes from Supabase via OnboardingReferenceProvider (authenticated →
+// onboarding_completed_at = null here. Reference data (subregions / NeighborNets)
+// comes from Supabase via OnboardingReferenceProvider (authenticated →
 // real data). On completion, completePart1Onboarding persists everything and
 // sets onboarding_completed_at, then loads the app.
 
@@ -10,7 +10,7 @@ import posthog from 'posthog-js'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { OnboardingFlow } from '@/components/onboarding-flow/OnboardingFlow'
+import { OnboardingFlow, OTHER_VALUE } from '@/components/onboarding-flow/OnboardingFlow'
 import { completePart1Onboarding } from '@/lib/supabase/onboarding'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import {
@@ -19,14 +19,12 @@ import {
 } from '@/contexts/OnboardingReferenceContext'
 
 function OnboardingContent() {
-  const { subregions, neighborNets, roleTypes, isLoading, error } = useOnboardingReference()
+  const { subregions, neighborNets, isLoading, error } = useOnboardingReference()
 
-  // The authenticated flow MUST render with real DB options, whose values are
-  // UUIDs. We never fall through to OnboardingFlow's hardcoded, name-valued
-  // preview lists here — a completed answer would then write a non-UUID string
-  // into a FK column and the save would fail, leaving onboarding uncompletable.
-  const hasReferenceData = subregions.length > 0 && roleTypes.length > 0
-
+  // The flow is always handed the real DB lists (values are UUIDs), even when
+  // they are empty — never OnboardingFlow's hardcoded, name-valued preview
+  // lists, which would put a non-UUID string into a FK column. An empty list is
+  // not an error: "Other / N/A" is still offered, so nobody is locked out.
   if (isLoading) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-5">
@@ -35,11 +33,11 @@ function OnboardingContent() {
     )
   }
 
-  if (error || !hasReferenceData) {
+  if (error) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-5 text-center">
         <p className="text-sm text-muted-foreground">
-          {error ?? 'We couldn’t load the setup options. Please try again.'}
+          {error}
         </p>
         <Button onClick={() => window.location.reload()}>Try again</Button>
       </div>
@@ -51,13 +49,17 @@ function OnboardingContent() {
       onComplete={async (answers) => {
         let result: { success: boolean; error?: string }
         try {
+          // Resolve raw answers to what the DB accepts. Only a value that is a
+          // known id is written to a FK column; "Other / N/A" writes nothing.
+          const pick = (v: unknown) =>
+            typeof v === 'string' && v !== OTHER_VALUE ? v : undefined
+          const subregion = pick(answers.subregion)
+          const neighborNet = pick(answers.neighbornet)
           result = await completePart1Onboarding({
-            phone: answers.phone as string | undefined,
-            email: answers.email as string | undefined,
-            ethnicity: answers.ethnicity as string | undefined,
-            dob: answers.dob as Date | undefined,
-            neighbornet: answers.neighbornet as string | undefined,
-            role: answers.role as string | undefined,
+            subregionId: subregions.some((s) => s.id === subregion) ? subregion : undefined,
+            neighborNetId: neighborNets.some((nn) => nn.id === neighborNet)
+              ? neighborNet
+              : undefined,
           })
         } catch (err) {
           console.error('Onboarding completion threw:', err)
@@ -86,7 +88,6 @@ function OnboardingContent() {
           .filter((nn) => nn.subregion_id === subregionId)
           .map((nn) => ({ value: nn.id, label: nn.name }))
       }
-      roles={roleTypes.map((rt) => ({ value: rt.id, label: rt.name }))}
     />
   )
 }

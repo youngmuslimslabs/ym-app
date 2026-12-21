@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { SYSTEM_ROLE_CATEGORY } from '@/lib/role-categories'
+import { getCurrentUserRow } from '@/lib/supabase/current-user'
 import type { Database } from '@/types/database.types'
 
 type Tables = Database['public']['Tables']
@@ -14,20 +16,9 @@ export interface UserContext {
 /**
  * Fetch the current user's context for the home page
  */
-export async function fetchUserContext(userId: string): Promise<UserContext | null> {
-  const supabase = await createClient()
-
-  // Fetch user by auth_id
-  const { data: user, error: userError } = await supabase
-    .from('users')
-    .select('*')
-    .eq('auth_id', userId)
-    .single()
-
-  if (userError || !user) {
-    console.error('Error fetching user:', userError)
-    return null
-  }
+export async function fetchUserContext(): Promise<UserContext | null> {
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUserRow()])
+  if (!user) return null
 
   // Fetch role assignments and membership in parallel (independent queries)
   const [{ data: roleAssignments }, { data: membership, error: membershipError }] = await Promise.all([
@@ -60,11 +51,14 @@ export async function fetchUserContext(userId: string): Promise<UserContext | nu
     console.error('Error fetching membership:', membershipError)
   }
 
-  // Build role names
-  const roles = roleAssignments?.map((ra) => {
-    const roleType = ra.role_types as RoleTypeRow | null
-    return roleType?.name || ra.role_type_custom || 'Member'
-  }) || []
+  // Build role names, leaving out system roles (Event Admin), which are
+  // permissions rather than YM positions (#74)
+  const roles = (roleAssignments ?? [])
+    .filter((ra) => (ra.role_types as RoleTypeRow | null)?.category !== SYSTEM_ROLE_CATEGORY)
+    .map((ra) => {
+      const roleType = ra.role_types as RoleTypeRow | null
+      return roleType?.name || ra.role_type_custom || 'Member'
+    })
 
   // Extract geographic info
   const nn = membership?.neighbor_nets as { name: string; subregions: { name: string } } | null

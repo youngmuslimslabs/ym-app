@@ -134,7 +134,7 @@ export function SessionSheet({
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         ref={isMobile ? sheetRef : undefined}
-
+        side={side}
         className={cn(
           'flex flex-col p-0',
           isMobile

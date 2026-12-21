@@ -35,20 +35,20 @@ test.describe('Unauthenticated redirects', () => {
 test.describe('Public routes', () => {
   test('/login renders the welcome heading', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.getByRole('heading', { name: /welcome to.*young muslims/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
   })
 
   test('/login surfaces a session_expired error from the query string', async ({ page }) => {
     await page.goto('/login?error=session_expired')
     // The login page reads the error param; we just assert the page still renders cleanly.
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: /welcome to.*young muslims/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
   })
 
   test('/login surfaces an invalid_domain error from the query string', async ({ page }) => {
     await page.goto('/login?error=invalid_domain')
     await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByRole('heading', { name: /welcome to.*young muslims/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
   })
 
   test('/legal-lol is accessible without auth', async ({ page }) => {

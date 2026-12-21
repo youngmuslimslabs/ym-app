@@ -16,10 +16,14 @@ env:
   # Match netlify.toml NODE_VERSION so Bun uses the same Node runtime the
   # production build runs on (Netlify sets NODE_VERSION=20).
   NODE_VERSION: "20"
+  # `next build` runs out of memory at Node's ~2GB default. Match netlify.toml.
+  NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now 26.04, which Playwright 1.57 can't install
+    # browsers on. Bump both jobs together with Playwright.
+    runs-on: ubuntu-24.04
 
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -80,7 +84,7 @@ jobs:
         run: bun run build
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: ci
 
     env:

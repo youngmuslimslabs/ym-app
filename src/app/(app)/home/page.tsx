@@ -30,8 +30,9 @@ export default async function HomePage() {
 
   const displayName = userContext?.name || user.email?.split('@')[0] || 'Member'
   const displayRoles = userContext?.roles ?? []
-  const displayNN = userContext?.neighborNetName || 'No NeighborNet'
   const displaySR = userContext?.subregionName || ''
+  // Placed at subregion level only: show just the subregion, not "No NeighborNet".
+  const displayNN = userContext?.neighborNetName || (displaySR ? '' : 'No NeighborNet')
 
   return (
     <div className="px-6 py-12 sm:px-10 sm:py-16">
@@ -53,7 +54,7 @@ export default async function HomePage() {
             {displayRoles.length > 0 ? displayRoles.join(' · ') : 'No roles yet'}
           </p>
           <p className="text-sm text-muted-foreground">
-            {displayNN}{displaySR && ` · ${displaySR}`}
+            {[displayNN, displaySR].filter(Boolean).join(' · ')}
           </p>
         </section>
 

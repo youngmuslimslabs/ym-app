@@ -21,12 +21,10 @@ import {
 function OnboardingContent() {
   const { subregions, neighborNets, isLoading, error } = useOnboardingReference()
 
-  // The authenticated flow MUST render with real DB options, whose values are
-  // UUIDs. We never fall through to OnboardingFlow's hardcoded, name-valued
-  // preview lists here — a completed answer would then write a non-UUID string
-  // into a FK column and the save would fail, leaving onboarding uncompletable.
-  const hasReferenceData = subregions.length > 0
-
+  // The flow is always handed the real DB lists (values are UUIDs), even when
+  // they are empty — never OnboardingFlow's hardcoded, name-valued preview
+  // lists, which would put a non-UUID string into a FK column. An empty list is
+  // not an error: "Other / N/A" is still offered, so nobody is locked out.
   if (isLoading) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-5">
@@ -35,11 +33,11 @@ function OnboardingContent() {
     )
   }
 
-  if (error || !hasReferenceData) {
+  if (error) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-5 text-center">
         <p className="text-sm text-muted-foreground">
-          {error ?? 'We couldn’t load the setup options. Please try again.'}
+          {error}
         </p>
         <Button onClick={() => window.location.reload()}>Try again</Button>
       </div>

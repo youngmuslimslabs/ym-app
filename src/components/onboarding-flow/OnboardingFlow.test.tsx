@@ -78,6 +78,26 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     expect(screen.getByText('Houston')).toBeInTheDocument()
   })
 
+  it('with empty lists still lets you through via "Other / N/A"', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow subregions={[]} neighborNetsFor={() => []} />)
+    await pick(user, 'Other / N/A')
+    expect(screen.getByRole('button', { name: /enter the app/i })).toBeInTheDocument()
+  })
+
+  it('saves no stale NeighborNet after switching a placed answer to "Other" subregion', async () => {
+    const user = userEvent.setup()
+    const onComplete = vi.fn()
+    render(<OnboardingFlow onComplete={onComplete} />)
+    await pick(user, 'Houston')
+    await pick(user, 'Katy')
+    await user.click(screen.getByRole('button', { name: /back/i }))
+    await user.click(screen.getByRole('button', { name: /back/i }))
+    await pick(user, 'Other / N/A')
+    await user.click(screen.getByRole('button', { name: /enter the app/i }))
+    expect(onComplete).toHaveBeenCalledWith({ subregion: OTHER_VALUE, neighbornet: '' })
+  })
+
   it('changing subregion clears a NeighborNet picked under the old one', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)

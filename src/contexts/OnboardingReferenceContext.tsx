@@ -38,9 +38,9 @@ export function OnboardingReferenceProvider({ children }: { children: ReactNode 
         fetchCompletedUsers(),
       ])
 
-      // Check for critical errors (subregions and roleTypes are required)
-      const firstError =
-        subregionsResult.error ?? neighborNetsResult.error ?? roleTypesResult.error
+      // Only the location lists are critical: onboarding asks nothing else, so
+      // a failed roles/users load must not keep anyone out of the app.
+      const firstError = subregionsResult.error ?? neighborNetsResult.error
       if (firstError) {
         console.error('Onboarding reference load error:', firstError)
         try {

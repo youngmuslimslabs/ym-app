@@ -32,7 +32,7 @@ test.describe.skip('Onboarding flow (requires authenticated test user)', () => {
   // then drive each step end-to-end. Tracked under "[LAUNCH] E2E tests for
   // onboarding flow" in docs/project-todos.md.
   test('every question offers Other / N/A', async () => {})
-  test('answering subregion, NeighborNet and role marks onboarding_completed_at and redirects to /home', async () => {})
+  test('answering subregion and NeighborNet marks onboarding_completed_at and redirects to /home', async () => {})
   test('a completed user hitting /onboarding is bounced to /home', async () => {})
   test('back navigation preserves entered data', async () => {})
 })

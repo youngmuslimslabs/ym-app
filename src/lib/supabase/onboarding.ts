@@ -578,20 +578,17 @@ export async function completeOnboarding(authId: string, userId?: string): Promi
 }
 
 /**
- * Persist the Part-1 typeform in one shot, reusing the proven step-saves:
- * membership + one lightweight active role, then mark onboarded. Every answer is
- * optional ("Other / N/A" arrives here as undefined) — the caller resolves the
- * flow's raw answers into DB ids first, so nothing but a real id or a typed-in
- * role title ever reaches a write. Stops at the first failure so we never mark
- * onboarding complete on a partial write.
+ * Persist the Part-1 typeform in one shot: place the member, then mark them
+ * onboarded. Both answers are optional ("Other / N/A" arrives here as
+ * undefined) — the caller resolves the flow's raw answers into DB ids first, so
+ * nothing but a real id ever reaches a write. Roles are not collected at entry.
+ * Stops at the first failure so we never mark onboarding complete on a partial
+ * write.
  */
 export async function completePart1Onboarding(answers: {
   /** Used only when no NeighborNet was picked. */
   subregionId?: string
   neighborNetId?: string
-  roleTypeId?: string
-  /** A role the member typed because it wasn't in the list. */
-  roleTypeCustom?: string
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -606,17 +603,6 @@ export async function completePart1Onboarding(answers: {
     userId,
   )
   if (!s2.success) return s2
-
-  if (answers.roleTypeId || answers.roleTypeCustom) {
-    const role: YMRoleEntry = {
-      id: 'part1-current-role',
-      roleTypeId: answers.roleTypeId,
-      roleTypeCustom: answers.roleTypeId ? undefined : answers.roleTypeCustom,
-      isCurrent: true,
-    }
-    const s3 = await saveStep3(user.id, { ymRoles: [role] }, userId)
-    if (!s3.success) return s3
-  }
 
   return completeOnboarding(user.id, userId)
 }

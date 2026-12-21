@@ -1,8 +1,8 @@
 'use client'
 
 // Part-1 onboarding — the mandatory typeform. Middleware redirects users with
-// onboarding_completed_at = null here. Reference data (subregions / NeighborNets
-// / roles) comes from Supabase via OnboardingReferenceProvider (authenticated →
+// onboarding_completed_at = null here. Reference data (subregions / NeighborNets)
+// comes from Supabase via OnboardingReferenceProvider (authenticated →
 // real data). On completion, completePart1Onboarding persists everything and
 // sets onboarding_completed_at, then loads the app.
 
@@ -19,13 +19,13 @@ import {
 } from '@/contexts/OnboardingReferenceContext'
 
 function OnboardingContent() {
-  const { subregions, neighborNets, roleTypes, isLoading, error } = useOnboardingReference()
+  const { subregions, neighborNets, isLoading, error } = useOnboardingReference()
 
   // The authenticated flow MUST render with real DB options, whose values are
   // UUIDs. We never fall through to OnboardingFlow's hardcoded, name-valued
   // preview lists here — a completed answer would then write a non-UUID string
   // into a FK column and the save would fail, leaving onboarding uncompletable.
-  const hasReferenceData = subregions.length > 0 && roleTypes.length > 0
+  const hasReferenceData = subregions.length > 0
 
   if (isLoading) {
     return (
@@ -52,21 +52,16 @@ function OnboardingContent() {
         let result: { success: boolean; error?: string }
         try {
           // Resolve raw answers to what the DB accepts. Only a value that is a
-          // known id is written to a FK column; "Other / N/A" writes nothing,
-          // and a role that isn't a known id is the title the member typed.
+          // known id is written to a FK column; "Other / N/A" writes nothing.
           const pick = (v: unknown) =>
-            typeof v === 'string' && v.trim() && v !== OTHER_VALUE ? v.trim() : undefined
+            typeof v === 'string' && v !== OTHER_VALUE ? v : undefined
           const subregion = pick(answers.subregion)
           const neighborNet = pick(answers.neighbornet)
-          const role = pick(answers.role)
-          const isRoleType = roleTypes.some((rt) => rt.id === role)
           result = await completePart1Onboarding({
             subregionId: subregions.some((s) => s.id === subregion) ? subregion : undefined,
             neighborNetId: neighborNets.some((nn) => nn.id === neighborNet)
               ? neighborNet
               : undefined,
-            roleTypeId: isRoleType ? role : undefined,
-            roleTypeCustom: isRoleType ? undefined : role,
           })
         } catch (err) {
           console.error('Onboarding completion threw:', err)
@@ -95,7 +90,6 @@ function OnboardingContent() {
           .filter((nn) => nn.subregion_id === subregionId)
           .map((nn) => ({ value: nn.id, label: nn.name }))
       }
-      roles={roleTypes.map((rt) => ({ value: rt.id, label: rt.name }))}
     />
   )
 }

@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronLeft, Check, MapPin, BadgeCheck } from 'lucide-react'
+import { ChevronLeft, Check, MapPin } from 'lucide-react'
 
 import { EnterAppButton } from './EnterAppButton'
 import { useOnboardingFlow } from './useOnboardingFlow'
-import { SelectStep, ComboboxStep, type SelectOption } from './steps'
+import { SelectStep, type SelectOption } from './steps'
 
 // NOTE: static option lists for the auth-free preview and tests. The live flow
-// is handed real options from Supabase (subregions/neighbor_nets/role_types).
+// is handed real options from Supabase (subregions/neighbor_nets).
 const SUBREGIONS: SelectOption[] = ['Houston', 'Dallas', 'Austin', 'DMV', 'Bay Area'].map(
   (v) => ({ value: v, label: v }),
 )
@@ -23,28 +23,14 @@ const NEIGHBORNETS: Record<string, string[]> = {
 const asOptions = (labels: string[] = []): SelectOption[] =>
   labels.map((v) => ({ value: v, label: v }))
 
-// Real role_types (name, by sort_order) from the DB, hardcoded here only for the
-// auth-free preview; the live flow fetches these from Supabase at DB-integration.
-// System-category roles (e.g. Event Admin) are intentionally excluded — mirrors
-// fetchRoleTypes()'s `category !== 'system'` filter so a user can't self-assign
-// admin. (Hard boundary is the role_assignments RLS in migration 00016.)
-const ROLES: SelectOption[] = [
-  'NeighborNet Coordinator', 'Core Team Member', 'Sub-Regional Coordinator',
-  'Sub-Regional Secretary General', 'Regional Coordinator', 'Regional Cloud Rep',
-  'Regional Special Projects', 'Cloud Coordinator', 'Cloud Member', 'Cabinet Chair',
-  'Cabinet Secretary General', 'Cabinet Department Head', 'Cabinet Team Lead',
-  'Cabinet Team Member', 'National Coordinator', 'NS Secretary General',
-  'Council Coordinator', 'National Cloud Rep', 'NS Member',
-].map((v) => ({ value: v, label: v }))
-
-// The whole flow: where you are, what you do, then in. Everything else (phone,
-// personal email, nationality, date of birth, history) is collected later from
-// the profile, not as a condition of entry.
-const STEPS = ['subregion', 'neighbornet', 'role', 'done']
+// The whole flow: where you are, then in. Everything else (role, phone, personal
+// email, nationality, date of birth, history) is collected later from the
+// profile, not as a condition of entry.
+const STEPS = ['subregion', 'neighbornet', 'done']
 
 /**
  * Sentinel answer for "none of these fit". Every question offers it so a list
- * that is missing someone's subregion, NeighborNet or role never blocks entry.
+ * that is missing someone's subregion or NeighborNet never blocks entry.
  * It is never written to the database — see `completePart1Onboarding`.
  */
 export const OTHER_VALUE = 'other'
@@ -59,14 +45,12 @@ interface OnboardingFlowProps {
   // hardcoded preview lists are used so the anonymous preview + tests still work.
   subregions?: SelectOption[]
   neighborNetsFor?: (subregionValue: string) => SelectOption[]
-  roles?: SelectOption[]
 }
 
 export function OnboardingFlow({
   onComplete,
   subregions = SUBREGIONS,
   neighborNetsFor = (s) => asOptions(NEIGHBORNETS[s]),
-  roles = ROLES,
 }: OnboardingFlowProps) {
   // With no subregion there is no NeighborNet list to pick from, so that
   // question drops out of the flow instead of offering a single dead-end option.
@@ -82,7 +66,7 @@ export function OnboardingFlow({
 
   const progress = Math.round((flow.index / (steps.length - 1)) * 100)
   // Show Back on every non-first step, including the final "done" screen — a user
-  // who realizes they picked the wrong role needs a way back to fix it before
+  // who realizes they picked the wrong place needs a way back to fix it before
   // entering the app.
   const showBack = !flow.isFirst
 
@@ -117,31 +101,12 @@ export function OnboardingFlow({
         />
       )
       break
-    case 'role':
-      content = (
-        <ComboboxStep
-          label="Your current role"
-          help="Don’t see yours? Type it in, or pick Other / N/A."
-          options={withOther(roles)}
-          value={val('role')}
-          placeholder="Select your current role"
-          searchPlaceholder="Search or type your role…"
-          allowCustom
-          onSelect={(v) => choose('role', v)}
-          onNext={flow.next}
-        />
-      )
-      break
     case 'done': {
       // Most specific place known: the NeighborNet, else just the subregion.
       const nnLabel = neighborNetsFor(val('subregion')).find(
         (o) => o.value === val('neighbornet'),
       )?.label
       const placeLabel = nnLabel ?? subregions.find((o) => o.value === val('subregion'))?.label
-      // A typed-in role has no option to look up — show what they typed.
-      const role = val('role')
-      const roleLabel =
-        role === OTHER_VALUE ? undefined : (roles.find((o) => o.value === role)?.label ?? role)
       content = (
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-3">
@@ -157,7 +122,7 @@ export function OnboardingFlow({
             </p>
           </div>
 
-          {(placeLabel || roleLabel) && (
+          {placeLabel && (
             <dl className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
               {placeLabel && (
                 <div className="flex items-center gap-3 px-4 py-3.5">
@@ -166,13 +131,6 @@ export function OnboardingFlow({
                     {nnLabel ? 'NeighborNet' : 'Subregion'}
                   </dt>
                   <dd className="ml-auto text-sm font-medium">{placeLabel}</dd>
-                </div>
-              )}
-              {roleLabel && (
-                <div className="flex items-center gap-3 px-4 py-3.5">
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <dt className="text-sm text-muted-foreground">Role</dt>
-                  <dd className="ml-auto text-sm font-medium">{roleLabel}</dd>
                 </div>
               )}
             </dl>

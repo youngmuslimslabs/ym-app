@@ -63,12 +63,8 @@ beforeEach(() => {
 })
 
 describe('completePart1Onboarding', () => {
-  it('places the member in their NeighborNet and records the picked role', async () => {
-    const res = await completePart1Onboarding({
-      subregionId: 'sr-1',
-      neighborNetId: 'nn-1',
-      roleTypeId: 'rt-1',
-    })
+  it('places the member in their NeighborNet and completes onboarding', async () => {
+    const res = await completePart1Onboarding({ subregionId: 'sr-1', neighborNetId: 'nn-1' })
     expect(res).toEqual({ success: true })
     // NeighborNet wins: the schema allows only one geography column per row.
     expect(writesTo('memberships')[0].payload).toMatchObject({
@@ -78,9 +74,6 @@ describe('completePart1Onboarding', () => {
       region_id: null,
       status: 'active',
     })
-    expect(writesTo('role_assignments')[0].payload).toEqual([
-      expect.objectContaining({ role_type_id: 'rt-1', role_type_custom: null, is_active: true }),
-    ])
     expect(completed()).toBe(true)
   })
 
@@ -104,18 +97,15 @@ describe('completePart1Onboarding', () => {
     ])
   })
 
-  it('saves a typed-in role as a custom title, not a role type id', async () => {
-    await completePart1Onboarding({ roleTypeCustom: 'Masjid Liaison' })
-    expect(writesTo('role_assignments')[0].payload).toEqual([
-      expect.objectContaining({ role_type_id: null, role_type_custom: 'Masjid Liaison' }),
-    ])
+  it('never writes a role — roles are not collected at entry', async () => {
+    await completePart1Onboarding({ subregionId: 'sr-1', neighborNetId: 'nn-1' })
+    expect(writesTo('role_assignments')).toEqual([])
   })
 
-  it('with every answer "Other / N/A", writes no membership or role and still completes', async () => {
+  it('with every answer "Other / N/A", writes no membership and still completes', async () => {
     const res = await completePart1Onboarding({})
     expect(res).toEqual({ success: true })
     expect(writesTo('memberships')).toEqual([])
-    expect(writesTo('role_assignments')).toEqual([])
     expect(completed()).toBe(true)
   })
 })

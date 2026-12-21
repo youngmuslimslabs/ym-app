@@ -164,4 +164,26 @@ describe('CheckInDialog', () => {
       expect(screen.queryByText('Session ended — check in now')).not.toBeInTheDocument()
     })
   })
+
+  describe('code format (#73)', () => {
+    it('shows what is typed in capitals and submits it trimmed', async () => {
+      const user = userEvent.setup()
+      render(
+        <CheckInDialog alreadyCheckedIn={false} pending={false} error={null} onSubmit={noop} />,
+      )
+      await user.type(screen.getByRole('textbox'), ' ab12 ')
+      expect(screen.getByRole('textbox')).toHaveValue(' AB12 ')
+      await user.click(screen.getByRole('button', { name: 'Check in' }))
+      expect(noop).toHaveBeenCalledWith('AB12')
+    })
+
+    it('stops input at 15 characters', async () => {
+      const user = userEvent.setup()
+      render(
+        <CheckInDialog alreadyCheckedIn={false} pending={false} error={null} onSubmit={noop} />,
+      )
+      await user.type(screen.getByRole('textbox'), 'x'.repeat(30))
+      expect((screen.getByRole('textbox') as HTMLInputElement).value).toHaveLength(15)
+    })
+  })
 })

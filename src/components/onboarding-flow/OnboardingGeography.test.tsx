@@ -54,8 +54,11 @@ describe('reviewed onboarding geography', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await user.selectOptions(screen.getByRole('combobox'), 'Core Team Member')
     await user.click(screen.getByRole('button', { name: 'Enter the app' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your answers are still here')
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    // A failed save hands the button back (the page shows the error toast), so
+    // the member can retry with the same answers.
+    const retry = await screen.findByRole('button', { name: 'Enter the app' })
+    expect(retry).toBeEnabled()
+    await user.click(retry)
     expect(save).toHaveBeenCalledTimes(2)
     expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0])
     expect(save.mock.calls[0][0]).toMatchObject({ subregion: 'Houston', neighbornet: 'Katy', ethnicity: 'American' })

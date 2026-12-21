@@ -1,12 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
 import { ChevronLeft, Check, MapPin, BadgeCheck } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import { formatPhoneNumber, isValidPhone, isValidEmail } from '@/lib/validation'
 import { NATIONALITY_OPTIONS } from '@/lib/constants/nationalities'
 
+import { EnterAppButton } from './EnterAppButton'
 import { useOnboardingFlow } from './useOnboardingFlow'
 import { TextStep, SelectStep, ComboboxStep, DateStep, type SelectOption } from './steps'
 
@@ -50,7 +49,9 @@ const DOB_FROM_YEAR = 1940
 const DOB_TO_YEAR = new Date().getFullYear() - 10
 
 interface OnboardingFlowProps {
-  onComplete?: (answers: Record<string, unknown>) => void | boolean | Promise<void | boolean>
+  // Resolve true once the app is leaving onboarding; the CTA then stays pending
+  // until the page unloads. Anything else re-enables it for another try.
+  onComplete?: (answers: Record<string, unknown>) => Promise<boolean | void> | boolean | void
   // Real reference data (injected by the authenticated page). When omitted, the
   // hardcoded preview lists are used so the anonymous preview + tests still work.
   subregions?: SelectOption[]
@@ -65,9 +66,6 @@ export function OnboardingFlow({
   roles = ROLES,
 }: OnboardingFlowProps) {
   const flow = useOnboardingFlow(STEPS)
-  const [submitting, setSubmitting] = useState(false)
-  const submittingRef = useRef(false)
-  const [saveFailed, setSaveFailed] = useState(false)
   const val = (id: string) => (flow.answers[id] as string) ?? ''
   const set = (id: string, v: string) => flow.setAnswer(id, v)
   const choose = (id: string, v: string) => {
@@ -231,33 +229,10 @@ export function OnboardingFlow({
             </dl>
           )}
 
-          {saveFailed && <p role="alert" className="rounded-xl border border-destructive p-4 text-sm text-destructive">We couldn’t save your information. Your answers are still here. Please try again.</p>}
-          <Button
-            size="lg"
+          <EnterAppButton
             className="mt-auto min-h-11 w-full rounded-[10px]"
-            disabled={submitting}
-            onClick={async () => {
-              if (submittingRef.current) return
-              submittingRef.current = true
-              setSubmitting(true)
-              setSaveFailed(false)
-              let navigated = false
-              try {
-                const saved = await onComplete?.(flow.answers)
-                navigated = saved === true
-                if (saved === false) setSaveFailed(true)
-              } catch {
-                setSaveFailed(true)
-              } finally {
-                if (!navigated) {
-                  submittingRef.current = false
-                  setSubmitting(false)
-                }
-              }
-            }}
-          >
-            {submitting ? 'Entering…' : saveFailed ? 'Try again' : 'Enter the app'}
-          </Button>
+            onEnter={() => onComplete?.(flow.answers)}
+          />
         </div>
       )
       break
@@ -269,7 +244,7 @@ export function OnboardingFlow({
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 py-6 sm:px-8">
         <div className="mx-5 space-y-2">
           <div className="flex h-8 items-center justify-between text-xs">
-            {showBack ? <button type="button" onClick={flow.back} disabled={submitting} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ChevronLeft className="size-5" aria-hidden="true" />Back</button> : <span />}
+            {showBack ? <button type="button" onClick={flow.back} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ChevronLeft className="size-5" aria-hidden="true" />Back</button> : <span />}
             <span>Step {flow.index + 1} of {STEPS.length}</span>
           </div>
           <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={flow.index + 1} className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition-all duration-200 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></div>

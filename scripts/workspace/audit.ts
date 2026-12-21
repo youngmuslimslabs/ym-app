@@ -54,8 +54,12 @@ async function main() {
   await fs.writeFile(path.join(output,'review-plan.csv'), toCsv(['accountId','sourceEmail','proposedAction','candidateTarget','status','protectedAccount','businessOwner','mailDriveCalendarReviewed','groupsAndDelegationReviewed','appIdentityMappingReviewed','approvedBy','approvedOn'], report.reviewPlan.map(r=>({...r}))), {mode:0o600,flag:'wx'})
   console.log(`Read-only audit prepared: ${report.accountCount} accounts, ${report.findingCount} findings. Private reports saved to ${output}. No accounts or aliases were changed.`)
 }
-main().catch(() => {
-  // Error messages can include Directory member/credential material; log no raw API errors.
+main().catch((error: unknown) => {
+  // Raw Directory API errors can include member/credential material, so the
+  // API call above rethrows them as a fixed message. Everything that reaches
+  // here is either one of this script's own messages or a local file error
+  // (missing input, output folder already exists), which is safe and useful.
+  if (error instanceof Error && error.message) console.error(error.message)
   console.error('Workspace audit did not complete. Check source/options, complete JSON or Admin CSV, read-only Google credentials, and a new output directory. See docs/operations/workspace-account-audit.md.')
   process.exitCode = 1
 })

@@ -339,6 +339,63 @@ export type Database = {
         }
         Relationships: []
       }
+      permissions: {
+        Row: { code: string; created_at: string; description: string | null; id: string }
+        Insert: { code: string; created_at?: string; description?: string | null; id?: string }
+        Update: { code?: string; created_at?: string; description?: string | null; id?: string }
+        Relationships: []
+      }
+      role_assignment_audit: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          new_row: Json | null
+          note: string | null
+          old_row: Json | null
+          reason: string | null
+          role_assignment_id: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_row?: Json | null
+          note?: string | null
+          old_row?: Json | null
+          reason?: string | null
+          role_assignment_id?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_row?: Json | null
+          note?: string | null
+          old_row?: Json | null
+          reason?: string | null
+          role_assignment_id?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      role_type_approvers: {
+        Row: { approver_role_type_code: string; role_type_code: string }
+        Insert: { approver_role_type_code: string; role_type_code: string }
+        Update: { approver_role_type_code?: string; role_type_code?: string }
+        Relationships: []
+      }
+      role_type_permissions: {
+        Row: { permission_id: string; role_type_id: string }
+        Insert: { permission_id: string; role_type_id: string }
+        Update: { permission_id?: string; role_type_id?: string }
+        Relationships: []
+      }
       role_assignments: {
         Row: {
           amir_custom_name: string | null
@@ -354,6 +411,9 @@ export type Database = {
           start_date: string | null
           updated_at: string
           user_id: string
+          verification_status: string
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           amir_custom_name?: string | null
@@ -369,6 +429,9 @@ export type Database = {
           start_date?: string | null
           updated_at?: string
           user_id: string
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           amir_custom_name?: string | null
@@ -384,6 +447,9 @@ export type Database = {
           start_date?: string | null
           updated_at?: string
           user_id?: string
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: [
           {
@@ -843,6 +909,60 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_role: {
+        Args: {
+          p_note?: string
+          p_replace_holder?: boolean
+          p_role_type_id: string
+          p_scope_id?: string
+          p_start_date?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      count_role_requests: { Args: never; Returns: number }
+      has_my_permission: { Args: { p_permission: string }; Returns: boolean }
+      has_permission: {
+        Args: { p_permission: string; p_user_id: string }
+        Returns: boolean
+      }
+      list_role_requests: {
+        Args: { p_status?: string }
+        Returns: {
+          assignment_id: string
+          email: string
+          first_name: string | null
+          last_name: string | null
+          needs_scope: boolean
+          requested_at: string
+          role_type_code: string | null
+          role_type_custom: string | null
+          role_type_id: string | null
+          role_type_name: string | null
+          scope_id: string | null
+          scope_label: string | null
+          scope_type: Database["public"]["Enums"]["scope_type"] | null
+          status: string
+          user_id: string
+        }[]
+      }
+      reject_role: {
+        Args: { p_assignment_id: string; p_note: string }
+        Returns: Json
+      }
+      revoke_role: {
+        Args: { p_assignment_id: string; p_note: string }
+        Returns: Json
+      }
+      verify_role: {
+        Args: {
+          p_assignment_id: string
+          p_new_role_type_id?: string
+          p_note?: string
+          p_scope_id?: string
+        }
+        Returns: Json
+      }
       cancel_signup: { Args: { p_session_id: string }; Returns: Json }
       check_in_to_session: {
         Args: { p_code: string; p_session_id: string }

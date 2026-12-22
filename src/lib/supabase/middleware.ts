@@ -4,6 +4,11 @@ import { getPostHogServer } from '@/lib/posthog/server'
 import { logger } from '@/lib/posthog/logger'
 import { claimUserByEmail } from '@/lib/supabase/claim-user'
 import { loginUrlFor } from '@/lib/auth/next-path'
+import { isDevLoginEnabled } from '@/lib/dev-login'
+
+// /dev-login is reachable signed-out ONLY in local development (see lib/dev-login.ts);
+// everywhere else this is always false, so the route stays behind the normal login redirect.
+const isDevLoginPath = (pathname: string) => isDevLoginEnabled() && pathname.startsWith('/dev-login')
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
@@ -75,6 +80,7 @@ export async function updateSession(request: NextRequest) {
                 !request.nextUrl.pathname.startsWith('/auth') &&
                 !request.nextUrl.pathname.startsWith('/legal-lol') &&
                 !request.nextUrl.pathname.startsWith('/api/legal-lol') &&
+                !isDevLoginPath(request.nextUrl.pathname) &&
                 request.nextUrl.pathname !== '/'
             ) {
                 // Redirect to login on auth errors, remembering where they were headed
@@ -89,6 +95,7 @@ export async function updateSession(request: NextRequest) {
             !request.nextUrl.pathname.startsWith('/auth') &&
             !request.nextUrl.pathname.startsWith('/legal-lol') &&
             !request.nextUrl.pathname.startsWith('/api/legal-lol') &&
+            !isDevLoginPath(request.nextUrl.pathname) &&
             request.nextUrl.pathname !== '/'
         ) {
             // no user, potentially respond by redirecting the user to the login page

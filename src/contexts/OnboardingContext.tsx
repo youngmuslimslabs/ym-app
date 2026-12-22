@@ -23,6 +23,9 @@ export interface YMRoleEntry {
   // roles (Event Admin) are admin-granted and can never be self-managed, so they're
   // shown read-only and excluded from client role writes. Unset for user-added roles.
   roleTypeCategory?: string
+  // Approval state set by an approver ('pending' | 'verified' | 'rejected'). Read-only
+  // metadata: never written from the client (the database forces new claims to pending).
+  verificationStatus?: string
   roleTypeCustom?: string
   amirUserId?: string
   amirUserName?: string

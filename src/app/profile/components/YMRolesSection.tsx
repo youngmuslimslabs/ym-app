@@ -67,6 +67,16 @@ interface YMRolesSectionProps {
   showErrors?: boolean
 }
 
+// Approval state of a role. Unset (a role just added, not saved yet) shows nothing.
+function getStatusBadge(status?: string): { label: string; variant: 'success' | 'warning' | 'destructive' } | undefined {
+  switch (status) {
+    case 'verified': return { label: 'Verified', variant: 'success' }
+    case 'pending': return { label: 'Awaiting approval', variant: 'warning' }
+    case 'rejected': return { label: 'Not approved', variant: 'destructive' }
+    default: return undefined
+  }
+}
+
 export function YMRolesSection({
   roles,
   onUpdateRole,
@@ -219,6 +229,7 @@ export function YMRolesSection({
           title={getRoleTitle(role, roleOptions)}
           subtitle={getRoleSubtitle(role)}
           badge={role.isCurrent ? 'Current' : undefined}
+          statusBadge={getStatusBadge(role.verificationStatus)}
           isExpanded={expandedId === role.id}
           onToggle={() => setExpandedId(expandedId === role.id ? null : role.id)}
           onDelete={canEdit && visibleRoles.length > 1 ? () => onRemoveRole(index) : undefined}

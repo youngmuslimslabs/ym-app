@@ -373,52 +373,49 @@ export async function saveStep3(authId: string, data: {
   // Only write the roles the user is allowed to manage (system roles held back).
   const rolesToWrite = writableRoles(data.ymRoles ?? [])
 
-  // If no manageable roles, just delete the manageable existing ones
-  if (rolesToWrite.length === 0) {
-    if (manageableExistingIds.length > 0) {
-      await supabase
-        .from('role_assignments')
-        .delete()
-        .in('id', manageableExistingIds)
-    }
-    return { success: true }
-  }
-
   // Helper to convert month/year to date string
   const toDateString = (month?: number, year?: number): string | null => {
     if (!month || !year) return null
     return `${year}-${String(month).padStart(2, '0')}-01`
   }
 
-  const roleAssignments = rolesToWrite.map(role => ({
-    user_id: userId,
-    role_type_id: role.roleTypeId || null,
-    role_type_custom: role.roleTypeCustom || null,
-    amir_user_id: role.amirUserId || null,
-    amir_custom_name: role.amirCustomName || null,
-    start_date: toDateString(role.startMonth, role.startYear),
-    end_date: role.isCurrent ? null : toDateString(role.endMonth, role.endYear),
-    is_active: role.isCurrent,
-    notes: role.description || null
-  }))
+  if (rolesToWrite.length > 0) {
+    // Upsert BY ID rather than delete-and-reinsert: a role an approver has
+    // verified keeps its verification (and scope) across a re-save, because the
+    // upsert only touches the columns listed here. Changing the role type resets
+    // it to pending in the database (protect_role_verification trigger).
+    const roleUpserts = rolesToWrite.map(role => ({
+      id: role.id, // existing row id, or a client-generated UUID for a new role
+      user_id: userId,
+      role_type_id: role.roleTypeId || null,
+      role_type_custom: role.roleTypeCustom || null,
+      amir_user_id: role.amirUserId || null,
+      amir_custom_name: role.amirCustomName || null,
+      start_date: toDateString(role.startMonth, role.startYear),
+      end_date: role.isCurrent ? null : toDateString(role.endMonth, role.endYear),
+      is_active: role.isCurrent,
+      notes: role.description || null
+    }))
 
-  // Insert new records first
-  const { error } = await supabase
-    .from('role_assignments')
-    .insert(roleAssignments)
+    const { error } = await supabase
+      .from('role_assignments')
+      .upsert(roleUpserts, { onConflict: 'id' })
 
-  if (error) {
-    console.error('Error saving step 3:', error)
-    return { success: false, error: 'Failed to save roles' }
+    if (error) {
+      console.error('Error saving step 3:', error)
+      return { success: false, error: 'Failed to save roles' }
+    }
   }
 
-  // Only delete old manageable records after successful insert (system grants
-  // are never in manageableExistingIds, so they can't be deleted here).
-  if (manageableExistingIds.length > 0) {
+  // Delete only manageable roles the user removed (in the DB, not in the form).
+  // System grants are never in manageableExistingIds, so they can't be deleted.
+  const keepIds = new Set(rolesToWrite.map(r => r.id))
+  const idsToDelete = manageableExistingIds.filter(id => !keepIds.has(id))
+  if (idsToDelete.length > 0) {
     await supabase
       .from('role_assignments')
       .delete()
-      .in('id', manageableExistingIds)
+      .in('id', idsToDelete)
   }
 
   return { success: true }

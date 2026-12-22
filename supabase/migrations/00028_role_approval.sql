@@ -573,6 +573,55 @@ CREATE TRIGGER repend_roles_after_move
   ON public.memberships
   FOR EACH ROW EXECUTE FUNCTION public.repend_roles_after_move();
 
+-- assign_role_by_email: a super user gives a role to someone by typing their address,
+-- even if that person has never signed in. If they have no profile row yet, an empty
+-- one is created with just the email; first sign-in links it (link_auth_to_user /
+-- claim-user match on email) and fills in the name. A failed assignment (slot full,
+-- bad scope) leaves no profile row behind. Super users only: it can create people.
+CREATE OR REPLACE FUNCTION public.assign_role_by_email(
+  p_email text,
+  p_role_type_id uuid,
+  p_scope_id uuid DEFAULT NULL,
+  p_start_date date DEFAULT NULL,
+  p_note text DEFAULT NULL,
+  p_replace_holder boolean DEFAULT false)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE
+  v_actor   uuid := public.get_current_user_id();
+  v_email   text := lower(btrim(COALESCE(p_email, '')));
+  v_user    uuid;
+  v_created boolean := false;
+  v_claimed boolean;
+  v_result  jsonb;
+BEGIN
+  IF v_actor IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Not authenticated');
+  END IF;
+  IF NOT public.has_permission(v_actor, 'roles.assign_any') THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Only super users can assign a role by email');
+  END IF;
+  IF v_email !~ '^[a-z0-9._%+-]+@youngmuslims\.com$' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Enter a valid @youngmuslims.com email', 'code', 'bad_email');
+  END IF;
+
+  SELECT id, auth_id IS NOT NULL INTO v_user, v_claimed FROM public.users WHERE lower(email) = v_email;
+  IF v_user IS NULL THEN
+    INSERT INTO public.users (email) VALUES (v_email) RETURNING id INTO v_user;
+    v_created := true;
+    v_claimed := false;
+  END IF;
+
+  v_result := public.assign_role(v_user, p_role_type_id, p_scope_id, p_start_date, p_note, p_replace_holder);
+
+  IF COALESCE((v_result ->> 'success')::boolean, false) IS NOT TRUE THEN
+    -- Nothing was assigned: do not leave an empty profile behind.
+    IF v_created THEN DELETE FROM public.users WHERE id = v_user; END IF;
+    RETURN v_result;
+  END IF;
+  RETURN v_result || jsonb_build_object('user_id', v_user, 'signed_in', v_claimed, 'created_profile', v_created);
+END;
+$$;
+
 -- 7. Privileges: helpers internal; RPCs for signed-in members only ----------------
 REVOKE ALL ON FUNCTION public.resolve_scope(public.scope_type, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.scope_within(public.scope_type, uuid, public.scope_type, uuid) FROM PUBLIC, anon, authenticated;
@@ -586,12 +635,14 @@ REVOKE ALL ON FUNCTION public.verify_role(uuid, uuid, text, uuid) FROM PUBLIC, a
 REVOKE ALL ON FUNCTION public.reject_role(uuid, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.revoke_role(uuid, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.assign_role(uuid, uuid, uuid, date, text, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.assign_role_by_email(text, uuid, uuid, date, text, boolean) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.list_role_requests(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.count_role_requests() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.verify_role(uuid, uuid, text, uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reject_role(uuid, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.revoke_role(uuid, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.assign_role(uuid, uuid, uuid, date, text, boolean) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.assign_role_by_email(text, uuid, uuid, date, text, boolean) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.list_role_requests(text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.count_role_requests() TO authenticated, service_role;
 

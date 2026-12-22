@@ -55,6 +55,7 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
   RETURN jsonb_build_object('success', false, 'raised', SQLSTATE, 'error', SQLERRM);
 END $$;
+CREATE FUNCTION pg_temp.email_of(n text) RETURNS text LANGUAGE sql AS $$ SELECT email FROM public.users WHERE id = pg_temp.u(n) $$;
 CREATE FUNCTION pg_temp.exec(stmt text) RETURNS jsonb LANGUAGE plpgsql AS $$ BEGIN EXECUTE stmt; RETURN '{}'::jsonb; END $$;
 CREATE FUNCTION pg_temp.ok(r jsonb) RETURNS boolean LANGUAGE sql AS $$ SELECT COALESCE((r ->> 'success')::boolean, false) $$;
 CREATE FUNCTION pg_temp.status_of(k text) RETURNS text LANGUAGE sql AS $$
@@ -278,6 +279,32 @@ SELECT pg_temp.assert(jsonb_array_length(pg_temp.call('outsider', $q$SELECT coal
 SELECT pg_temp.assert((pg_temp.call('cNNC', $q$SELECT to_jsonb(public.count_role_requests())$q$))::text::int
   = jsonb_array_length(pg_temp.call('cNNC', $q$SELECT coalesce(jsonb_agg(assignment_id), '[]') FROM public.list_role_requests('pending')$q$)), 'the badge count matches the list');
 SELECT pg_temp.assert(pg_temp.call('outsider', $q$SELECT to_jsonb(public.count_role_requests())$q$)::text = '0', 'ordinary member count is 0');
+
+-- ---------------------------------------------------------------------------
+-- Assign by email (a person who has never signed in)
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.assert(NOT pg_temp.ok(pg_temp.call('rcA', format($q$SELECT public.assign_role_by_email('newhire@youngmuslims.com', %L)$q$, pg_temp.t('nc')))), 'only super users can assign by email');
+SELECT pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.users WHERE email = 'newhire@youngmuslims.com'), '...and no profile was created for the refused call');
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('someone@gmail.com', %L)$q$, pg_temp.t('ns_member'))) ->> 'code' = 'bad_email', 'only @youngmuslims.com addresses are accepted');
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('not an email', %L)$q$, pg_temp.t('ns_member'))) ->> 'code' = 'bad_email', 'junk input is refused');
+-- Brand-new address: a profile row is created and the role is verified at once.
+SELECT pg_temp.assert(pg_temp.ok(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('  NewHire@YoungMuslims.com ', %L)$q$, pg_temp.t('ns_member')))), 'a super user assigns a role to a new email');
+SELECT pg_temp.assert((SELECT count(*) = 1 AND bool_and(auth_id IS NULL) FROM public.users WHERE lower(email) = 'newhire@youngmuslims.com'), '...creating one unclaimed profile, address normalised');
+SELECT pg_temp.assert((SELECT verification_status = 'verified' AND verified_by = pg_temp.u('super1') FROM public.role_assignments ra JOIN public.users u ON u.id = ra.user_id WHERE u.email = 'newhire@youngmuslims.com'), '...with the role verified by the super user');
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('newhire@youngmuslims.com', %L)$q$, pg_temp.t('ns_member'))) ->> 'created_profile' = 'false', 'a second assignment reuses the profile');
+SELECT pg_temp.assert((SELECT count(*) = 1 FROM public.users WHERE lower(email) = 'newhire@youngmuslims.com'), '...and does not duplicate it');
+-- An existing person is found by email, whatever the capitals.
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email(%L, %L)$q$, upper(pg_temp.email_of('outsider')), pg_temp.t('ns_member'))) ->> 'created_profile' = 'false', 'an existing person is matched by email, case-insensitively');
+-- A refused assignment leaves no empty profile behind (single-holder role already filled).
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('ghost@youngmuslims.com', %L)$q$, pg_temp.t('nc'))) ->> 'code' = 'slot_full', 'a filled single-holder role is refused');
+SELECT pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.users WHERE email = 'ghost@youngmuslims.com'), '...and the new profile is rolled back');
+SELECT pg_temp.assert(pg_temp.call('super1', format($q$SELECT public.assign_role_by_email('ghost2@youngmuslims.com', %L)$q$, pg_temp.t('nnc'))) ->> 'code' = 'needs_scope', 'a place-based role with no place is refused');
+SELECT pg_temp.assert(NOT EXISTS (SELECT 1 FROM public.users WHERE email = 'ghost2@youngmuslims.com'), '...also leaving no profile');
+-- When they do sign in, the trigger claims the profile (names come from Google).
+INSERT INTO auth.users(id, email) VALUES (gen_random_uuid(), 'newhire@youngmuslims.com');
+SELECT pg_temp.assert((SELECT auth_id IS NOT NULL FROM public.users WHERE email = 'newhire@youngmuslims.com'), 'first sign-in claims the pre-created profile');
+SELECT pg_temp.assert((SELECT count(*) = 1 FROM public.users WHERE lower(email) = 'newhire@youngmuslims.com'), '...without a second row');
+SELECT pg_temp.assert(NOT has_function_privilege('anon', 'public.assign_role_by_email(text,uuid,uuid,date,text,boolean)', 'EXECUTE'), 'anon cannot assign by email');
 
 -- ---------------------------------------------------------------------------
 -- Direct API abuse: helpers are internal; anon is shut out

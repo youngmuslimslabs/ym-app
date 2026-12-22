@@ -192,3 +192,23 @@ test('a super user is never asked to pick a role', async ({ page }) => {
   await signInAs(page, 'Super user 1 (Role Admin)')
   await expect(page).toHaveURL(/\/home\/?$/)
 })
+
+test('a super user assigns a role by email to someone who has never signed in', async ({ page }) => {
+  await signInAs(page, 'Super user 1 (Role Admin)')
+  await page.goto('/admin/roles/')
+  await page.getByRole('button', { name: /Assign role/ }).click()
+  await page.getByRole('tab', { name: 'By email' }).click()
+  await page.getByPlaceholder('name@youngmuslims.com').fill('  Brand.New@YoungMuslims.com ')
+  await page.getByRole('combobox').first().click()
+  await page.getByRole('option', { name: 'NS Member' }).click()
+  await page.getByRole('button', { name: 'Assign', exact: true }).click()
+  await expect(page.getByText(/brand\.new@youngmuslims\.com hasn't signed in yet/)).toBeVisible()
+  // A bad address is refused, not silently accepted.
+  await page.getByRole('button', { name: /Assign role/ }).click()
+  await page.getByRole('tab', { name: 'By email' }).click()
+  await page.getByPlaceholder('name@youngmuslims.com').fill('someone@gmail.com')
+  await page.getByRole('combobox').first().click()
+  await page.getByRole('option', { name: 'NS Member' }).click()
+  await page.getByRole('button', { name: 'Assign', exact: true }).click()
+  await expect(page.getByText('Enter a valid @youngmuslims.com email')).toBeVisible()
+})

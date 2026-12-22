@@ -920,6 +920,17 @@ export type Database = {
         }
         Returns: Json
       }
+      assign_role_by_email: {
+        Args: {
+          p_email: string
+          p_note?: string
+          p_replace_holder?: boolean
+          p_role_type_id: string
+          p_scope_id?: string
+          p_start_date?: string
+        }
+        Returns: Json
+      }
       count_role_requests: { Args: never; Returns: number }
       has_my_permission: { Args: { p_permission: string }; Returns: boolean }
       has_permission: {

@@ -8,6 +8,7 @@ DROP TRIGGER IF EXISTS repend_roles_after_move ON public.memberships;
 DROP FUNCTION IF EXISTS public.repend_roles_after_move();
 DROP FUNCTION IF EXISTS public.count_role_requests();
 DROP FUNCTION IF EXISTS public.list_role_requests(text);
+DROP FUNCTION IF EXISTS public.assign_role_by_email(text, uuid, uuid, date, text, boolean);
 DROP FUNCTION IF EXISTS public.assign_role(uuid, uuid, uuid, date, text, boolean);
 DROP FUNCTION IF EXISTS public.revoke_role(uuid, text);
 DROP FUNCTION IF EXISTS public.reject_role(uuid, text);

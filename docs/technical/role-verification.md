@@ -19,7 +19,7 @@ Finance and other gated features are coming, and they need roles that can be tru
 | **A member whose role was declined** | Treated as having no role, so they are asked again. The profile shows **Not approved**. |
 | **A member with no position** | The page has "I don't hold a role right now". It skips the prompt for the current browser session only, and it comes back at the next sign-in. |
 | **An approver** (RC, SRC, NNC, Dept Head, Team Lead, Cloud Rep, Cloud Coordinator) | An **Approvals → Role requests** page lists the requests they may decide. The sidebar shows a count. |
-| **A super user** (Role Admin) | **Admin → Roles**: every pending request, plus **Assign role**. Super users are never asked to choose a role. |
+| **A super user** (Role Admin) | **Admin → Roles**: every pending request, plus **Assign role**. They can pick a person from the directory or **enter an email**, which works even for someone who has never signed in. Super users are never asked to choose a role. |
 
 ## Who approves what
 
@@ -56,12 +56,22 @@ Rules that always apply:
 
 There are no emails or other notifications yet. Approvers see a count in the sidebar, and members see the status on their profile. Email through the Gmail API is planned.
 
+## Assigning a role by email
+
+For someone who hasn't signed in or requested anything, a super user opens **Admin → Roles → Assign role → By email**, types the address, picks the role (and place), and assigns it. The role is verified immediately.
+
+- Only `@youngmuslims.com` addresses are accepted, and only super users can do this, because it can create a profile.
+- If the person already has a profile (the Workspace sync creates them), the role is attached to it. Capitals and extra spaces in the email don't matter.
+- If they have no profile at all, an empty one is created with just the email. When they first sign in with Google, the app links their login to that profile by email and fills in their name. The role is already there, so they aren't asked to choose one.
+- If the assignment is refused (the role is already filled, or a place is missing), no empty profile is left behind.
+- Assigning a role that is already held by someone else asks first and can replace the holder, the same as the directory option.
+
 ## The pieces
 
 **Database** (`supabase/migrations/`, with rollbacks in `supabase/rollbacks/`)
 
 - `00027_role_permissions_foundation.sql`: verification columns on `role_assignments` (`pending` by default), a trigger that stops members from verifying themselves, a permission catalog and `has_permission()`, an append-only audit table, and a guard that keeps the last Role Admin in place.
-- `00028_role_approval.sql`: the approver table (`role_type_approvers`), scope helpers, the functions `verify_role`, `reject_role`, `revoke_role`, `assign_role`, `list_role_requests` and `count_role_requests`, and the trigger that re-checks a role when a member moves.
+- `00028_role_approval.sql`: the approver table (`role_type_approvers`), scope helpers, the functions `verify_role`, `reject_role`, `revoke_role`, `assign_role`, `assign_role_by_email`, `assign_role_by_email`, `list_role_requests` and `count_role_requests`, and the trigger that re-checks a role when a member moves.
 - The existing `is_event_admin()` check is unchanged on purpose. Switching conference admin over to the new permissions is a later change.
 
 **App**
@@ -136,6 +146,7 @@ Switch accounts on `/dev-login/` between steps. Each part builds on the one befo
 2. Open **Admin → Roles**. About 7 requests are pending, and the sidebar shows the count.
 3. Approve the **National Coordinator** request. The card disappears and the count drops at once.
 4. Use **Assign role** to give someone a role. Assign a role that is already held and tick replace-holder, and the old holder is replaced.
+5. Open **Assign role → By email**, enter a new `@youngmuslims.com` address and pick **NS Member**. The toast says they haven't signed in yet. A `@gmail.com` address is refused.
 
 **3. Down the hierarchy**
 1. **Regional Coordinator, Region A**: **Role requests** shows only the Sub-Regional Coordinator claim from the region. Approve it.

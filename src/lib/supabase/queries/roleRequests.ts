@@ -18,6 +18,8 @@ interface RpcResult {
   error?: string
   code?: string
   holders?: { assignment_id: string; user_id: string; name: string }[]
+  signed_in?: boolean
+  created_profile?: boolean
 }
 
 export interface RoleActionResult {
@@ -25,6 +27,9 @@ export interface RoleActionResult {
   error?: string
   code?: string
   holders?: { assignment_id: string; user_id: string; name: string }[]
+  /** Set by assign-by-email: whether the person has signed in before, and whether a profile was made. */
+  signedIn?: boolean
+  createdProfile?: boolean
 }
 
 // Every decision is re-checked in the database (SECURITY DEFINER RPCs), so these
@@ -34,7 +39,14 @@ async function callRpc(run: () => PromiseLike<{ data: unknown; error: { message:
     const { data, error } = await run()
     if (error) return { success: false, error: error.message }
     const res = (data ?? {}) as RpcResult
-    return { success: res.success === true, error: res.error, code: res.code, holders: res.holders }
+    return {
+      success: res.success === true,
+      error: res.error,
+      code: res.code,
+      holders: res.holders,
+      signedIn: res.signed_in,
+      createdProfile: res.created_profile,
+    }
   } catch {
     return { success: false, error: 'Network error. Please try again.' }
   }
@@ -78,6 +90,26 @@ export function assignRole(args: {
   return callRpc(() =>
     supabase.rpc('assign_role', {
       p_user_id: args.userId,
+      p_role_type_id: args.roleTypeId,
+      p_scope_id: args.scopeId ?? undefined,
+      p_note: args.note || undefined,
+      p_replace_holder: args.replaceHolder ?? false,
+    })
+  )
+}
+
+/** Super user: give a role to someone by email, even if they have never signed in. */
+export function assignRoleByEmail(args: {
+  email: string
+  roleTypeId: string
+  scopeId?: string | null
+  note?: string
+  replaceHolder?: boolean
+}): Promise<RoleActionResult> {
+  const supabase = createClient()
+  return callRpc(() =>
+    supabase.rpc('assign_role_by_email', {
+      p_email: args.email,
       p_role_type_id: args.roleTypeId,
       p_scope_id: args.scopeId ?? undefined,
       p_note: args.note || undefined,

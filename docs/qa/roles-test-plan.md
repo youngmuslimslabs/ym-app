@@ -54,6 +54,9 @@ Rep and Cloud Coordinators; and edge users (no membership, custom role, two role
 
 ## 5. Super-user portal
 - [ ] **Assign role**: pick person, role, place → verified immediately.
+- [ ] **Assign role → By email** with a new `@youngmuslims.com` address → verified; toast says they haven't signed in. Non-YM or malformed address is refused.
+- [ ] When that person later signs in with Google they are linked to the same profile, see the role as Verified, and are not asked to choose a role.
+- [ ] A refused assignment (filled slot, missing place) leaves no empty profile behind.
 - [ ] Assign into a filled slot → shown the current holder; "Replace and assign" ends their term (history kept).
 - [ ] Assign a Role Admin → the new person sees Admin → Roles on next focus.
 - [ ] The last Role Admin cannot be removed.

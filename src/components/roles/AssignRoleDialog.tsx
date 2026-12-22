@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
@@ -22,7 +24,7 @@ import type { ComboboxOption } from '@/components/searchable-combobox'
 import { ScopePicker } from '@/components/roles/ScopePicker'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
 import { notifyRoleRequestsChanged } from '@/lib/role-requests-events'
-import { assignRole } from '@/lib/supabase/queries/roleRequests'
+import { assignRole, assignRoleByEmail } from '@/lib/supabase/queries/roleRequests'
 import type { ScopeType } from '@/lib/supabase/queries/roleRequests'
 import type { RoleType } from '@/lib/supabase/queries/roles'
 
@@ -35,6 +37,8 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [people, setPeople] = useState<ComboboxOption[]>([])
+  const [mode, setMode] = useState<'directory' | 'email'>('directory')
+  const [email, setEmail] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
   const [roleTypeId, setRoleTypeId] = useState('')
   const [scopeId, setScopeId] = useState<string | null>(null)
@@ -63,6 +67,8 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
   const scopeType = (selectedType?.scope_type ?? 'national') as ScopeType
 
   function reset() {
+    setMode('directory')
+    setEmail('')
     setUserId(null)
     setRoleTypeId('')
     setScopeId(null)
@@ -71,8 +77,12 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
   }
 
   async function submit(replaceHolder: boolean) {
-    if (!userId || !roleTypeId) {
-      toast.error('Choose a person and a role')
+    if (mode === 'directory' ? !userId : !email.trim()) {
+      toast.error(mode === 'directory' ? 'Choose a person and a role' : 'Enter their email and choose a role')
+      return
+    }
+    if (!roleTypeId) {
+      toast.error('Choose a role')
       return
     }
     if (scopeType !== 'national' && !scopeId) {
@@ -80,7 +90,10 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
       return
     }
     setSaving(true)
-    const result = await assignRole({ userId, roleTypeId, scopeId, note, replaceHolder })
+    const result =
+      mode === 'email'
+        ? await assignRoleByEmail({ email, roleTypeId, scopeId, note, replaceHolder })
+        : await assignRole({ userId: userId as string, roleTypeId, scopeId, note, replaceHolder })
     setSaving(false)
     if (result.code === 'slot_full') {
       setHolders((result.holders ?? []).map((h) => h.name || 'Current holder'))
@@ -90,7 +103,11 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
       toast.error(result.error ?? 'Could not assign the role')
       return
     }
-    toast.success('Role assigned')
+    if (mode === 'email' && result.signedIn === false) {
+      toast.success(`Role assigned. ${email.trim().toLowerCase()} hasn't signed in yet, so it will be waiting for them.`)
+    } else {
+      toast.success('Role assigned')
+    }
     notifyRoleRequestsChanged()
     setOpen(false)
     reset()
@@ -119,14 +136,36 @@ export function AssignRoleDialog({ roleTypes }: AssignRoleDialogProps) {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Person</Label>
-            <SearchableCombobox
-              options={people}
-              value={userId ? { type: 'existing', value: userId, label: people.find((p) => p.value === userId)?.label } : undefined}
-              onChange={(v) => setUserId(v?.value ?? null)}
-              placeholder={people.length === 0 ? 'Loading…' : 'Select a person'}
-              searchPlaceholder="Search by name, place or email…"
-              emptyMessage="No one found."
-            />
+            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'directory' | 'email'); setHolders(null) }}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="directory">From the directory</TabsTrigger>
+                <TabsTrigger value="email">By email</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {mode === 'directory' ? (
+              <SearchableCombobox
+                options={people}
+                value={userId ? { type: 'existing', value: userId, label: people.find((p) => p.value === userId)?.label } : undefined}
+                onChange={(v) => setUserId(v?.value ?? null)}
+                placeholder={people.length === 0 ? 'Loading…' : 'Select a person'}
+                searchPlaceholder="Search by name, place or email…"
+                emptyMessage="No one found."
+              />
+            ) : (
+              <>
+                <Input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setHolders(null) }}
+                  placeholder="name@youngmuslims.com"
+                />
+                <p className="text-xs text-muted-foreground">
+                  They don&apos;t need to have signed in. The role is waiting for them when they do.
+                </p>
+              </>
+            )}
           </div>
           <div className="space-y-2">
             <Label>Role</Label>

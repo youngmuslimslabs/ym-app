@@ -13,3 +13,5 @@ for task_migration in supabase/migrations/*.sql; do
 done
 psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security.sql
+psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/roles_foundation.sql
+psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/roles_approval.sql

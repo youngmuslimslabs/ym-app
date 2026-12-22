@@ -1,10 +1,9 @@
 'use client'
 
 import Script from 'next/script'
-import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useCallback, useRef } from 'react'
-
-const supabase = createClient()
+import { signInWithGoogle } from '@/app/auth/actions'
+import { NEXT_PARAM } from '@/lib/auth/next-path'
 
 const ALLOWED_DOMAIN = 'youngmuslims.com'
 
@@ -52,10 +51,9 @@ declare global {
 const GSI_MAX_WIDTH = 400
 
 interface GoogleSignInButtonProps {
-  // Returns whether it navigated away. When it returns true we keep the button
-  // in its loading state through the imminent unmount; otherwise we reset so
-  // the button is never stranded on a spinner without a redirect.
-  onSuccess?: () => void | boolean | Promise<void | boolean>
+  // Called once the session is set, with where to go next (?next= or /home).
+  // The caller navigates; the button stays on "Signing in..." until it does.
+  onSuccess?: (destination: string) => void
   onError?: (error: string) => void
 }
 
@@ -87,26 +85,13 @@ export default function GoogleSignInButton({
         return
       }
 
-      // Sign in with Supabase using the ID token
-      const { data, error } = await supabase.auth.signInWithIdToken({
-        provider: 'google',
-        token: response.credential,
-      })
+      // Exchange the ID token on the server, which sets the session cookies
+      // on its response, so the next page load is already signed in.
+      const next = new URLSearchParams(window.location.search).get(NEXT_PARAM)
+      const result = await signInWithGoogle(response.credential, next)
+      if (!result.success) throw new Error(result.error)
 
-      if (error) throw error
-
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Successfully logged in with Google:', data.user?.email)
-      }
-      // Keep isLoading = true through the redirect: when onSuccess navigates
-      // away (and unmounts us), clearing it here would flash a bare, idle login
-      // page during the post-auth round-trips. But if onSuccess returns without
-      // navigating (e.g. no session yet), reset so the button isn't stranded on
-      // a spinner. Only `true` means "navigation started — stay loading".
-      const navigated = await onSuccess?.()
-      if (navigated !== true) {
-        setIsLoading(false)
-      }
+      onSuccess?.(result.destination)
     } catch (error: unknown) {
       if (process.env.NODE_ENV === 'development') {
         console.error('Google sign in error:', error)

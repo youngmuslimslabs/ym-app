@@ -4,6 +4,10 @@
 
 - **[IN REVIEW] Migration `00026_security_audit_guards.sql` (NOT applied to prod, needs owner approval):** organization reads now require a linked `@youngmuslims.com` profile (an outside Google account could otherwise read the directory straight from Supabase), members can no longer rewrite their own email/login link, system roles (Event Admin) can't be deleted or retagged by their holder (#47's fix), and signed-out callers can't run the session RPCs. Tests: `supabase/tests/security.sql`, run by the new Database regression workflow. Before applying live: run `supabase/audits/access-inventory.sql` read-only, back up, apply, then check sign-in, onboarding, profile save and the directory as a member and an admin.
 
+## 2026-12-21 — Login sticks on "Signing in…" (intermittent)
+
+✅ **[DONE — code, pending a real Google sign-in run]** Sign-in now exchanges the Google ID token in a server action (`signInWithGoogle`), so the session cookies are set on its response and the next page load is already signed in. This removes the browser auth-lock race and the two competing client redirects on `/login`. Middleware now sends a signed-in member from `/login` to `?next=` or `/home` (GET only, skipped when `?error=` is present). Verified: vitest (server action, button, login page), tsc, lint. **Still open:** confirm in a browser that the hang is gone; Google's optional `nonce` against token replay.
+
 ## 2026-10-19 — Issue templates (#80)
 
 - ✅ **[DONE — implementation]** Added GitHub forms for bugs, features, parent initiatives and implementation tasks/sub-issues. Required fields capture reproducibility or acceptance/verification, and the contributor guide explains native hierarchy. YAML and form structure validated locally. **Pending:** merge to main so the issue chooser can display them; no existing issue or board ownership was changed.

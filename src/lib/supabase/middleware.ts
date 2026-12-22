@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPostHogServer } from '@/lib/posthog/server'
 import { logger } from '@/lib/posthog/logger'
 import { claimUserByEmail } from '@/lib/supabase/claim-user'
-import { loginUrlFor } from '@/lib/auth/next-path'
+import { loginUrlFor, NEXT_PARAM, safeNextPath } from '@/lib/auth/next-path'
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
@@ -123,6 +123,21 @@ export async function updateSession(request: NextRequest) {
             url.pathname = '/login/'
             url.searchParams.set('error', 'invalid_domain')
             return NextResponse.redirect(url)
+        }
+
+        // Signed in but on /login (back button, an old tab, a refresh): send them
+        // on to where they were headed. The onboarding check below catches anyone
+        // who still needs onboarding when that page loads. ?error= pages
+        // (session_expired, invalid_domain) are left alone so they can't loop.
+        // GET only: the sign-in server action POSTs to /login and must reach it.
+        if (
+            user &&
+            request.method === 'GET' &&
+            request.nextUrl.pathname.startsWith('/login') &&
+            !request.nextUrl.searchParams.has('error')
+        ) {
+            const next = safeNextPath(request.nextUrl.searchParams.get(NEXT_PARAM))
+            return NextResponse.redirect(new URL(next ?? '/home/', request.nextUrl))
         }
 
         // Onboarding Check - bidirectional redirect logic:

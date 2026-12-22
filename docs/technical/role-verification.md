@@ -98,7 +98,8 @@ bunx tsc --noEmit
 bun run lint
 bun run test                      # unit tests
 
-# Database rules, against the local database
+# Database rules. Run these on a freshly reset database (`bunx supabase db reset`):
+# the test accounts from seed-local.ts add super users and members the tests don't expect.
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/tests/roles_foundation.sql
 psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/tests/roles_approval.sql
 

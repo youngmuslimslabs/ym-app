@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // browser session only, so it comes back at the next sign-in.
   const userRow = await getCurrentUserRow()
   if (userRow) {
-    const skipped = (await cookies()).get(ROLE_PROMPT_SKIP_COOKIE)?.value === '1'
+    const skipped = (await cookies()).get(ROLE_PROMPT_SKIP_COOKIE)?.value === userRow.id
     if (!skipped && (await hasNoOpenRole(await createClient(), userRow.id))) {
       redirect('/choose-role/')
     }

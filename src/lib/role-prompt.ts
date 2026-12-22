@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/** Session cookie set by "I don't hold a role": it lasts until the browser closes, so the prompt returns next sign-in. */
+/**
+ * Session cookie set by "I don't hold a role". Its value is the member's id, so it only
+ * skips the prompt for that person: it lasts until the browser closes or they sign out,
+ * and signing in as someone else is still asked.
+ */
 export const ROLE_PROMPT_SKIP_COOKIE = 'ym_role_prompt_skipped'
 
 /**

@@ -164,6 +164,22 @@ test('a Dept Head is only offered teams in their own department', async ({ page 
   await expect(page.getByText('Role approved')).toBeVisible()
 })
 
+test('skipping the role prompt does not carry over to another person or survive sign-out', async ({ page }) => {
+  await signInAs(page, 'Ordinary member, no roles')
+  await page.getByRole('button', { name: /I don.t hold a role/ }).click()
+  await page.waitForURL(/\/home\/?$/)
+  // Someone else (here, a member whose only role was declined earlier in this suite) signing in on the same browser is still asked.
+  await page.goto('/dev-login/')
+  await page.getByRole('button', { name: 'Claims NNC, same NeighborNet (slot full)', exact: true }).click()
+  await page.waitForURL(/\/(home|choose-role)\/?/)
+  await expect(page).toHaveURL(/\/choose-role\/?$/)
+  // The prompt page has its own sign-out, and it ends the session.
+  await page.getByRole('button', { name: 'Not you? Sign out' }).click()
+  await page.waitForURL(/\/login\/?/)
+  await page.goto('/home/')
+  await expect(page).toHaveURL(/\/login\/?/)
+})
+
 test('a member with no role is asked to pick one, and the request lands pending', async ({ page }) => {
   await signInAs(page, 'Ordinary member, no roles')
   await expect(page).toHaveURL(/\/choose-role\/?$/)

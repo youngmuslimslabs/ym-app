@@ -11,5 +11,5 @@ export default async function ChooseRolePage() {
   if (!userRow) redirect('/login/')
   // Already has a role waiting or approved: nothing to ask.
   if (!(await hasNoOpenRole(await createClient(), userRow.id))) redirect('/home/')
-  return <ChooseRoleForm firstName={userRow.first_name} />
+  return <ChooseRoleForm userId={userRow.id} firstName={userRow.first_name} />
 }

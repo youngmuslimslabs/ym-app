@@ -16,8 +16,10 @@ import type { RoleType } from '@/lib/supabase/queries/roles'
 import { fetchApproverNames, fetchMyAreaIds, requestMyRole } from '@/lib/supabase/queries/roleRequests'
 import type { ScopeType } from '@/lib/supabase/queries/roleRequests'
 import { ROLE_PROMPT_SKIP_COOKIE } from '@/lib/role-prompt'
+import { useAuth } from '@/contexts/AuthContext'
 
 interface ChooseRoleFormProps {
+  userId: string
   firstName: string | null
 }
 
@@ -40,8 +42,9 @@ const CATEGORY_LABEL: Record<string, string> = {
   cloud: 'Cloud',
 }
 
-export function ChooseRoleForm({ firstName }: ChooseRoleFormProps) {
+export function ChooseRoleForm({ userId, firstName }: ChooseRoleFormProps) {
   const router = useRouter()
+  const { signOut } = useAuth()
   const [roleTypes, setRoleTypes] = useState<RoleType[]>([])
   const [approvers, setApprovers] = useState<Record<string, string[]>>({})
   const [myArea, setMyArea] = useState<{ neighbor_net?: string; subregion?: string; region?: string }>({})
@@ -101,7 +104,7 @@ export function ChooseRoleForm({ firstName }: ChooseRoleFormProps) {
 
   const skip = () => {
     // Session cookie (no expiry): asked again after the next sign-in.
-    document.cookie = `${ROLE_PROMPT_SKIP_COOKIE}=1; path=/; SameSite=Lax`
+    document.cookie = `${ROLE_PROMPT_SKIP_COOKIE}=${userId}; path=/; SameSite=Lax`
     router.replace('/home/')
     router.refresh()
   }
@@ -187,10 +190,15 @@ export function ChooseRoleForm({ firstName }: ChooseRoleFormProps) {
           </div>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Roles unlock access, so each one is verified by a person.
-        </p>
+        <div className="space-y-2 text-center text-xs text-muted-foreground">
+          <p className="flex items-center justify-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Roles unlock access, so each one is verified by a person.
+          </p>
+          <button type="button" onClick={() => void signOut()} className="underline-offset-4 hover:underline">
+            Not you? Sign out
+          </button>
+        </div>
       </div>
     </div>
   )

@@ -122,6 +122,12 @@ Single environment — no `dev`/`staging`. Cut `feature/*` from `main`; test on 
 
 33. **[P2] PostHog — set up onboarding funnel dashboard** — manual PostHog UI task. Steps: (1) PostHog → Insights → New insight → Funnel; (2) Add step: event `onboarding_step_completed` filtered by `step = 1`, label "Step 1"; repeat for steps 2–6; (3) Add final step: event `onboarding_completed`, label "Complete"; (4) Set date range to "Since launch"; (5) Save as "Onboarding Funnel". This is the highest-value analytics view post-launch.
 
+41. **[P2] Login redirect can get stuck without an error** — found by reading the code on 2026-12-21; **not reproduced**. In `src/app/login/page.tsx`, the already-signed-in effect sets `isRedirecting` and then calls `checkOnboardingComplete` with no `.catch` or timeout, so a rejected or hung check blocks every retry until reload. The effect and `handleGoogleSuccess` also race: if the effect wins, the button goes idle while the redirect is still running. `AuthContext.tsx` has the same gap on its initial `getSession()` (`loading` never clears). Fix: one redirect path, keep the pending state until navigation, add a timeout and a visible error, and test the rejected, hung and racing cases. Possibly related to #48, unconfirmed.
+
+42. **[P2] Workspace audit test fails on Windows** — `scripts/workspace/audit-core.test.ts` expects report files to have mode `0600`, but Windows reports `0666` (11 of 12 tests pass there). Skip only that assertion on Windows. The owner-only file mode also has no effect on Windows, so audit reports made there need a private folder.
+
+43. **[P2] `experimental.nodeMiddleware` is no longer recognized** — Next 15.5.31 warns about it in `next.config.ts`, and the build compiles middleware for the Edge runtime, with warnings about Node-only APIs in PostHog. Decide which runtime middleware should use, then remove or replace the setting and confirm middleware errors still reach PostHog.
+
 34. *(Merged into #1 — convention deadline + DB wipe scope folded there.)*
 
 35. *(Merged into #1 — Google Sheet URL and migration number folded there.)*
@@ -220,6 +226,8 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 ---
 
 ## Recently shipped / corrections
+
+- **2026-12-21 local setup needs real Node 20** ✅ **[DONE — docs]** — on a Windows PC without Node, Bun stood in for it and ran the Next.js dev server. `/home` stayed white, clicks never reached the server and sign-in appeared to do nothing. Installing Node 20 and restarting fixed it (confirmed by using the app while signed in). The exact Bun fault wasn't isolated. `docs/README.md` now lists Node 20 as required. On the same PC, `main` at `52a634d` passed type-check, 432 unit tests and the production build (the build ran under Bun, before Node was installed); Playwright was not run.
 
 - **2026-09-28 backlog batch: #61, #73, #64, #54, #68** ✅ **[DONE locally, not pushed]** (branch `fix/backlog-tickets` off `fix/phase-2-bugs`). Each was verified headlessly against local Docker Supabase. 418 tests pass, tsc clean.
   - **#61 onboarding stuck:** the member's video shows "Enter the app" flipping back to idle on every tap in the installed app. The CTA re-enabled as soon as `router.push` returned, before /home loaded, so each re-tap re-ran every write and restarted the navigation. Now `EnterAppButton` stays pending, success does `location.replace('/home')`, and thrown errors toast plus capture `onboarding_error`. Separate, not fixed: the iOS "Install YM App" prompt can cover this CTA in Safari.

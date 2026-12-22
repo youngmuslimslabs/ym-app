@@ -39,11 +39,33 @@ Young Muslim's proprietary application that serves to create a database of organ
 
 ## Getting Started
 
-### 1. Install Bun (if not already installed)
+### 1. Install Node.js 20 and Bun (if not already installed)
+
+You need **both**. Bun installs packages and runs scripts; Next.js itself runs on Node, and CI and Netlify use Node 20.
+
+Install Node 20 from [nodejs.org](https://nodejs.org/en/download), or on Windows:
 
 ```bash
-curl -fsSL https://bun.sh/install | bash
+winget install OpenJS.NodeJS.20
 ```
+
+Then install Bun:
+
+```bash
+# macOS / Linux
+curl -fsSL https://bun.sh/install | bash
+
+# Windows (PowerShell)
+powershell -c "irm bun.sh/install.ps1 | iex"
+```
+
+Open a new terminal and check that real Node is found:
+
+```bash
+node --version   # should print v20.x
+```
+
+> **Don't skip Node.** If it's missing, Bun silently stands in for it. The app still starts, but we've seen pages stay white, clicks do nothing and sign-in appear to hang on Windows, with no error shown.
 
 ### 2. Install Dependencies
 

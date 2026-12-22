@@ -1,7 +1,6 @@
 'use client'
 
 import { useAuth } from '@/contexts/AuthContext'
-import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { YMLoginForm } from '@/components/auth/YMLoginForm'
 import { PageLoader } from '@/components/ui/page-loader'
@@ -15,17 +14,28 @@ import { toUserMessage } from '@/lib/errors/userMessage'
 // Where a signed-in, onboarded member goes next: the page middleware bounced
 // them from (?next=), or Home. Read at call time rather than via
 // useSearchParams, which would need a Suspense boundary around the page.
+// Paths carry the trailing slash (next.config trailingSlash) so the browser
+// doesn't spend a 308 hop on them.
 function destinationAfterSignIn(isOnboarded: boolean): string {
-  if (!isOnboarded) return '/onboarding?step=1'
+  if (!isOnboarded) return '/onboarding/?step=1'
   const next = safeNextPath(new URLSearchParams(window.location.search).get(NEXT_PARAM))
-  return next ?? '/home'
+  return next ?? '/home/'
+}
+
+// A full page load, not router.push. Right after sign-in the in-app router can
+// stall on the login page (a stale cached response for the destination, or an
+// RSC request racing the freshly written session cookie) until the page is
+// refreshed. A real navigation sends the new cookie and skips every client cache,
+// which is exactly what the refresh that "fixes" it does. The onboarding "Enter
+// the app" button does the same for the same reason.
+function goTo(path: string) {
+  window.location.assign(path)
 }
 
 export default function LoginPage() {
   const { user, loading } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [showLoader, setShowLoader] = useState(false)
-  const router = useRouter()
   const isRedirecting = useRef(false)
 
   // Redirect if already logged in — check onboarding status first
@@ -33,10 +43,10 @@ export default function LoginPage() {
     if (user && !loading && !isRedirecting.current) {
       isRedirecting.current = true
       checkOnboardingComplete(user.id).then(isComplete => {
-        router.push(destinationAfterSignIn(isComplete))
+        goTo(destinationAfterSignIn(isComplete))
       })
     }
-  }, [user, loading, router])
+  }, [user, loading])
 
   // Only show loader if auth check takes more than 150ms
   useEffect(() => {
@@ -72,7 +82,7 @@ export default function LoginPage() {
         return false
       }
       const isComplete = await checkOnboardingComplete(authUser.id)
-      router.push(destinationAfterSignIn(isComplete))
+      goTo(destinationAfterSignIn(isComplete))
       return true
     } catch (err) {
       // Post-auth routing failed even though sign-in succeeded. Surface it here
@@ -83,7 +93,7 @@ export default function LoginPage() {
       setError(toUserMessage(rawMessage, { action: 'load your account' }))
       return false
     }
-  }, [router])
+  }, [])
 
   const handleGoogleError = useCallback((rawMessage: string) => {
     console.error('Login error:', rawMessage)

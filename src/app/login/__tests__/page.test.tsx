@@ -1,15 +1,11 @@
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const { mockPush, mockGetSession, mockGetUser, mockCheckOnboarding } = vi.hoisted(() => ({
-  mockPush: vi.fn(),
+const { mockAssign, mockGetSession, mockGetUser, mockCheckOnboarding } = vi.hoisted(() => ({
+  mockAssign: vi.fn(),
   mockGetSession: vi.fn(),
   mockGetUser: vi.fn(),
   mockCheckOnboarding: vi.fn(),
-}))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
 }))
 
 // No authenticated user on mount, so the "already logged in" redirect effect
@@ -35,6 +31,19 @@ vi.mock('@/components/auth/YMLoginForm', () => ({
 
 import LoginPage from '../page'
 
+// The page navigates with a full page load (window.location.assign). jsdom's
+// location is not spy-able, so swap in a stand-in that still reads the real ?next=.
+const realLocation = window.location
+beforeEach(() => {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { get search() { return realLocation.search }, assign: mockAssign },
+  })
+})
+afterEach(() => {
+  Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
+})
+
 describe('LoginPage redirect after Google sign-in', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -48,12 +57,12 @@ describe('LoginPage redirect after Google sign-in', () => {
       fireEvent.click(screen.getByText('trigger-success'))
     })
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalled())
+    await waitFor(() => expect(mockAssign).toHaveBeenCalled())
     // The lag fix: read the session locally instead of re-validating via the
     // Auth server. getUser must not be on the critical path to navigation.
     expect(mockGetSession).toHaveBeenCalledOnce()
     expect(mockGetUser).not.toHaveBeenCalled()
-    expect(mockPush).toHaveBeenCalledWith('/home')
+    expect(mockAssign).toHaveBeenCalledWith('/home/')
   })
 
   it('routes an unonboarded user to onboarding', async () => {
@@ -63,7 +72,7 @@ describe('LoginPage redirect after Google sign-in', () => {
       fireEvent.click(screen.getByText('trigger-success'))
     })
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding?step=1'))
+    await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('/onboarding/?step=1'))
   })
 
   describe('with ?next= from a middleware redirect', () => {
@@ -75,7 +84,7 @@ describe('LoginPage redirect after Google sign-in', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('trigger-success'))
       })
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/people/?q=zaid'))
+      await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('/people/?q=zaid'))
     })
 
     it('ignores an off-site next and goes Home', async () => {
@@ -84,7 +93,7 @@ describe('LoginPage redirect after Google sign-in', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('trigger-success'))
       })
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'))
+      await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('/home/'))
     })
 
     it('still sends an unonboarded member to onboarding first', async () => {
@@ -94,7 +103,7 @@ describe('LoginPage redirect after Google sign-in', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('trigger-success'))
       })
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding?step=1'))
+      await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('/onboarding/?step=1'))
     })
   })
 })

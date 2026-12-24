@@ -1,10 +1,10 @@
-import { render, act } from '@testing-library/react'
+import { render, act, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// The component instantiates a Supabase client at module load — stub it.
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({ auth: { signInWithIdToken: vi.fn() } }),
-}))
+// Sign-in runs as a server action; stub it.
+const { mockSignInWithGoogle } = vi.hoisted(() => ({ mockSignInWithGoogle: vi.fn() }))
+vi.mock('@/app/auth/actions', () => ({ signInWithGoogle: mockSignInWithGoogle }))
+vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }))
 
 // next/script is irrelevant here: we drive rendering through the mount effect's
 // `if (window.google) renderGoogleButton()` path by putting the GIS SDK on window
@@ -104,5 +104,84 @@ describe('GoogleSignInButton', () => {
 
     expect(renderButton).toHaveBeenCalled()
     expect(renderButton.mock.calls[0][1].width).toBeUndefined()
+  })
+
+  describe('sign-in', () => {
+    // A GIS credential is a JWT; only the payload's email matters client-side.
+    const credentialFor = (email: string) =>
+      `h.${btoa(JSON.stringify({ email }))}.s`
+
+    afterEach(() => window.history.replaceState(null, '', '/'))
+
+    async function signIn(email: string, props = {}) {
+      stubContainerWidth(334)
+      await act(async () => {
+        render(<GoogleSignInButton {...props} />)
+      })
+      await act(async () => {
+        await window.handleSignInWithGoogle({ credential: credentialFor(email) })
+      })
+    }
+
+    it('exchanges the token on the server and hands back the destination', async () => {
+      window.history.replaceState(null, '', '/login/?next=%2Fpeople%2F')
+      mockSignInWithGoogle.mockResolvedValue({ success: true, destination: '/people/' })
+      const onSuccess = vi.fn()
+      await signIn('zaid@youngmuslims.com', { onSuccess })
+
+      const credential = mockSignInWithGoogle.mock.calls[0][0]
+      expect(mockSignInWithGoogle).toHaveBeenCalledWith(credential, '/people/')
+      expect(onSuccess).toHaveBeenCalledWith('/people/')
+    })
+
+    it('reports a server failure and never calls onSuccess', async () => {
+      mockSignInWithGoogle.mockResolvedValue({ success: false, error: 'Invalid token' })
+      const onSuccess = vi.fn()
+      const onError = vi.fn()
+      await signIn('zaid@youngmuslims.com', { onSuccess, onError })
+
+      expect(onError).toHaveBeenCalledWith('Invalid token')
+      expect(onSuccess).not.toHaveBeenCalled()
+    })
+
+    it('offers a fresh login after a timeout and ignores a late success', async () => {
+      vi.useFakeTimers()
+      const location = window.location
+      const reload = vi.fn()
+      Object.defineProperty(window, 'location', { configurable: true, value: { ...location, reload } })
+      try {
+        let finish!: (result: { success: true; destination: string }) => void
+        mockSignInWithGoogle.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+        const onSuccess = vi.fn()
+        const onError = vi.fn()
+        stubContainerWidth(334)
+        render(<GoogleSignInButton onSuccess={onSuccess} onError={onError} />)
+        const response = { credential: credentialFor('zaid@youngmuslims.com') }
+        act(() => {
+          void window.handleSignInWithGoogle(response)
+          void window.handleSignInWithGoogle(response)
+        })
+        expect(screen.getByText('Signing in...')).toBeInTheDocument()
+        await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+        expect(screen.queryByText('Signing in...')).not.toBeInTheDocument()
+        expect(mockSignInWithGoogle).toHaveBeenCalledTimes(1)
+        fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+        expect(reload).toHaveBeenCalledOnce()
+        await act(async () => { finish({ success: true, destination: '/home/' }) })
+        expect(onSuccess).not.toHaveBeenCalled()
+        expect(onError).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+        Object.defineProperty(window, 'location', { configurable: true, value: location })
+      }
+    })
+
+    it('rejects another domain before calling the server', async () => {
+      const onError = vi.fn()
+      await signIn('someone@gmail.com', { onError })
+
+      expect(mockSignInWithGoogle).not.toHaveBeenCalled()
+      expect(onError).toHaveBeenCalledWith('Access restricted to @youngmuslims.com accounts only')
+    })
   })
 })

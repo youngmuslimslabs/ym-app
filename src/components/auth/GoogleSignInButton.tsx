@@ -1,10 +1,10 @@
 'use client'
 
 import Script from 'next/script'
-import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useCallback, useRef } from 'react'
-
-const supabase = createClient()
+import { Button } from '@/components/ui/button'
+import { signInWithGoogle } from '@/app/auth/actions'
+import { NEXT_PARAM } from '@/lib/auth/next-path'
 
 const ALLOWED_DOMAIN = 'youngmuslims.com'
 
@@ -50,12 +50,12 @@ declare global {
 // the button at the container's exact width so it fills the slot and there's
 // no leftover space for the fixed-width iframe to sit off-center in.
 const GSI_MAX_WIDTH = 400
+const SIGN_IN_TIMEOUT_MS = 30_000
 
 interface GoogleSignInButtonProps {
-  // Returns whether it navigated away. When it returns true we keep the button
-  // in its loading state through the imminent unmount; otherwise we reset so
-  // the button is never stranded on a spinner without a redirect.
-  onSuccess?: () => void | boolean | Promise<void | boolean>
+  // Called once the session is set, with where to go next (?next= or /home).
+  // The caller navigates; the button stays on "Signing in..." until it does.
+  onSuccess?: (destination: string) => void
   onError?: (error: string) => void
 }
 
@@ -63,7 +63,16 @@ export default function GoogleSignInButton({
   onSuccess,
   onError
 }: GoogleSignInButtonProps) {
-  const [isLoading, setIsLoading] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'pending' | 'timeout'>('idle')
+  const isLoading = phase === 'pending'
+  const busy = useRef(false)
+  const timer = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = null
+  }, [])
+
   // Ref to the container Google renders its (fixed-width) button into.
   const containerRef = useRef<HTMLDivElement>(null)
   // Last pixel width we rendered at — lets the ResizeObserver skip no-op
@@ -72,7 +81,13 @@ export default function GoogleSignInButton({
 
   // Memoized sign-in handler - stable reference across renders
   const handleSignInWithGoogle = useCallback(async (response: GoogleCredentialResponse) => {
-    setIsLoading(true)
+    if (busy.current) return
+    busy.current = true
+    setPhase('pending')
+    timer.current = window.setTimeout(() => {
+      timer.current = null
+      setPhase('timeout')
+    }, SIGN_IN_TIMEOUT_MS)
     try {
       // Decode the JWT to check the email domain before sending to Supabase
       const payload = JSON.parse(atob(response.credential.split('.')[1]))
@@ -83,31 +98,22 @@ export default function GoogleSignInButton({
       if (!payload.email?.endsWith(`@${ALLOWED_DOMAIN}`)) {
         const errorMsg = `Access restricted to @${ALLOWED_DOMAIN} accounts only`
         onError?.(errorMsg)
-        setIsLoading(false)
+        busy.current = false
+        setPhase('idle')
         return
       }
 
-      // Sign in with Supabase using the ID token
-      const { data, error } = await supabase.auth.signInWithIdToken({
-        provider: 'google',
-        token: response.credential,
-      })
+      // Exchange the ID token on the server, which sets the session cookies
+      // on its response, so the next page load is already signed in.
+      const next = new URLSearchParams(window.location.search).get(NEXT_PARAM)
+      const result = await signInWithGoogle(response.credential, next)
+      // A timeout or unmount retires the callback, including late successes.
+      if (timer.current === null) return
+      if (!result.success) throw new Error(result.error)
 
-      if (error) throw error
-
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Successfully logged in with Google:', data.user?.email)
-      }
-      // Keep isLoading = true through the redirect: when onSuccess navigates
-      // away (and unmounts us), clearing it here would flash a bare, idle login
-      // page during the post-auth round-trips. But if onSuccess returns without
-      // navigating (e.g. no session yet), reset so the button isn't stranded on
-      // a spinner. Only `true` means "navigation started — stay loading".
-      const navigated = await onSuccess?.()
-      if (navigated !== true) {
-        setIsLoading(false)
-      }
+      onSuccess?.(result.destination)
     } catch (error: unknown) {
+      if (timer.current === null) return
       if (process.env.NODE_ENV === 'development') {
         console.error('Google sign in error:', error)
       }
@@ -117,8 +123,12 @@ export default function GoogleSignInButton({
           posthog.capture('user_login_failed', { error_message: rawMessage })
         })
       } catch { /* observability */ }
-      setIsLoading(false)
+      busy.current = false
+      setPhase('idle')
       onError?.(rawMessage)
+    } finally {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+      timer.current = null
     }
   }, [onSuccess, onError])
 
@@ -226,6 +236,17 @@ export default function GoogleSignInButton({
     // Render the button
     renderGoogleButton()
   }, [handleSignInWithGoogle, renderGoogleButton])
+
+  // Reload preserves ?next and starts with a fresh action queue, so retry
+  // cannot get stuck behind the original request or submit a second token.
+  if (phase === 'timeout') {
+    return (
+      <div className="space-y-3 text-center">
+        <p role="alert" className="text-sm">Sign-in is taking too long. Check your connection and try again.</p>
+        <Button type="button" onClick={() => window.location.reload()}>Try again</Button>
+      </div>
+    )
+  }
 
   return (
     <>

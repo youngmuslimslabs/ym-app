@@ -1,7 +1,8 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
-import { writableRoles } from '@/lib/profile-completion'
+import { saveRoleAssignments } from '@/lib/supabase/saveRoleAssignments'
+import type { YMRoleEntry } from '@/contexts/OnboardingContext'
 import type { ProfileFormState } from '../hooks/useProfileForm'
 import type { Json } from '@/types/database.types'
 
@@ -24,14 +25,7 @@ function transformEducationToDb(education: ProfileFormState['education']): Json 
     }))
 }
 
-// Helper to convert month/year to date string
-function toDateString(month?: number, year?: number): string | null {
-  if (!month || !year) return null
-  // Use first day of the month
-  return `${year}-${String(month).padStart(2, '0')}-01`
-}
-
-export async function saveProfile(formData: ProfileFormState): Promise<SaveProfileResult> {
+export async function saveProfile(formData: ProfileFormState, originalRoles: YMRoleEntry[]): Promise<SaveProfileResult> {
   try {
     const supabase = createClient()
 
@@ -76,85 +70,8 @@ export async function saveProfile(formData: ProfileFormState): Promise<SaveProfi
       return { success: false, error: `Failed to save profile: ${updateError.message}` }
     }
 
-    // Handle role assignments - use upsert to prevent data loss.
-    // System-category roles (e.g. Event Admin) are admin-granted and can never be
-    // self-managed (RLS WITH CHECK). Keep them out of the client write path entirely:
-    // never upsert them (would fail RLS) and never delete them (would strip a grant).
-    // Fetch existing roles WITH their category so system grants can be excluded from
-    // the delete scope.
-    const { data: existingRoles, error: fetchRolesError } = await supabase
-      .from('role_assignments')
-      .select('id, role_types(category)')
-      .eq('user_id', userId)
-
-    if (fetchRolesError) {
-      console.error('Error fetching existing roles:', fetchRolesError)
-      return { success: false, error: `Failed to fetch existing roles: ${fetchRolesError.message}` }
-    }
-
-    // Only the user's manageable (non-system) assignments are eligible for deletion.
-    const manageableExistingIds = new Set(
-      (existingRoles ?? [])
-        .filter((r) => (r.role_types as { category: string } | null)?.category !== 'system')
-        .map((r) => r.id)
-    )
-
-    // Only write the roles the user is allowed to manage (system roles held back).
-    const rolesToWrite = writableRoles(formData.ymRoles ?? [])
-
-    if (rolesToWrite.length > 0) {
-      // Upsert role assignments (insert new or update existing)
-      const roleUpserts = rolesToWrite.map((role) => ({
-        id: role.id, // Preserve existing ID or use client-generated UUID
-        user_id: userId,
-        role_type_id: role.roleTypeId || null,
-        role_type_custom: role.roleTypeCustom || null,
-        amir_user_id: role.amirUserId || null,
-        amir_custom_name: role.amirCustomName || null,
-        start_date: toDateString(role.startMonth, role.startYear),
-        end_date: role.isCurrent ? null : toDateString(role.endMonth, role.endYear),
-        is_active: role.isCurrent,
-        notes: role.description || null,
-      }))
-
-      const { error: upsertRolesError } = await supabase
-        .from('role_assignments')
-        .upsert(roleUpserts, { onConflict: 'id' })
-
-      if (upsertRolesError) {
-        console.error('Error upserting roles:', upsertRolesError)
-        return { success: false, error: `Failed to save roles: ${upsertRolesError.message}` }
-      }
-
-      // Delete manageable roles that were removed (in DB but not in the form).
-      // System grants are never in manageableExistingIds, so they can't be deleted.
-      const keepIds = new Set(rolesToWrite.map((r) => r.id))
-      const rolesToDelete = [...manageableExistingIds].filter((id) => !keepIds.has(id))
-
-      if (rolesToDelete.length > 0) {
-        const { error: deleteRolesError } = await supabase
-          .from('role_assignments')
-          .delete()
-          .in('id', rolesToDelete)
-
-        if (deleteRolesError) {
-          console.error('Error deleting removed roles:', deleteRolesError)
-          // Don't fail the whole operation if delete fails
-        }
-      }
-    } else if (manageableExistingIds.size > 0) {
-      // No manageable roles in the form - delete only the manageable existing ones
-      // (never system grants).
-      const { error: deleteAllRolesError } = await supabase
-        .from('role_assignments')
-        .delete()
-        .in('id', [...manageableExistingIds])
-
-      if (deleteAllRolesError) {
-        console.error('Error deleting all roles:', deleteAllRolesError)
-        return { success: false, error: `Failed to delete roles: ${deleteAllRolesError.message}` }
-      }
-    }
+    const roleResult = await saveRoleAssignments(supabase, userId, formData.ymRoles, originalRoles)
+    if (!roleResult.success) return roleResult
 
     // Handle user projects - use upsert to prevent data loss
     // Fetch existing project IDs to determine what to delete

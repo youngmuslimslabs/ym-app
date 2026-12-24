@@ -19,6 +19,7 @@ import {
   CalendarDays,
   Shield,
   Wrench,
+  UserCheck,
   X,
 } from 'lucide-react'
 import {
@@ -30,11 +31,13 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { createClient } from '@/lib/supabase/client'
+import { ROLE_REQUESTS_CHANGED } from '@/lib/role-requests-events'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,6 +67,9 @@ export function AppSidebar() {
   const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar()
   const [conferences, setConferences] = useState<InvitedConference[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
+  // Super users (verified Role Admin) manage roles; approvers see a pending count.
+  const [canManageRoles, setCanManageRoles] = useState(false)
+  const [roleRequestCount, setRoleRequestCount] = useState(0)
 
   // Load conferences the user is invited to + admin status. RLS already
   // filters attendee rows to their own. The admin check uses the same
@@ -94,12 +100,14 @@ export function AppSidebar() {
         .eq('auth_id', authId!)
         .maybeSingle()
       if (!userRow || cancelled) return
-      const [confRes, adminRes] = await Promise.all([
+      const [confRes, adminRes, rolesRes, requestsRes] = await Promise.all([
         supabase
           .from('conference_attendees')
           .select('conferences(id, name)')
           .eq('user_id', userRow.id),
         supabase.rpc('is_event_admin', { p_user_id: userRow.id }),
+        supabase.rpc('has_my_permission', { p_permission: 'roles.assign_any' }),
+        supabase.rpc('count_role_requests'),
       ])
       if (cancelled) return
       const list = ((confRes.data ?? []) as { conferences: InvitedConference | null }[])
@@ -108,6 +116,8 @@ export function AppSidebar() {
         .sort((a, b) => a.name.localeCompare(b.name))
       setConferences(list)
       setIsAdmin(Boolean(adminRes.data))
+      setCanManageRoles(Boolean(rolesRes.data))
+      setRoleRequestCount(typeof requestsRes.data === 'number' ? requestsRes.data : 0)
     }
 
     void fetchSidebarData()
@@ -115,9 +125,17 @@ export function AppSidebar() {
       void fetchSidebarData()
     }
     window.addEventListener('focus', onFocus)
+    // An approve/decline/assign just happened: refresh only the pending count, now.
+    const onRoleRequestsChanged = () => {
+      void supabase.rpc('count_role_requests').then(({ data }) => {
+        if (!cancelled) setRoleRequestCount(typeof data === 'number' ? data : 0)
+      })
+    }
+    window.addEventListener(ROLE_REQUESTS_CHANGED, onRoleRequestsChanged)
     return () => {
       cancelled = true
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener(ROLE_REQUESTS_CHANGED, onRoleRequestsChanged)
     }
   }, [authId])
 
@@ -298,7 +316,7 @@ export function AppSidebar() {
           </SidebarGroup>
         )}
 
-        {isAdmin && (
+        {(isAdmin || canManageRoles) && (
           <SidebarGroup>
             <SidebarGroupLabel>
               <Shield className="mr-1.5 size-3" />
@@ -306,6 +324,23 @@ export function AppSidebar() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {canManageRoles && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname.startsWith('/admin/roles')}
+                      tooltip="Roles"
+                      onClick={handleNavClick}
+                    >
+                      <Link href="/admin/roles">
+                        <UserCheck />
+                        <span>Roles</span>
+                      </Link>
+                    </SidebarMenuButton>
+                    {roleRequestCount > 0 && <SidebarMenuBadge>{roleRequestCount}</SidebarMenuBadge>}
+                  </SidebarMenuItem>
+                )}
+                {isAdmin && (<>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
@@ -332,6 +367,32 @@ export function AppSidebar() {
                       <span>Admin Tools</span>
                     </Link>
                   </SidebarMenuButton>
+                </SidebarMenuItem>
+                </>)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {/* Approvers below the super users: shown only while there is something to decide. */}
+        {!canManageRoles && roleRequestCount > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Approvals</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith('/roles/requests')}
+                    tooltip="Role requests"
+                    onClick={handleNavClick}
+                  >
+                    <Link href="/roles/requests">
+                      <UserCheck />
+                      <span>Role requests</span>
+                    </Link>
+                  </SidebarMenuButton>
+                  <SidebarMenuBadge>{roleRequestCount}</SidebarMenuBadge>
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>

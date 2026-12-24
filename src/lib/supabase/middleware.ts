@@ -4,6 +4,11 @@ import { getPostHogServer } from '@/lib/posthog/server'
 import { logger } from '@/lib/posthog/logger'
 import { claimUserByEmail } from '@/lib/supabase/claim-user'
 import { loginUrlFor } from '@/lib/auth/next-path'
+import { isDevLoginEnabled } from '@/lib/dev-login'
+
+// /dev-login is reachable signed-out ONLY in local development (see lib/dev-login.ts);
+// everywhere else this is always false, so the route stays behind the normal login redirect.
+const isDevLoginPath = (pathname: string) => isDevLoginEnabled() && pathname.startsWith('/dev-login')
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
@@ -75,6 +80,7 @@ export async function updateSession(request: NextRequest) {
                 !request.nextUrl.pathname.startsWith('/auth') &&
                 !request.nextUrl.pathname.startsWith('/legal-lol') &&
                 !request.nextUrl.pathname.startsWith('/api/legal-lol') &&
+                !isDevLoginPath(request.nextUrl.pathname) &&
                 request.nextUrl.pathname !== '/'
             ) {
                 // Redirect to login on auth errors, remembering where they were headed
@@ -89,6 +95,7 @@ export async function updateSession(request: NextRequest) {
             !request.nextUrl.pathname.startsWith('/auth') &&
             !request.nextUrl.pathname.startsWith('/legal-lol') &&
             !request.nextUrl.pathname.startsWith('/api/legal-lol') &&
+            !isDevLoginPath(request.nextUrl.pathname) &&
             request.nextUrl.pathname !== '/'
         ) {
             // no user, potentially respond by redirecting the user to the login page
@@ -133,6 +140,7 @@ export async function updateSession(request: NextRequest) {
             request.nextUrl.pathname.startsWith('/auth') ||
             request.nextUrl.pathname.startsWith('/legal-lol') ||
             request.nextUrl.pathname.startsWith('/api/legal-lol') ||
+            isDevLoginPath(request.nextUrl.pathname) ||
             request.nextUrl.pathname === '/'
         const isProtectedRoute = !isPublicRoute && !isOnboardingRoute
         // The onboarding lookup is a DB round-trip. Skip it for background link
@@ -195,6 +203,21 @@ export async function updateSession(request: NextRequest) {
                     })
                 } catch { /* observability must not affect request path */ }
                 return supabaseResponse
+            }
+
+            // Local development only: a session cookie whose account no longer exists
+            // (after `supabase db reset`, or the seed script re-creating accounts) is
+            // still a validly signed token, so it would trap every page, /login and
+            // /dev-login included, on /onboarding with no way out. Drop it instead.
+            if (!queryError && !userData && isDevLoginEnabled()) {
+                try { await supabase.auth.signOut() } catch { /* the redirect below still clears the way */ }
+                const url = request.nextUrl.clone()
+                url.pathname = '/login/'
+                url.search = ''
+                url.searchParams.set('error', 'session_expired')
+                const res = NextResponse.redirect(url)
+                request.cookies.getAll().filter((c) => c.name.startsWith('sb-')).forEach((c) => res.cookies.set(c.name, '', { path: '/', maxAge: 0 }))
+                return res
             }
 
             if (isOnboardingRoute && userData?.onboarding_completed_at) {

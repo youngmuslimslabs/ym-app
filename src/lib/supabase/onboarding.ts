@@ -1,5 +1,5 @@
 import { createClient } from './client'
-import { writableRoles } from '@/lib/profile-completion'
+import { saveRoleAssignments } from './saveRoleAssignments'
 import type {
   OnboardingData,
   YMRoleEntry,
@@ -35,6 +35,7 @@ interface MembershipRow {
 }
 
 interface RoleAssignmentRow {
+  role_types: { category: string } | null
   id: string
   role_type_id: string | null
   role_type_custom: string | null
@@ -126,7 +127,7 @@ export async function fetchOnboardingData(authId: string): Promise<{
         .single(),
       supabase
         .from('role_assignments')
-        .select('*')
+        .select('*, role_types(category)')
         .eq('user_id', typedUser.id)
         .order('start_date', { ascending: false }),
       supabase
@@ -158,6 +159,7 @@ export async function fetchOnboardingData(authId: string): Promise<{
         const endDate = role.end_date ? dateFromString(role.end_date) : null
         return {
           id: role.id,
+          roleTypeCategory: role.role_types?.category,
           roleTypeId: role.role_type_id || undefined,
           roleTypeCustom: role.role_type_custom || undefined,
           amirUserId: role.amir_user_id || undefined,
@@ -349,6 +351,7 @@ export async function saveStep2(authId: string, data: {
  */
 export async function saveStep3(authId: string, data: {
   ymRoles?: YMRoleEntry[]
+  originalRoles: YMRoleEntry[]
 }, userId?: string): Promise<{ success: boolean; error?: string }> {
   const supabase = createClient()
   if (!userId) {
@@ -357,68 +360,7 @@ export async function saveStep3(authId: string, data: {
     userId = userResult.id
   }
 
-  // System-category roles (e.g. Event Admin) are admin-granted and can never be
-  // self-managed (RLS WITH CHECK). Keep them out of the client write path: never
-  // insert them (would fail RLS) and never delete them (would strip a grant).
-  // Fetch existing roles WITH category so system grants stay out of the delete scope.
-  const { data: existingRoles } = await supabase
-    .from('role_assignments')
-    .select('id, role_types(category)')
-    .eq('user_id', userId)
-
-  const manageableExistingIds = (existingRoles || [])
-    .filter(r => (r.role_types as { category: string } | null)?.category !== 'system')
-    .map(r => r.id)
-
-  // Only write the roles the user is allowed to manage (system roles held back).
-  const rolesToWrite = writableRoles(data.ymRoles ?? [])
-
-  // Helper to convert month/year to date string
-  const toDateString = (month?: number, year?: number): string | null => {
-    if (!month || !year) return null
-    return `${year}-${String(month).padStart(2, '0')}-01`
-  }
-
-  if (rolesToWrite.length > 0) {
-    // Upsert BY ID rather than delete-and-reinsert: a role an approver has
-    // verified keeps its verification (and scope) across a re-save, because the
-    // upsert only touches the columns listed here. Changing the role type resets
-    // it to pending in the database (protect_role_verification trigger).
-    const roleUpserts = rolesToWrite.map(role => ({
-      id: role.id, // existing row id, or a client-generated UUID for a new role
-      user_id: userId,
-      role_type_id: role.roleTypeId || null,
-      role_type_custom: role.roleTypeCustom || null,
-      amir_user_id: role.amirUserId || null,
-      amir_custom_name: role.amirCustomName || null,
-      start_date: toDateString(role.startMonth, role.startYear),
-      end_date: role.isCurrent ? null : toDateString(role.endMonth, role.endYear),
-      is_active: role.isCurrent,
-      notes: role.description || null
-    }))
-
-    const { error } = await supabase
-      .from('role_assignments')
-      .upsert(roleUpserts, { onConflict: 'id' })
-
-    if (error) {
-      console.error('Error saving step 3:', error)
-      return { success: false, error: 'Failed to save roles' }
-    }
-  }
-
-  // Delete only manageable roles the user removed (in the DB, not in the form).
-  // System grants are never in manageableExistingIds, so they can't be deleted.
-  const keepIds = new Set(rolesToWrite.map(r => r.id))
-  const idsToDelete = manageableExistingIds.filter(id => !keepIds.has(id))
-  if (idsToDelete.length > 0) {
-    await supabase
-      .from('role_assignments')
-      .delete()
-      .in('id', idsToDelete)
-  }
-
-  return { success: true }
+  return saveRoleAssignments(supabase, userId, data.ymRoles, data.originalRoles)
 }
 
 /**

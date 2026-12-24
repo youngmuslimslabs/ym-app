@@ -198,12 +198,22 @@ BEGIN
 END;
 $$;
 
+-- Compare the original claim, including the place shown in the inbox. A
+-- membership move can change that place without touching the assignment.
+CREATE OR REPLACE FUNCTION public.role_review_version(ra public.role_assignments, effective_scope uuid)
+RETURNS text LANGUAGE sql STABLE SET search_path TO 'public' AS $$
+  SELECT jsonb_build_array(ra.id, ra.user_id, ra.role_type_id, ra.role_type_custom,
+                           effective_scope, extract(epoch FROM ra.updated_at))::text;
+$$;
+REVOKE ALL ON FUNCTION public.role_review_version(public.role_assignments, uuid) FROM PUBLIC, anon, authenticated;
+
 -- 5. RPCs -----------------------------------------------------------------------
 -- verify_role: approve a claim. p_scope_id / p_new_role_type_id let the approver
 -- fill in a missing scope or approve "with changes" (the original claim stays in
 -- the audit row's old_row).
 CREATE OR REPLACE FUNCTION public.verify_role(
   p_assignment_id uuid,
+  p_expected_version text,
   p_scope_id uuid DEFAULT NULL,
   p_note text DEFAULT NULL,
   p_new_role_type_id uuid DEFAULT NULL)
@@ -220,14 +230,19 @@ BEGIN
   END IF;
 
   SELECT * INTO ra FROM public.role_assignments WHERE id = p_assignment_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Role request not found');
+  IF NOT FOUND OR ra.verification_status <> 'pending' OR NOT ra.is_active OR ra.end_date < CURRENT_DATE THEN
+    RETURN jsonb_build_object('success', false, 'code', 'stale_request', 'error', 'Request changed or already decided. Review the updated inbox.');
   END IF;
   IF ra.user_id = v_actor THEN
     RETURN jsonb_build_object('success', false, 'error', 'You cannot approve your own role');
   END IF;
-  IF ra.verification_status = 'verified' THEN
-    RETURN jsonb_build_object('success', true, 'already', true);
+  SELECT * INTO v_type FROM public.role_types WHERE id = ra.role_type_id;
+  IF FOUND THEN
+    v_scope := CASE WHEN v_type.scope_type = 'national' THEN NULL
+                    ELSE COALESCE(ra.scope_id, public.derive_role_scope(ra.user_id, v_type.scope_type)) END;
+  END IF;
+  IF p_expected_version IS DISTINCT FROM public.role_review_version(ra, v_scope) THEN
+    RETURN jsonb_build_object('success', false, 'code', 'stale_request', 'error', 'Request changed. Review the updated inbox.');
   END IF;
 
   SELECT * INTO v_type FROM public.role_types WHERE id = COALESCE(p_new_role_type_id, ra.role_type_id);
@@ -241,9 +256,8 @@ BEGIN
   IF v_type.scope_type = 'national' THEN
     v_scope := NULL;
   ELSE
-    v_scope := COALESCE(p_scope_id,
-                        CASE WHEN NOT v_changed THEN ra.scope_id END,
-                        public.derive_role_scope(ra.user_id, v_type.scope_type));
+    v_scope := COALESCE(p_scope_id, CASE WHEN v_changed
+      THEN public.derive_role_scope(ra.user_id, v_type.scope_type) ELSE v_scope END);
     IF v_scope IS NULL THEN
       RETURN jsonb_build_object('success', false, 'error', 'Choose a scope for this role', 'code', 'needs_scope');
     END IF;
@@ -287,7 +301,7 @@ $$;
 
 -- reject_role: decline a pending claim. A note is required; the member sees it
 -- was not approved and can re-request. Nothing is deleted.
-CREATE OR REPLACE FUNCTION public.reject_role(p_assignment_id uuid, p_note text)
+CREATE OR REPLACE FUNCTION public.reject_role(p_assignment_id uuid, p_expected_version text, p_note text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE
   v_actor uuid := public.get_current_user_id();
@@ -303,23 +317,19 @@ BEGIN
   END IF;
 
   SELECT * INTO ra FROM public.role_assignments WHERE id = p_assignment_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('success', false, 'error', 'Role request not found');
+  IF NOT FOUND OR ra.verification_status <> 'pending' OR NOT ra.is_active OR ra.end_date < CURRENT_DATE THEN
+    RETURN jsonb_build_object('success', false, 'code', 'stale_request', 'error', 'Request changed or already decided. Review the updated inbox.');
   END IF;
   IF ra.user_id = v_actor THEN
     RETURN jsonb_build_object('success', false, 'error', 'You cannot decide your own role');
   END IF;
-  IF ra.verification_status = 'rejected' THEN
-    RETURN jsonb_build_object('success', true, 'already', true);
-  END IF;
-  IF ra.verification_status = 'verified' THEN
-    RETURN jsonb_build_object('success', false, 'error', 'This role is already verified; revoke it instead');
-  END IF;
-
   SELECT * INTO v_type FROM public.role_types WHERE id = ra.role_type_id;
   IF FOUND THEN
     v_scope := CASE WHEN v_type.scope_type = 'national' THEN NULL
                     ELSE COALESCE(ra.scope_id, public.derive_role_scope(ra.user_id, v_type.scope_type)) END;
+  END IF;
+  IF p_expected_version IS DISTINCT FROM public.role_review_version(ra, v_scope) THEN
+    RETURN jsonb_build_object('success', false, 'code', 'stale_request', 'error', 'Request changed. Review the updated inbox.');
   END IF;
   -- Custom (typed-in) roles have no type to route by: super users only.
   IF NOT public.can_act_on_role(v_actor, ra.role_type_id, v_scope) THEN
@@ -369,7 +379,10 @@ BEGIN
   PERFORM set_config('app.role_audit_reason', 'revoked', true);
   BEGIN
     UPDATE public.role_assignments
-       SET verification_status = 'rejected', verified_by = v_actor, verified_at = now()
+       SET verification_status = 'rejected', verified_by = v_actor, verified_at = now(),
+           -- Legacy conference checks rely on active dates, not verification.
+           is_active = CASE WHEN ra.role_type_id = (SELECT id FROM public.role_types WHERE code = 'event_admin')
+                            THEN false ELSE ra.is_active END
      WHERE id = ra.id;
   EXCEPTION WHEN check_violation THEN
     RETURN jsonb_build_object('success', false, 'error', SQLERRM);   -- last Role Admin guard
@@ -434,7 +447,10 @@ BEGIN
   SELECT * INTO v_existing FROM public.role_assignments
    WHERE user_id = p_user_id AND role_type_id = v_type.id
      AND scope_id IS NOT DISTINCT FROM v_scope
-     AND is_active AND (end_date IS NULL OR end_date >= CURRENT_DATE)
+     AND (end_date IS NULL OR end_date >= CURRENT_DATE)
+     -- Reuse a revoked same-day Event Admin row to respect the unique term key.
+     AND (is_active OR (v_type.code = 'event_admin' AND verification_status = 'rejected'
+                        AND start_date = COALESCE(p_start_date, CURRENT_DATE)))
    ORDER BY (verification_status = 'verified') DESC, created_at DESC LIMIT 1;
   IF FOUND AND v_existing.verification_status = 'verified' THEN
     RETURN jsonb_build_object('success', true, 'already', true, 'id', v_existing.id);
@@ -468,7 +484,7 @@ BEGIN
   IF v_existing.id IS NOT NULL THEN
     UPDATE public.role_assignments
        SET verification_status = 'verified', verified_by = v_actor, verified_at = now(),
-           scope_id = v_scope, start_date = COALESCE(start_date, p_start_date)
+           is_active = true, scope_id = v_scope, start_date = COALESCE(start_date, p_start_date)
      WHERE id = v_existing.id;
     v_id := v_existing.id;
   ELSE
@@ -491,7 +507,7 @@ RETURNS TABLE (
   assignment_id uuid, user_id uuid, first_name text, last_name text, email text,
   role_type_id uuid, role_type_name text, role_type_code text, role_type_custom text,
   scope_type public.scope_type, scope_id uuid, scope_label text, needs_scope boolean,
-  status text, requested_at timestamptz)
+  status text, requested_at timestamptz, request_version text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE
   v_actor uuid := public.get_current_user_id();
@@ -503,9 +519,9 @@ BEGIN
          x.scope_type, x.eff_scope,
          CASE WHEN x.eff_scope IS NULL THEN NULL ELSE public.scope_label(x.scope_type, x.eff_scope) END,
          (x.scope_type IS NOT NULL AND x.scope_type <> 'national' AND x.eff_scope IS NULL),
-         x.status, x.requested_at
+         x.status, x.requested_at, public.role_review_version(x.assignment, x.eff_scope)
     FROM (
-      SELECT ra.id AS assignment_id, ra.user_id, u.first_name, u.last_name, u.email,
+      SELECT ra AS assignment, ra.id AS assignment_id, ra.user_id, u.first_name, u.last_name, u.email,
              rt.id AS role_type_id, rt.name AS role_type_name, rt.code AS role_type_code,
              ra.role_type_custom, rt.scope_type,
              CASE WHEN rt.id IS NULL OR rt.scope_type = 'national' THEN NULL
@@ -631,15 +647,15 @@ REVOKE ALL ON FUNCTION public.can_act_on_role(uuid, uuid, uuid) FROM PUBLIC, ano
 REVOKE ALL ON FUNCTION public.holds_approver_role(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.repend_roles_after_move() FROM PUBLIC, anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.verify_role(uuid, uuid, text, uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.reject_role(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.verify_role(uuid, text, uuid, text, uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reject_role(uuid, text, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.revoke_role(uuid, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.assign_role(uuid, uuid, uuid, date, text, boolean) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.assign_role_by_email(text, uuid, uuid, date, text, boolean) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.list_role_requests(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.count_role_requests() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.verify_role(uuid, uuid, text, uuid) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.reject_role(uuid, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.verify_role(uuid, text, uuid, text, uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.reject_role(uuid, text, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.revoke_role(uuid, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.assign_role(uuid, uuid, uuid, date, text, boolean) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.assign_role_by_email(text, uuid, uuid, date, text, boolean) TO authenticated, service_role;

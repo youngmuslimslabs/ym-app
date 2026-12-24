@@ -945,6 +945,7 @@ export type Database = {
           first_name: string | null
           last_name: string | null
           needs_scope: boolean
+          request_version: string
           requested_at: string
           role_type_code: string | null
           role_type_custom: string | null
@@ -958,7 +959,7 @@ export type Database = {
         }[]
       }
       reject_role: {
-        Args: { p_assignment_id: string; p_note: string }
+        Args: { p_assignment_id: string; p_expected_version: string; p_note: string }
         Returns: Json
       }
       revoke_role: {
@@ -968,6 +969,7 @@ export type Database = {
       verify_role: {
         Args: {
           p_assignment_id: string
+          p_expected_version: string
           p_new_role_type_id?: string
           p_note?: string
           p_scope_id?: string

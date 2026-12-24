@@ -83,9 +83,9 @@ export function RoleReviewDialog({ request, mode, roleTypes, onClose, onDone }: 
     setSaving(true)
     const result =
       mode === 'reject'
-        ? await rejectRole(request.assignment_id, note.trim())
+        ? await rejectRole(request, note.trim())
         : await verifyRole({
-            assignmentId: request.assignment_id,
+            request,
             scopeId: needsScopeInput ? scopeId : null,
             note: note.trim() || undefined,
             newRoleTypeId: typeChanged ? roleTypeId : null,
@@ -93,6 +93,7 @@ export function RoleReviewDialog({ request, mode, roleTypes, onClose, onDone }: 
     setSaving(false)
     if (!result.success) {
       toast.error(result.error ?? 'Something went wrong')
+      if (result.code === 'stale_request') onDone()
       return
     }
     toast.success(mode === 'reject' ? 'Role declined' : 'Role approved')

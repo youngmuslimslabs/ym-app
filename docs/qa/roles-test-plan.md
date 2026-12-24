@@ -63,7 +63,11 @@ Rep and Cloud Coordinators; and edge users (no membership, custom role, two role
 
 ## 6. Edge cases
 - [ ] Approver's own role expires or is revoked while their inbox is open → their next action is refused.
-- [ ] Two approvers click Approve on the same claim → one succeeds, the other gets "already verified" (no duplicate).
+- [ ] Two approvers click Approve on the same claim → one succeeds, the other sees a conflict and a refreshed inbox.
+- [ ] Edit a pending role while it is open in another tab. Both Approve and Decline must refuse the old version.
+- [ ] Reactivate a replaced role from the profile. It must return to pending and require a free slot.
+- [ ] Revoke Event Admin and confirm conference access ends immediately.
+- [ ] Grant a role while the member has an old profile form open. Saving that form preserves the grant.
 - [ ] A member moves to a different NeighborNet → their NeighborNet-scoped role returns to Awaiting approval.
 - [ ] Mobile widths 375 / 393 / 430: dialogs fit, buttons reachable, pickers usable.
 

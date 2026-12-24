@@ -45,14 +45,15 @@ Rules that always apply:
 - The approver must hold a **verified**, current role of the right type, and the place must sit inside that role's area.
 - Where a role allows one holder per place (one NNC per NeighborNet), a second approval is refused with "already filled". Two approvers clicking at once cannot both succeed.
 - A claim that cannot be routed (for example a member with no NeighborNet) goes to the super users.
-- A verified role goes back to pending if the member changes its type or place, or moves to a NeighborNet or subregion outside the role's place.
+- A verified role goes back to pending if the member reactivates it, extends its term, changes its type or place, or moves to a NeighborNet or subregion outside the role's place.
 
 ## How a request works
 
 1. The member picks a role on **Choose your role**. For a role tied to a place (NeighborNet, subregion, region, department, team) a second field asks where. It starts as the member's own area, and the request cannot be sent without it.
 2. The page shows who will review it, then saves the role as **pending**. The database forces pending whatever the browser sends.
 3. The approver sees a card with the person, the role, the place and when it was requested. They can **Approve**, **Change** (a different role or place, limited to what they may approve) or **Decline** (a reason is required, and the member sees "Not approved").
-4. Every decision is written to an audit log with who acted, what changed and why.
+4. Approval and decline send the original `request_version` from the inbox. The database locks the assignment and checks the version, including the membership-derived place. A changed or already decided request refreshes the inbox.
+5. Every decision is written to an audit log with who acted, what changed and why.
 
 There are no emails or other notifications yet. Approvers see a count in the sidebar, and members see the status on their profile. Email through the Gmail API is planned.
 
@@ -72,7 +73,7 @@ For someone who hasn't signed in or requested anything, a super user opens **Adm
 
 - `00027_role_permissions_foundation.sql`: verification columns on `role_assignments` (`pending` by default), a trigger that stops members from verifying themselves, a permission catalog and `has_permission()`, an append-only audit table, and a guard that keeps the last Role Admin in place.
 - `00028_role_approval.sql`: the approver table (`role_type_approvers`), scope helpers, the functions `verify_role`, `reject_role`, `revoke_role`, `assign_role`, `assign_role_by_email`, `assign_role_by_email`, `list_role_requests` and `count_role_requests`, and the trigger that re-checks a role when a member moves.
-- The existing `is_event_admin()` check is unchanged on purpose. Switching conference admin over to the new permissions is a later change.
+- Revoking Event Admin deactivates its assignment immediately. The existing `is_event_admin()` check is unchanged on purpose. Switching conference admin over to the new permissions is a later change.
 
 **App**
 

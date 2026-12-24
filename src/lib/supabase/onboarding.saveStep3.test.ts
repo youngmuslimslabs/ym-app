@@ -1,36 +1,35 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveProfile } from '@/app/profile/services/profileService'
+import type { YMRoleEntry } from '@/contexts/OnboardingContext'
+import { saveStep3 } from './onboarding'
 
-// Records what saveStep3 writes to role_assignments so we can prove it never
-// deletes-and-reinserts a role (which would erase an approver's verification).
-const { calls, existing } = vi.hoisted(() => ({
-  calls: { upsert: [] as unknown[], insert: [] as unknown[], deletedIds: [] as string[][] },
-  existing: { rows: [] as { id: string; role_types: { category: string } | null }[] },
+const { upsert, deleteIds, currentIds } = vi.hoisted(() => ({
+  upsert: vi.fn(),
+  deleteIds: vi.fn(),
+  currentIds: new Set<string>(),
 }))
 
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
-    from: () => ({
-      select: () => ({ eq: () => Promise.resolve({ data: existing.rows, error: null }) }),
-      upsert: (rows: unknown) => {
-        calls.upsert.push(rows)
-        return Promise.resolve({ error: null })
-      },
-      insert: (rows: unknown) => {
-        calls.insert.push(rows)
-        return Promise.resolve({ error: null })
-      },
-      delete: () => ({
-        in: (_col: string, ids: string[]) => {
-          calls.deletedIds.push(ids)
-          return Promise.resolve({ error: null })
-        },
-      }),
-    }),
+    auth: { getUser: async () => ({ data: { user: { id: 'auth-1' } } }) },
+    from: (table: string) => {
+      if (table === 'users') return {
+        select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'user-1' } }) }) }),
+        update: () => ({ eq: async () => ({ error: null }) }),
+      }
+      if (table === 'user_projects') return {
+        select: () => ({ eq: async () => ({ data: [] }) }),
+        delete: () => ({ eq: async () => ({ error: null }) }),
+      }
+      if (table !== 'role_assignments') throw new Error('Unexpected table')
+      return {
+        select: () => ({ eq: async () => ({ data: [...currentIds].map(id => ({ id })) }) }),
+        upsert,
+        delete: () => ({ eq: () => ({ in: deleteIds }) }),
+      }
+    },
   }),
 }))
-
-import { saveStep3 } from './onboarding'
-import type { YMRoleEntry } from '@/contexts/OnboardingContext'
 
 const role = (id: string, over: Partial<YMRoleEntry> = {}): YMRoleEntry => ({
   id,
@@ -41,57 +40,69 @@ const role = (id: string, over: Partial<YMRoleEntry> = {}): YMRoleEntry => ({
   ...over,
 })
 
-describe('saveStep3 — preserves approved roles', () => {
+describe.each([
+  { name: 'onboarding', save: (ymRoles: YMRoleEntry[], originalRoles: YMRoleEntry[]) =>
+    saveStep3('auth-1', { ymRoles, originalRoles }, 'user-1') },
+  { name: 'profile', save: (ymRoles: YMRoleEntry[], originalRoles: YMRoleEntry[]) =>
+    saveProfile({ ymRoles }, originalRoles) },
+])('$name role saves', ({ save }) => {
   beforeEach(() => {
-    calls.upsert.length = 0
-    calls.insert.length = 0
-    calls.deletedIds.length = 0
-    existing.rows = []
+    currentIds.clear()
+    upsert.mockReset().mockResolvedValue({ error: null })
+    deleteIds.mockReset().mockImplementation(async (_column: string, ids: string[]) => {
+      for (const id of ids) currentIds.delete(id)
+      return { error: null }
+    })
   })
 
-  it('upserts by id and never deletes a role that is still in the form', async () => {
-    existing.rows = [{ id: 'r1', role_types: { category: 'neighbor_net' } }]
-
-    const result = await saveStep3('auth-1', { ymRoles: [role('r1')] }, 'user-1')
+  it('upserts edits by id without sending verification or scope fields', async () => {
+    const result = await save([role('r1', { description: 'Edited' })], [role('r1')])
 
     expect(result).toEqual({ success: true })
-    expect(calls.insert).toHaveLength(0) // no blind re-insert
-    expect(calls.upsert).toHaveLength(1)
-    expect((calls.upsert[0] as { id: string }[])[0].id).toBe('r1')
-    expect(calls.deletedIds).toHaveLength(0) // r1 (maybe verified) is untouched
-  })
-
-  it('never writes verification columns from the client', async () => {
-    await saveStep3('auth-1', { ymRoles: [role('r1')] }, 'user-1')
-
-    const written = (calls.upsert[0] as Record<string, unknown>[])[0]
+    expect(upsert).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: 'r1', user_id: 'user-1', notes: 'Edited' })],
+      { onConflict: 'id' },
+    )
+    const [written] = upsert.mock.calls[0][0]
     expect(written).not.toHaveProperty('verification_status')
     expect(written).not.toHaveProperty('verified_by')
     expect(written).not.toHaveProperty('verified_at')
     expect(written).not.toHaveProperty('scope_id')
+    expect(deleteIds).not.toHaveBeenCalled()
   })
 
-  it('deletes only roles the member removed, and never system grants', async () => {
-    existing.rows = [
-      { id: 'keep', role_types: { category: 'neighbor_net' } },
-      { id: 'removed', role_types: { category: 'neighbor_net' } },
-      { id: 'event-admin', role_types: { category: 'system' } },
-    ]
+  it('only removes roles from the original snapshot, preserving concurrent and system grants', async () => {
+    const system = role('event-admin', { roleTypeCategory: 'system' })
+    const original = [role('keep'), role('removed'), system]
+    for (const r of original) currentIds.add(r.id)
+    currentIds.add('new-admin-grant')
 
-    await saveStep3('auth-1', { ymRoles: [role('keep')] }, 'user-1')
-
-    expect(calls.deletedIds).toEqual([['removed']])
+    expect(await save([role('keep')], original)).toEqual({ success: true })
+    expect(upsert).not.toHaveBeenCalled()
+    expect(deleteIds).toHaveBeenCalledWith('id', ['removed'])
+    expect([...currentIds]).toEqual(['keep', 'event-admin', 'new-admin-grant'])
   })
 
-  it('removing every role deletes only manageable ones', async () => {
-    existing.rows = [
-      { id: 'a', role_types: { category: 'neighbor_net' } },
-      { id: 'event-admin', role_types: { category: 'system' } },
-    ]
+  it('never removes a later grant when clearing all editable roles', async () => {
+    currentIds.add('removed')
+    currentIds.add('later')
+    expect(await save([], [role('removed')])).toEqual({ success: true })
+    expect([...currentIds]).toEqual(['later'])
+  })
 
-    await saveStep3('auth-1', { ymRoles: [] }, 'user-1')
+  it('returns a failed deletion and retries with the same assignment id', async () => {
+    deleteIds.mockResolvedValueOnce({ error: { message: 'delete refused' } })
+    const original = [role('old')]
+    const current = [role('new')]
+    expect(await save(current, original)).toEqual({ success: false, error: 'Failed to delete roles' })
+    expect(await save(current, original)).toEqual({ success: true })
+    expect(upsert.mock.calls[0]).toEqual(upsert.mock.calls[1])
+    expect(deleteIds).toHaveBeenCalledTimes(2)
+  })
 
-    expect(calls.upsert).toHaveLength(0)
-    expect(calls.deletedIds).toEqual([['a']])
+  it('does not delete anything after a failed upsert', async () => {
+    upsert.mockResolvedValueOnce({ error: { message: 'write refused' } })
+    expect(await save([role('new')], [role('old')])).toEqual({ success: false, error: 'Failed to save roles' })
+    expect(deleteIds).not.toHaveBeenCalled()
   })
 })

@@ -53,7 +53,7 @@ async function callRpc(run: () => PromiseLike<{ data: unknown; error: { message:
 }
 
 export function verifyRole(args: {
-  assignmentId: string
+  request: RoleRequest
   scopeId?: string | null
   note?: string
   newRoleTypeId?: string | null
@@ -61,7 +61,8 @@ export function verifyRole(args: {
   const supabase = createClient()
   return callRpc(() =>
     supabase.rpc('verify_role', {
-      p_assignment_id: args.assignmentId,
+      p_assignment_id: args.request.assignment_id,
+      p_expected_version: args.request.request_version,
       p_scope_id: args.scopeId ?? undefined,
       p_note: args.note || undefined,
       p_new_role_type_id: args.newRoleTypeId ?? undefined,
@@ -69,9 +70,13 @@ export function verifyRole(args: {
   )
 }
 
-export function rejectRole(assignmentId: string, note: string): Promise<RoleActionResult> {
+export function rejectRole(request: RoleRequest, note: string): Promise<RoleActionResult> {
   const supabase = createClient()
-  return callRpc(() => supabase.rpc('reject_role', { p_assignment_id: assignmentId, p_note: note }))
+  return callRpc(() => supabase.rpc('reject_role', {
+    p_assignment_id: request.assignment_id,
+    p_expected_version: request.request_version,
+    p_note: note,
+  }))
 }
 
 export function revokeRole(assignmentId: string, note: string): Promise<RoleActionResult> {

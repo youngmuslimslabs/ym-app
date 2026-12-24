@@ -73,7 +73,11 @@ BEGIN
       IF OLD.verification_status <> 'pending'
          AND (NEW.role_type_id IS DISTINCT FROM OLD.role_type_id
               OR NEW.scope_id IS DISTINCT FROM OLD.scope_id
-              OR NEW.role_type_custom IS DISTINCT FROM OLD.role_type_custom) THEN
+              OR NEW.role_type_custom IS DISTINCT FROM OLD.role_type_custom
+              -- A former holder cannot revive a replaced or time-limited grant.
+              OR (NOT OLD.is_active AND NEW.is_active)
+              OR (OLD.end_date IS NOT NULL AND
+                  (NEW.end_date IS NULL OR NEW.end_date > OLD.end_date))) THEN
         NEW.verification_status := 'pending';
         NEW.verified_by := NULL;
         NEW.verified_at := NULL;

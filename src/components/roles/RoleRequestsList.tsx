@@ -40,13 +40,14 @@ export function RoleRequestsList({ requests, roleTypes }: RoleRequestsListProps)
 
   async function quickApprove(request: RoleRequest) {
     setBusyId(request.assignment_id)
-    const result = await verifyRole({ assignmentId: request.assignment_id })
+    const result = await verifyRole({ request })
     setBusyId(null)
     if (!result.success) {
       toast.error(result.error ?? 'Could not approve')
-      return
+      if (result.code !== 'stale_request') return
+    } else {
+      toast.success('Role approved')
     }
-    toast.success('Role approved')
     notifyRoleRequestsChanged()
     router.refresh()
   }

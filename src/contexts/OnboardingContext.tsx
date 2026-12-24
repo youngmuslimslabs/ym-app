@@ -139,6 +139,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [isComplete, setIsComplete] = useState(false)
   const [dbUserId, setDbUserId] = useState<string | null>(null)
   const [pendingSaveError, setPendingSaveError] = useState<PendingSaveError | null>(null)
+  const savedRoles = useRef<YMRoleEntry[]>([])
   const failedSaveRef = useRef<PendingSaveError | null>(null)
 
   // Fetch existing data when user is available
@@ -155,6 +156,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       try {
         const result = await fetchOnboardingData(userId)
         if (result.data) {
+          savedRoles.current = result.data.ymRoles ?? []
           setData(result.data)
           setIsComplete(result.isComplete)
         }
@@ -182,6 +184,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const clearData = useCallback(() => {
+    savedRoles.current = []
     setData({})
   }, [])
 
@@ -212,8 +215,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
           break
         case 3:
           result = await saveStep3(user.id, {
-            ymRoles: stepData.ymRoles
+            ymRoles: stepData.ymRoles,
+            originalRoles: savedRoles.current
           }, cachedId)
+          if (result.success && stepData.ymRoles) savedRoles.current = stepData.ymRoles
           break
         case 4:
           result = await saveStep4(user.id, {

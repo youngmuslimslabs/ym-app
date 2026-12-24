@@ -6,7 +6,7 @@
 
 ## 2026-12-21 — Login sticks on "Signing in…" (intermittent)
 
-✅ **[DONE — code, pending a real Google sign-in run]** Sign-in now exchanges the Google ID token in a server action (`signInWithGoogle`), so the session cookies are set on its response and the next page load is already signed in. This removes the browser auth-lock race and the two competing client redirects on `/login`. Middleware now sends a signed-in member from `/login` to `?next=` or `/home` (GET only, skipped when `?error=` is present). Verified: vitest (server action, button, login page), tsc, lint. **Still open:** confirm in a browser that the hang is gone; Google's optional `nonce` against token replay.
+✅ **[DONE — code, pending a real Google sign-in run]** Sign-in now exchanges the Google ID token in a server action (`signInWithGoogle`), so the session cookies are set on its response and the next page load is already signed in. This removes the browser auth-lock race and the two competing client redirects on `/login`. Middleware now sends a signed-in member from `/login` to `?next=` or `/home` (GET only, skipped when `?error=` is present). Middleware preserves refreshed session cookies on the login redirect. A stalled exchange offers a retry after 30 seconds that reloads the same login URL and ignores late callbacks. Verified with Vitest, type checking, lint, a production build and a local Chrome test using a simulated Google response and stalled POST. **Still open:** confirm in a browser that the hang is gone; Google's optional `nonce` against token replay.
 
 ## 2026-10-19 — Issue templates (#80)
 

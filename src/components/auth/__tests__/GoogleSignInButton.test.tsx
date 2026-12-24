@@ -1,4 +1,4 @@
-import { render, act } from '@testing-library/react'
+import { render, act, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Sign-in runs as a server action; stub it.
@@ -142,6 +142,38 @@ describe('GoogleSignInButton', () => {
 
       expect(onError).toHaveBeenCalledWith('Invalid token')
       expect(onSuccess).not.toHaveBeenCalled()
+    })
+
+    it('offers a fresh login after a timeout and ignores a late success', async () => {
+      vi.useFakeTimers()
+      const location = window.location
+      const reload = vi.fn()
+      Object.defineProperty(window, 'location', { configurable: true, value: { ...location, reload } })
+      try {
+        let finish!: (result: { success: true; destination: string }) => void
+        mockSignInWithGoogle.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+        const onSuccess = vi.fn()
+        const onError = vi.fn()
+        stubContainerWidth(334)
+        render(<GoogleSignInButton onSuccess={onSuccess} onError={onError} />)
+        const response = { credential: credentialFor('zaid@youngmuslims.com') }
+        act(() => {
+          void window.handleSignInWithGoogle(response)
+          void window.handleSignInWithGoogle(response)
+        })
+        expect(screen.getByText('Signing in...')).toBeInTheDocument()
+        await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+        expect(screen.queryByText('Signing in...')).not.toBeInTheDocument()
+        expect(mockSignInWithGoogle).toHaveBeenCalledTimes(1)
+        fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+        expect(reload).toHaveBeenCalledOnce()
+        await act(async () => { finish({ success: true, destination: '/home/' }) })
+        expect(onSuccess).not.toHaveBeenCalled()
+        expect(onError).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+        Object.defineProperty(window, 'location', { configurable: true, value: location })
+      }
     })
 
     it('rejects another domain before calling the server', async () => {

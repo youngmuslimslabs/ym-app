@@ -137,7 +137,10 @@ export async function updateSession(request: NextRequest) {
             !request.nextUrl.searchParams.has('error')
         ) {
             const next = safeNextPath(request.nextUrl.searchParams.get(NEXT_PARAM))
-            return NextResponse.redirect(new URL(next ?? '/home/', request.nextUrl))
+            const redirect = NextResponse.redirect(new URL(next ?? '/home/', request.nextUrl))
+            // getClaims may have refreshed the session and removed old cookie chunks.
+            supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+            return redirect
         }
 
         // Onboarding Check - bidirectional redirect logic:

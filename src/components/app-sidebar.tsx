@@ -21,6 +21,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
+import { MemberAvatar } from '@/components/member-avatar'
 import {
   Sidebar,
   SidebarContent,
@@ -129,7 +130,6 @@ export function AppSidebar() {
   // Extract display name from email (e.g., "omar.khan@..." -> "Omar")
   const displayName = user?.email?.split('@')[0]?.split('.')[0] ?? 'User'
   const capitalizedName = displayName.charAt(0).toUpperCase() + displayName.slice(1)
-  const initials = capitalizedName.charAt(0).toUpperCase()
 
   const handleNavClick = () => {
     // Close mobile sidebar when navigating
@@ -352,22 +352,14 @@ export function AppSidebar() {
                   className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   {/* Avatar - 24px to match logo size in lg variant buttons */}
-                  {user?.user_metadata?.avatar_url ? (
-                    <Image
-                      src={user.user_metadata.avatar_url}
-                      alt={capitalizedName}
-                      width={24}
-                      height={24}
-                      className="size-6 shrink-0 rounded-full object-cover"
-                      referrerPolicy="no-referrer"
-                      unoptimized
-                      priority
-                    />
-                  ) : (
-                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-medium">
-                      {initials}
-                    </div>
-                  )}
+                  <MemberAvatar
+                    name={capitalizedName}
+                    src={user?.user_metadata?.avatar_url}
+                    size="xs"
+                    className="bg-primary text-primary-foreground"
+                    decorative
+                    priority
+                  />
                   {/* Name with inline chevron */}
                   <span className="truncate font-semibold max-w-[100px]">{capitalizedName}</span>
                   <ChevronUp className="ml-auto h-4 w-4 shrink-0" />

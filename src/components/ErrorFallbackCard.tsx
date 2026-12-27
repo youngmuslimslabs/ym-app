@@ -1,9 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 
 interface ErrorFallbackCardProps {
   /** Headline copy. Defaults to the standard "hit a snag" message. */
@@ -28,46 +27,35 @@ export function ErrorFallbackCard({
   const showDetails = process.env.NODE_ENV === 'development' && error
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="max-w-md border-destructive/20" role="alert">
-        <CardContent className="pt-6 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-            <AlertTriangle className="h-8 w-8 text-destructive" />
-          </div>
+    <div className="flex min-h-screen items-center bg-background px-5 py-10">
+      <div className="mx-auto w-full max-w-md space-y-4 border-l-[3px] border-destructive pl-5" role="alert">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">{title}</h1>
+        <p className="text-muted-foreground">{message}</p>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {title}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+        {showDetails && (
+          <details className="w-full border border-destructive/30 bg-destructive/5 p-3 text-left">
+            <summary className="cursor-pointer text-sm font-semibold text-destructive">
+              Error Details (Development Only)
+            </summary>
+            <pre className="mt-2 overflow-auto text-xs text-destructive">
+              {error.message}
+              {error.digest && `\n\nDigest: ${error.digest}`}
+              {'\n\n'}
+              {error.stack}
+            </pre>
+          </details>
+        )}
 
-          {showDetails && (
-            <details className="mt-4 w-full rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-left">
-              <summary className="cursor-pointer text-sm font-medium text-destructive">
-                Error Details (Development Only)
-              </summary>
-              <pre className="mt-2 overflow-auto text-xs text-destructive/80">
-                {error.message}
-                {error.digest && `\n\nDigest: ${error.digest}`}
-                {'\n\n'}
-                {error.stack}
-              </pre>
-            </details>
-          )}
-
-          <div className="mt-6 flex justify-center gap-3">
-            <Button onClick={onReset}>
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Try Again
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/">
-                <Home className="mr-2 h-4 w-4" />
-                Go Home
-              </Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          <Button onClick={onReset}>
+            <RefreshCw />
+            Try Again
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/">Go Home</Link>
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

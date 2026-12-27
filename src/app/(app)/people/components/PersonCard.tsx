@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import { MemberAvatar } from '@/components/member-avatar'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Card } from '@/components/ui/card'
@@ -20,9 +20,6 @@ export function PersonCard({ person }: PersonCardProps) {
   // Get location display (prefer subregion, fallback to region)
   const location = person.subregion?.name ?? person.region?.name ?? 'No location'
 
-  // Get initials for avatar fallback
-  const initials = `${person.firstName.charAt(0)}${person.lastName.charAt(0)}`
-
   const inner = (
     <>
       {person.isClaimed && (
@@ -33,23 +30,12 @@ export function PersonCard({ person }: PersonCardProps) {
         {/* Header: Avatar + Name + Location */}
         <div className="flex items-start gap-4 mb-4">
           {/* Avatar */}
-          {person.avatarUrl ? (
-            <Image
-              src={person.avatarUrl}
-              alt={`${person.firstName} ${person.lastName}`}
-              width={48}
-              height={48}
-              className="h-12 w-12 rounded-full object-cover ring-2 ring-background shadow-sm"
-              referrerPolicy="no-referrer"
-              unoptimized
-            />
-          ) : (
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm">
-              <span className="text-sm font-semibold text-primary/70">
-                {initials}
-              </span>
-            </div>
-          )}
+          <MemberAvatar
+            name={`${person.firstName} ${person.lastName}`}
+            src={person.avatarUrl}
+            size="lg"
+            className="bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm"
+          />
 
           {/* Name and Location */}
           <div className="min-w-0 flex-1">

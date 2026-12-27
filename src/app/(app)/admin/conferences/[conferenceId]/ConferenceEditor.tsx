@@ -127,18 +127,18 @@ export function ConferenceEditor({ initialView }: Props) {
     // AppShell renders a mobile header above us that would otherwise push
     // the bottom of the page off-screen.
     <div className="flex flex-col md:h-dvh md:overflow-hidden">
-      <header className="px-6 md:px-8 pt-10 md:pt-12 pb-5 border-b shrink-0">
+      <header className="shrink-0 border-b px-5 pb-5 pt-4 md:px-8 md:pt-8">
         <Link
           href="/admin/conferences"
-          className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-3"
+          className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1 font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronLeft className="w-3 h-3" />
+          <ChevronLeft className="size-5" />
           All conferences
         </Link>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-3 mb-1 flex-wrap">
-              <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">
+            <div className="mb-1 flex flex-wrap items-center gap-3">
+              <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
                 {conference.name}
               </h1>
               <ConferenceStatusBadge
@@ -147,22 +147,16 @@ export function ConferenceEditor({ initialView }: Props) {
                 end_date={conference.end_date}
               />
             </div>
-            <div className="text-sm text-muted-foreground flex items-center gap-3 flex-wrap">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-muted-foreground">
               {conference.location && (
-                <>
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4" />
-                    {conference.location}
-                  </span>
-                  <span>·</span>
-                </>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-4" />
+                  {conference.location}
+                </span>
               )}
               <span className="inline-flex items-center gap-1.5">
-                <CalendarIcon className="w-4 h-4" />
-                {formatHeaderDateRange(
-                  conference.start_date,
-                  conference.end_date
-                )}
+                <CalendarIcon className="size-4" />
+                {formatHeaderDateRange(conference.start_date, conference.end_date)}
               </span>
             </div>
           </div>
@@ -179,7 +173,7 @@ export function ConferenceEditor({ initialView }: Props) {
                       onClick={() => setPublishOpen(true)}
                       disabled={publishPending}
                     >
-                      {publishPending ? 'Going live…' : 'Go Live'}
+                      {publishPending ? 'Going live' : 'Go live'}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[220px] text-center">

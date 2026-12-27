@@ -1,5 +1,4 @@
-import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ListRow, RowList } from '@/components/ui/list-row'
 import { format, parseISO } from 'date-fns'
 import { ConferenceStatusBadge } from './ConferenceStatusBadge'
 import type { AdminConferenceRow } from '../types'
@@ -12,41 +11,28 @@ export function AdminConferencesTable({ rows }: Props) {
   if (rows.length === 0) return null
 
   return (
-    <ul className="rounded-xl border overflow-hidden divide-y">
+    <RowList>
       {rows.map((row) => (
-        <li key={row.id}>
-          <Link
-            href={`/admin/conferences/${row.id}`}
-            className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors"
-          >
-            <div className="min-w-0">
-              <div className="font-medium truncate">{row.name}</div>
-              <div className="text-xs text-muted-foreground truncate">
-                {row.location ? `${row.location} · ` : ''}
-                {formatDateRange(row.start_date, row.end_date)}
-              </div>
-            </div>
-            <div className="text-muted-foreground text-sm whitespace-nowrap">
-              {formatRelativeWindow(row.start_date, row.end_date)}
-            </div>
-            <div className="tabular-nums text-sm whitespace-nowrap">
-              {row.invitedCount.toLocaleString()} invited
-            </div>
-            <div>
-              <ConferenceStatusBadge
-                status={row.status}
-                start_date={row.start_date}
-                end_date={row.end_date}
-              />
-            </div>
-            <ArrowRight
-              className="w-4 h-4 text-muted-foreground"
-              aria-hidden
-            />
-          </Link>
-        </li>
+        <ListRow
+          key={row.id}
+          href={`/admin/conferences/${row.id}`}
+          title={
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {row.name}
+              <ConferenceStatusBadge status={row.status} start_date={row.start_date} end_date={row.end_date} />
+            </span>
+          }
+          detail={[
+            row.location,
+            formatDateRange(row.start_date, row.end_date),
+            formatRelativeWindow(row.start_date, row.end_date),
+            `${row.invitedCount.toLocaleString()} invited`,
+          ]
+            .filter(Boolean)
+            .join(', ')}
+        />
       ))}
-    </ul>
+    </RowList>
   )
 }
 

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { getConferenceLifecycleStatus } from '../lib/lifecycle'
 import type { Conference } from '../types'
 
@@ -20,29 +21,19 @@ export function ConferenceStatusBadge({
   showPulse = true,
 }: Props) {
   const lifecycle = getConferenceLifecycleStatus({ status, start_date, end_date })
+  const base = 'inline-flex items-center px-2 py-0.5 text-xs font-semibold'
   if (lifecycle === 'live') {
     return (
-      <div className="inline-flex items-center rounded-md bg-primary text-primary-foreground px-2.5 py-0.5 text-xs font-semibold gap-1.5">
-        {showPulse && (
-          <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground animate-pulse" />
-        )}
+      <span className={cn(base, 'gap-1.5 bg-success text-success-foreground')}>
+        {showPulse && <span className="size-1.5 rounded-full bg-success-foreground motion-safe:animate-pulse" />}
         Live
-      </div>
+      </span>
     )
   }
   if (lifecycle === 'past') {
-    return (
-      <div className="inline-flex items-center rounded-md bg-muted text-muted-foreground px-2.5 py-0.5 text-xs font-semibold">
-        Past
-      </div>
-    )
+    return <span className={cn(base, 'bg-muted text-muted-foreground')}>Past</span>
   }
-  return (
-    <div className="inline-flex items-center rounded-md border bg-background text-foreground px-2.5 py-0.5 text-xs font-semibold gap-1.5">
-      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-      Draft
-    </div>
-  )
+  return <span className={cn(base, 'border border-foreground text-foreground')}>Draft</span>
 }
 
 export type { ConferenceLite }

@@ -322,7 +322,7 @@ function CardList({
   onRemoveInvite,
 }: CardListProps) {
   return (
-    <ul className="rounded-xl border overflow-hidden divide-y">
+    <ul className="border overflow-hidden divide-y">
       {people.map((person) => {
         const isSelected = selectable && selected.has(person.id)
         return (
@@ -467,7 +467,7 @@ function ActionBar({
 
 function NoAttendeesYet() {
   return (
-    <div className="rounded-xl border bg-card p-10 text-center">
+    <div className="border bg-card p-10 text-center">
       <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
         <Users className="w-6 h-6 text-muted-foreground" />
       </div>
@@ -484,7 +484,7 @@ function NoAttendeesYet() {
 
 function EmptyState() {
   return (
-    <div className="rounded-xl border bg-card p-10 text-center">
+    <div className="border bg-card p-10 text-center">
       <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
         <Search className="w-6 h-6 text-muted-foreground" />
       </div>

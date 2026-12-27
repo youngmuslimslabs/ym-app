@@ -195,7 +195,7 @@ export function ConferenceInfoForm({ conference, onDeleteClick }: Props) {
         <h3 className="text-sm font-semibold mb-2 text-destructive">
           Danger zone
         </h3>
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="border border-destructive/40 bg-destructive/5 p-4 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <p className="text-sm font-medium">Delete this conference</p>
             <p className="text-xs text-muted-foreground mt-0.5">

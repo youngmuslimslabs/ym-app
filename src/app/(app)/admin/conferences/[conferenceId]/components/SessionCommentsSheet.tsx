@@ -75,7 +75,7 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
         className={cn(
           'flex flex-col p-0 gap-0',
           isMobile
-            ? 'h-auto max-h-[90vh] rounded-t-xl'
+            ? 'h-auto max-h-[90vh]'
             : 'w-full sm:max-w-lg'
         )}
       >
@@ -90,7 +90,7 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
         )}
 
         <SheetHeader className="p-6 border-b text-left space-y-2">
-          <div className="text-xs uppercase tracking-widest text-primary font-medium">
+          <div className="text-sm font-semibold text-primary font-medium">
             Feedback
           </div>
           <SheetTitle className="text-xl font-semibold tracking-tight pr-8">

@@ -80,7 +80,7 @@ export function AdminFeedbackTab({
           : `${totalResponses.toLocaleString()} responses across this conference`}
       </div>
 
-      <ul className="rounded-xl border bg-card divide-y overflow-hidden">
+      <ul className="border bg-card divide-y overflow-hidden">
         {rows.map((row) => (
           <FeedbackRow
             key={row.session.id}

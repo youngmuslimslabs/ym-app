@@ -192,7 +192,7 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
       return (
         <>
           {mode === 'create' ? (
-            <div className="max-w-2xl mx-auto border rounded-lg overflow-hidden min-h-[640px] flex flex-col bg-background">
+            <div className="max-w-2xl mx-auto border overflow-hidden min-h-[640px] flex flex-col bg-background">
               {panel}
             </div>
           ) : (
@@ -244,7 +244,7 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
                 <button
                   type="button"
                   onClick={() => openCreate(date)}
-                  className="mt-1 rounded-md border border-dashed px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-card hover:border-muted-foreground/60 flex items-center justify-center gap-1.5 transition-colors"
+                  className="mt-1 border border-dashed px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-card hover:border-muted-foreground/60 flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-3 h-3" />
                   Add on {format(parseISO(date), 'EEEE')}
@@ -304,7 +304,7 @@ function SessionRow({
         onClick={onSelect}
         aria-pressed={selected}
         className={cn(
-          'flex items-center min-h-[48px] rounded-lg border border-dashed transition-colors text-left',
+          'flex items-center min-h-[48px] border border-dashed transition-colors text-left',
           selected
             ? 'bg-muted border-border opacity-100'
             : 'border-border bg-transparent opacity-85 hover:bg-card hover:border-muted-foreground/60'
@@ -330,7 +330,7 @@ function SessionRow({
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'flex items-stretch min-h-[60px] rounded-lg border bg-card transition-colors text-left overflow-hidden',
+        'flex items-stretch min-h-[60px] border bg-card transition-colors text-left overflow-hidden',
         selected
           ? 'bg-muted border-border'
           : 'border-transparent hover:bg-muted/60 hover:border-border/60'
@@ -389,7 +389,7 @@ function RowStat({
       >
         {value}
       </div>
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="text-xs font-semibold text-muted-foreground">
         {label}
       </div>
     </div>

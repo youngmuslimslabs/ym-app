@@ -10,17 +10,14 @@ export function Toaster() {
       closeButton={false}
       duration={4000}
       toastOptions={{
+        // "!" is necessary: Sonner sets its own colours with a high priority.
         classNames: {
           toast:
-            'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
-          description: 'group-[.toast]:text-muted-foreground',
+            '!rounded-none !border-0 !bg-foreground !text-background !shadow-none !font-sans font-semibold data-[type=error]:!bg-destructive data-[type=error]:!text-destructive-foreground',
+          description: '!text-background/80',
           actionButton:
-            'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
-          cancelButton:
-            'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
-          success: 'group-[.toaster]:!text-foreground',
-          error:
-            'group-[.toaster]:!border-destructive/40 group-[.toaster]:!bg-destructive/5',
+            '!bg-transparent !text-background underline underline-offset-4',
+          cancelButton: '!bg-transparent !text-background/80',
         },
       }}
     />

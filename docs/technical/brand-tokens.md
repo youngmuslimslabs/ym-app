@@ -52,6 +52,20 @@ Light only. The app has no dark mode, so `globals.css` has no `.dark` tokens.
 
 `--radius` is 0: controls are square. The one round element is a member's profile image.
 
+## Shared components
+
+See them live at `/design` (signed-in members only). The page shows the real components.
+
+- **Button:** 44px high by default, so it is easy to tap. `lg` is 54px, for the main action of a screen or a sheet. One primary button on a screen.
+- **Field, select, text area:** 48px high, a dark 1.5px edge, 16px text. The edge turns Royal on focus and red when `aria-invalid` is true.
+- **Disabled:** muted colours, not opacity.
+- **Card:** a thin line, no shadow, square corners. Prefer rows with a line between them to a card.
+- **Tabs:** text with an underline on the selected tab.
+- **Confirm question (`Dialog`):** a box in the centre, on phone and desktop.
+- **Sheet:** rises from the bottom on a phone. Its top edge is a soft wave, and each open draws a new curve.
+- **Message (`toast`):** dark, with light text. An error is red.
+- **No shadows** on surfaces. Overlays use a dark scrim.
+
 ## Fonts
 
 | Font | Use | Tailwind |

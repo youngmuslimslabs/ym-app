@@ -1,0 +1,259 @@
+'use client'
+
+import { useState } from 'react'
+import { Check, ChevronRight, Search, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+
+const COLOURS = [
+  { name: 'Deep Obsidian', hex: '#171725', use: 'Text, dark headers', className: 'bg-foreground' },
+  { name: 'Warm Snow', hex: '#FCFAF8', use: 'Page background', className: 'bg-background border' },
+  { name: 'Royal Blue', hex: '#234080', use: 'Primary actions, selection', className: 'bg-primary' },
+  { name: 'Jade Foliage', hex: '#397451', use: 'Success', className: 'bg-success' },
+  { name: 'Red', hex: '#B3261E', use: 'Destructive actions, errors', className: 'bg-destructive' },
+  { name: 'Amber', hex: '#7A4F00', use: 'Warnings', className: 'bg-warning' },
+  { name: 'Wash', hex: '', use: 'Hover, quiet fills', className: 'bg-muted border' },
+] as const
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 border-b pb-10">
+      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * The living reference for the design system: real tokens and real components.
+ * It shows no member data. See docs/technical/brand-tokens.md for the rules.
+ */
+export function DesignKit() {
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-10 px-5 py-8">
+      <header className="space-y-2">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight">Design system</h1>
+        <p className="text-muted-foreground">
+          The tokens and shared components of the app. Each example on this page is the real component.
+        </p>
+      </header>
+
+      <Section title="Colours">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {COLOURS.map((c) => (
+            <li key={c.name} className="flex items-center gap-3">
+              <span className={`h-12 w-12 shrink-0 ${c.className}`} aria-hidden="true" />
+              <span>
+                <span className="block font-semibold">
+                  {c.name} {c.hex && <span className="font-normal text-muted-foreground">{c.hex}</span>}
+                </span>
+                <span className="block text-sm text-muted-foreground">{c.use}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Type">
+        <p className="text-[28px] font-bold leading-tight tracking-tight">Screen title, Figtree bold 28</p>
+        <p className="text-xl font-semibold tracking-tight">Section title, Figtree semibold 20</p>
+        <p className="font-semibold">Row title, Figtree semibold 16</p>
+        <p>Body text, Figtree 16. The fig has a place in Surah At-Teen.</p>
+        <p className="text-sm text-muted-foreground">Detail text, Figtree 14, muted.</p>
+        <p className="font-display text-5xl leading-none">128</p>
+        <p className="text-sm text-muted-foreground">
+          Boldonse is for big numbers, Login, Welcome and success moments only.
+        </p>
+      </Section>
+
+      <Section title="Buttons">
+        <div className="flex flex-wrap gap-3">
+          <Button>Save changes</Button>
+          <Button variant="outline">Cancel</Button>
+          <Button variant="secondary">Secondary</Button>
+          <Button variant="ghost">Ghost</Button>
+          <Button variant="link">Link</Button>
+          <Button variant="destructive">
+            <Trash2 />
+            Remove role
+          </Button>
+          <Button disabled>Disabled</Button>
+          <Button variant="outline" disabled>
+            Disabled
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm">Small</Button>
+          <Button>Default, 44px</Button>
+          <Button size="lg">Large, 54px</Button>
+          <Button size="icon" variant="outline" aria-label="Search">
+            <Search />
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">One primary button on a screen. A button says what it does.</p>
+      </Section>
+
+      <Section title="Fields">
+        <div className="space-y-2">
+          <Label htmlFor="kit-phone">Phone</Label>
+          <Input id="kit-phone" inputMode="tel" placeholder="(713) 555 0142" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="kit-email">Personal email</Label>
+          <Input id="kit-email" defaultValue="aisha@" aria-invalid="true" aria-describedby="kit-email-error" />
+          <p id="kit-email-error" className="text-sm font-semibold text-destructive">
+            Enter an email address with a name, &quot;@&quot; and a domain.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="kit-off">Disabled</Label>
+          <Input id="kit-off" disabled defaultValue="aisha.khan@youngmuslims.com" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="kit-degree">Degree</Label>
+          <Select>
+            <SelectTrigger id="kit-degree">
+              <SelectValue placeholder="Choose a degree" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="associate">Associate&apos;s</SelectItem>
+              <SelectItem value="bachelor">Bachelor&apos;s</SelectItem>
+              <SelectItem value="master">Master&apos;s</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="kit-comment">Comment (optional)</Label>
+          <Textarea id="kit-comment" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Checkbox id="kit-mine" defaultChecked />
+          <Label htmlFor="kit-mine">Show my sessions only</Label>
+        </div>
+      </Section>
+
+      <Section title="Tabs">
+        <Tabs defaultValue="info">
+          <TabsList>
+            <TabsTrigger value="info">Info</TabsTrigger>
+            <TabsTrigger value="schedule">Schedule</TabsTrigger>
+            <TabsTrigger value="attendees">Attendees</TabsTrigger>
+          </TabsList>
+          <TabsContent value="info">Info content</TabsContent>
+          <TabsContent value="schedule">Schedule content</TabsContent>
+          <TabsContent value="attendees">Attendees content</TabsContent>
+        </Tabs>
+      </Section>
+
+      <Section title="Badges and icons">
+        <div className="flex flex-wrap gap-2">
+          <Badge>Current</Badge>
+          <Badge variant="secondary">Secondary</Badge>
+          <Badge variant="outline">Outline</Badge>
+          <Badge variant="destructive">Error</Badge>
+        </div>
+        <div className="flex items-center gap-4">
+          <Icon icon={Search} size="sm" label="Search, 16" />
+          <Icon icon={Search} label="Search, 20" />
+          <Icon icon={Search} size="lg" label="Search, 24" />
+          <Icon icon={Check} size="lg" className="text-success" label="Done" />
+          <Icon icon={ChevronRight} className="text-muted-foreground" label="Open" />
+        </div>
+        <p className="text-sm text-muted-foreground">Lucide only. Sizes 16, 20, 24. A 2px stroke with square ends.</p>
+      </Section>
+
+      <Section title="Messages">
+        <Alert>
+          <AlertTitle>Something to know</AlertTitle>
+          <AlertDescription>The schedule changed on Friday.</AlertDescription>
+        </Alert>
+        <Alert variant="destructive">
+          <AlertTitle>The save did not work</AlertTitle>
+          <AlertDescription>Check your connection, then try again.</AlertDescription>
+        </Alert>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => toast('Role removed')}>
+            Show a message
+          </Button>
+          <Button variant="outline" onClick={() => toast.error('The save did not work. Try again.')}>
+            Show an error
+          </Button>
+        </div>
+      </Section>
+
+      <Section title="Overlays">
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => setDialogOpen(true)}>
+            Open a confirm question
+          </Button>
+          <Button variant="outline" onClick={() => setSheetOpen(true)}>
+            Open a sheet
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          A confirm question is a box in the centre. A sheet rises from the bottom, and its top edge is a new curve
+          each time.
+        </p>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Remove this role?</DialogTitle>
+              <DialogDescription>If you add it again, it needs a new approval.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                Keep the role
+              </Button>
+              <Button variant="destructive" onClick={() => setDialogOpen(false)}>
+                Remove role
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetContent side="bottom">
+            <SheetHeader>
+              <SheetTitle>Halaqa facilitation</SheetTitle>
+              <SheetDescription>Friday, 10:30 AM. Room 204.</SheetDescription>
+            </SheetHeader>
+            <Button size="lg" className="mt-6 w-full justify-start" onClick={() => setSheetOpen(false)}>
+              Sign me up
+            </Button>
+          </SheetContent>
+        </Sheet>
+      </Section>
+
+      <Section title="Loading">
+        <div className="space-y-3" aria-hidden="true">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-4 w-72" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <p className="text-sm text-muted-foreground">A skeleton has the shape of the content that is coming.</p>
+      </Section>
+    </div>
+  )
+}

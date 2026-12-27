@@ -11,7 +11,7 @@ interface SaveButtonProps {
 
 /**
  * Profile-specific save button wrapper.
- * Uses the shared save controller in its full-width footer presentation.
+ * Uses the shared save controller in its floating presentation.
  */
 export function SaveButton({
   hasChanges,
@@ -21,7 +21,6 @@ export function SaveButton({
 }: SaveButtonProps) {
   return (
     <FloatingSaveBar
-      presentation="footer"
       errorMessage="Changes weren’t saved. Your edits are still here."
       hasChanges={hasChanges}
       changeCount={changeCount}

@@ -3,12 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import Image from 'next/image'
 import {
-  Home,
-  Users,
-  DollarSign,
-  FileText,
   MessageSquare,
   User,
   LogOut,
@@ -44,13 +39,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/AuthContext'
-
-const NAV_ITEMS = [
-  { href: '/home', label: 'Home', icon: Home },
-  { href: '/people', label: 'People', icon: Users },
-  { href: '/finance', label: 'Finance', icon: DollarSign },
-  { href: '/docs', label: 'Docs', icon: FileText },
-]
+import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
+import { isSectionActive } from '@/components/layout/bottom-nav'
+import { PRIMARY_NAV } from '@/components/layout/nav-items'
 
 interface InvitedConference {
   id: string
@@ -194,26 +185,13 @@ export function AppSidebar() {
                 {isHoveringCollapsed ? (
                   <PanelLeft className="!size-4" />
                 ) : (
-                  <Image
-                    src="/favicon.ico"
-                    alt="Young Muslims"
-                    width={24}
-                    height={24}
-                    className="rounded shrink-0"
-                  />
+                  <YMMark label="Young Muslims" className="!size-6 shrink-0" />
                 )}
               </SidebarMenuButton>
             ) : (
               /* When expanded: show logo with app name */
               <SidebarMenuButton size="lg" className="pointer-events-none select-none" tabIndex={-1}>
-                <Image
-                  src="/favicon.ico"
-                  alt="Young Muslims"
-                  width={24}
-                  height={24}
-                  className="rounded shrink-0"
-                />
-                <span className="truncate font-semibold">Young Muslims</span>
+                <YMWordmark className="!h-[18px] !w-auto shrink-0" />
               </SidebarMenuButton>
             )}
           </SidebarMenuItem>
@@ -251,11 +229,11 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map((item) => (
+              {PRIMARY_NAV.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     asChild
-                    isActive={pathname === item.href}
+                    isActive={isSectionActive(pathname, item.href)}
                     tooltip={item.label}
                     onClick={handleNavClick}
                   >

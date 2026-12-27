@@ -11,8 +11,11 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-geist-mono)', 'monospace'],
+        // Figtree: all interface text. Boldonse: big numbers and special
+        // moments only (see the brand exceptions in docs/technical/brand-tokens.md).
+        sans: ['var(--font-figtree)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-boldonse)', 'var(--font-figtree)', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',

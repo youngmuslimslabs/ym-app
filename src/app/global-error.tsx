@@ -13,12 +13,12 @@
 
 import { useEffect } from 'react'
 import posthog from 'posthog-js'
-import localFont from 'next/font/local'
+import { Figtree } from 'next/font/google'
 
-const geistSans = localFont({
-  src: '../fonts/GeistVF.woff2',
-  variable: '--font-geist-sans',
-  weight: '100 900',
+const figtree = Figtree({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-figtree',
+  display: 'swap',
 })
 
 interface GlobalErrorProps {
@@ -37,7 +37,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} font-sans antialiased`}>
+      <body className={`${figtree.variable} font-sans antialiased`}>
         <div className="flex min-h-screen items-center justify-center bg-white p-4">
           <div className="max-w-md rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50">

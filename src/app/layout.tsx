@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Boldonse, Figtree } from "next/font/google";
 import { Suspense } from "react";
 import { AuthProviderWrapper } from "@/components/providers/AuthProviderWrapper";
 import { ServiceWorkerRegistration } from "@/components/providers/ServiceWorkerRegistration";
@@ -9,16 +9,20 @@ import { PostHogPageView } from "@/components/PostHogPageView";
 import { PHProvider } from "./providers";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "../fonts/GeistVF.woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+// Self-hosted at build time by next/font: no request to Google at runtime.
+const figtree = Figtree({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-figtree",
+  display: "swap",
 });
 
-const geistMono = localFont({
-  src: "../fonts/GeistMonoVF.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+// Display face. Few screens use it, so it is not preloaded.
+const boldonse = Boldonse({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-boldonse",
+  display: "swap",
+  preload: false,
 });
 
 // No maximumScale: locking zoom stops people pinch-zooming to read (WCAG
@@ -59,7 +63,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${figtree.variable} ${boldonse.variable} antialiased`}
       >
         <PHProvider>
           <Suspense>

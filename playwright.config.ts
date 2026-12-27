@@ -23,6 +23,21 @@ export default defineConfig({
   // Reporter to use
   reporter: process.env.CI ? 'github' : 'html',
 
+  // Visual tests (e2e/visual.spec.ts): one baseline for each screenshot, with no
+  // browser or OS in the file name. Baselines are made on Linux in CI.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: {
+      // Stops CSS animations and hides the text caret, so two runs give the
+      // same picture.
+      animations: 'disabled',
+      caret: 'hide',
+      // A small allowance for anti-aliasing. A real layout or colour change
+      // moves far more pixels than this.
+      maxDiffPixelRatio: 0.01,
+    },
+  },
+
   // Shared settings for all projects
   use: {
     // Base URL to use in actions like `await page.goto('/')`

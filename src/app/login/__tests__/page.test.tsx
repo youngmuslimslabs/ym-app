@@ -7,15 +7,18 @@ vi.mock('@/components/auth/YMLoginForm', () => ({
     onSuccess,
     onError,
     error,
+    notice,
   }: {
     onSuccess: (destination: string) => void
     onError: (error: string) => void
     error: string | null
+    notice?: string | null
   }) => (
     <>
       <button onClick={() => onSuccess('/people/')}>trigger-success</button>
       <button onClick={() => onError('Invalid token')}>trigger-error</button>
       {error && <p role="alert">{error}</p>}
+      {notice && <p data-testid="notice">{notice}</p>}
     </>
   ),
 }))
@@ -55,5 +58,30 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByText('trigger-error'))
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('says that the session ended when middleware sends the member here for that reason', () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...realLocation, replace, search: '?error=session_expired' },
+    })
+    render(<LoginPage />)
+    expect(screen.getByTestId('notice')).toHaveTextContent('Your session ended.')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('explains a Google account that is not a member account', () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...realLocation, replace, search: '?error=invalid_domain' },
+    })
+    render(<LoginPage />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/not a member account/)
+  })
+
+  it('shows no notice and no error on a plain visit', () => {
+    render(<LoginPage />)
+    expect(screen.queryByTestId('notice')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

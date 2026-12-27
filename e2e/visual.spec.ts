@@ -37,7 +37,7 @@ for (const viewport of VIEWPORTS) {
       await page.route('https://accounts.google.com/**', (route) => route.abort())
 
       await page.goto('/login')
-      await expect(page.getByRole('heading', { name: /welcome to.*young muslims/i })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /the young muslims app/i })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
 
       await expect(page).toHaveScreenshot(`login-${viewport.name}.png`, {

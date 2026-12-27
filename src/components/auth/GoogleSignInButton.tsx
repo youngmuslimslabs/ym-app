@@ -274,7 +274,7 @@ export default function GoogleSignInButton({
             its text already inside is often not announced. */}
         <div role="status" className={isLoading ? 'flex items-center justify-center mt-2' : undefined}>
           {isLoading && (
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm opacity-80">
               Signing in...
             </span>
           )}

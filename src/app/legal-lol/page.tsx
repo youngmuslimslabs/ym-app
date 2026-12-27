@@ -112,7 +112,7 @@ export default function LegalLolPage() {
 /** The dark doorway frame, the same as the phone Login. */
 function Doorway({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative flex min-h-dvh flex-col justify-end bg-foreground px-5 pb-10 text-background pt-safe lg:justify-center lg:px-[clamp(48px,12vw,200px)] lg:pb-0">
+    <main className="relative flex min-h-dvh flex-col justify-end bg-foreground px-5 pb-10 pt-[calc(env(safe-area-inset-top)+64px)] text-background lg:pt-0 lg:justify-center lg:px-[clamp(48px,12vw,200px)] lg:pb-0">
       <DoorwayArt className="inset-0" />
       <YMWordmark
         label="Young Muslims"

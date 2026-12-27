@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     // Phone: one dark screen, with the content at the bottom, near the thumb.
     // Desktop: a split. The brand is on the left, and sign-in is on the right.
-    <main className="relative flex min-h-dvh flex-col justify-end bg-foreground px-5 pb-10 text-background pt-safe lg:justify-center lg:bg-background lg:px-0 lg:pb-0 lg:text-foreground">
+    <main className="relative flex min-h-dvh flex-col justify-end bg-foreground px-5 pb-10 pt-[calc(env(safe-area-inset-top)+64px)] text-background lg:pt-0 lg:justify-center lg:bg-background lg:px-0 lg:pb-0 lg:text-foreground">
       <DoorwayArt className="inset-0 lg:right-1/2" />
       <YMWordmark label="Young Muslims" className="absolute left-5 top-[calc(env(safe-area-inset-top)+26px)] z-10 h-[14px] w-auto text-background lg:left-12 lg:top-10 lg:h-5" />
 

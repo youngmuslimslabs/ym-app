@@ -18,11 +18,11 @@ export function YMLoginForm({ onSuccess, onError, error, notice }: YMLoginFormPr
     <div className="flex w-full max-w-[400px] flex-col gap-4">
       {error ? (
         // Snow box on both backgrounds, so the red line and the text keep their contrast.
-        <p role="alert" className="doorway-rise-2 border-l-[3px] border-destructive bg-background px-4 py-3 font-semibold text-foreground">
+        <p key="error" role="alert" className="doorway-rise-2 border-l-[3px] border-destructive bg-background px-4 py-3 font-semibold text-foreground">
           {error}
         </p>
       ) : (
-        <p className="doorway-rise-2 opacity-80">
+        <p key="help" className="doorway-rise-2 opacity-80">
           {notice ? `${notice} ` : ''}Sign in with your youngmuslims.com Google account.
         </p>
       )}

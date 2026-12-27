@@ -16,8 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { PageHeader, PageSection } from '@/components/layout'
+import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
+import { ListRow, RowList } from '@/components/ui/list-row'
+import { StateMessage } from '@/components/ui/state-message'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -54,12 +58,23 @@ export function DesignKit() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-10 px-5 py-8">
-      <header className="space-y-2">
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight">Design system</h1>
-        <p className="text-muted-foreground">
-          The tokens and shared components of the app. Each example on this page is the real component.
+      <PageHeader
+        title="Design system"
+        description="The tokens and shared components of the app. Each example on this page is the real component."
+      />
+
+      <Section title="Brand marks">
+        <div className="flex flex-wrap items-center gap-8">
+          <YMWordmark className="h-6 w-auto" />
+          <YMMark label="Young Muslims" className="size-10" />
+          <div className="bg-foreground p-4 text-background">
+            <YMWordmark className="h-5 w-auto" />
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          The Brothers wordmark and mark, from the brand kit. Set the height only. Do not stretch or recolour them.
         </p>
-      </header>
+      </Section>
 
       <Section title="Colours">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -244,6 +259,46 @@ export function DesignKit() {
             </Button>
           </SheetContent>
         </Sheet>
+      </Section>
+
+      <Section title="Rows">
+        <RowList>
+          <ListRow title="Meet your NeighborNet" detail="Cinco Ranch, 14 members" href="/people" />
+          <ListRow title="Halaqa guide" detail="Opens in Google Docs" href="https://docs.google.com" />
+          <ListRow title="YM roles" detail="1 role" onClick={() => toast('Row tapped')} />
+          <ListRow title="Phone" trailing="(713) 555 0142" />
+          <ListRow
+            title="A very long title that must wrap to a second line on a small phone and not push the arrow away"
+            detail="Islamic Society of Greater Houston, Main Center"
+            href="/docs"
+          />
+        </RowList>
+        <p className="text-sm text-muted-foreground">
+          Use rows with a line between them, not a grid of cards. A row is at least 56px high.
+        </p>
+      </Section>
+
+      <Section title="Page header and sections">
+        <div className="space-y-6 border p-5">
+          <PageHeader title="Docs" actions={<Button size="sm" variant="outline">Action</Button>} />
+          <PageSection title="Resources" description="A section has a title and, if it helps, one line of text.">
+            <p>Section content</p>
+          </PageSection>
+        </div>
+      </Section>
+
+      <Section title="Empty and error states">
+        <StateMessage title="No one matches">Change the search, or clear the filters.</StateMessage>
+        <StateMessage
+          kind="error"
+          title="The list did not load"
+          action={{ label: 'Try again', onClick: () => toast('Trying again') }}
+        >
+          Check your connection, then try again.
+        </StateMessage>
+        <p className="text-sm text-muted-foreground">
+          &quot;Nothing to show&quot; and &quot;it failed&quot; never look the same. An error says what to do next.
+        </p>
       </Section>
 
       <Section title="Loading">

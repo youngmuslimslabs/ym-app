@@ -14,14 +14,15 @@
 
 ## UI & Design System
 - **shadcn/ui first** — only create custom components if shadcn doesn't have it
-- **Icons: lucide-react only** — never `@radix-ui/react-icons` or `react-icons`
+- **Icons: lucide-react only** — never `@radix-ui/react-icons` or `react-icons`. Show them with `<Icon icon={...} />` from `@/components/ui/icon` (sizes sm 16, md 20, lg 24; 2px stroke).
 - **Only design system colors** — never arbitrary colors (`bg-amber-500`, etc.)
 - **Search before creating components** — Before writing any new component, grep the codebase for one that already does the job, or one you can extend with a prop/variant. Only create a new component if (a) no existing one fits AND (b) no existing one can be extended cleanly. Examples: people-table-with-selection → extend `PeopleTable` with a `selection` prop, don't write a `PickerTable`. New button style → add a CVA variant in `button.tsx`, don't fork.
 - **Reuse is a component, not a copy-paste** — add a variant to an existing CVA primitive when it fits, otherwise extract a new component before the second caller appears.
 - **Notifications: use Sonner via `import { toast } from 'sonner'`** — never inline status strips inside Sheets/Dialogs. Toaster is mounted globally in `src/app/layout.tsx` at `top-center`. Inline error chrome (e.g., destructive border around a wrong-input field) is the right pattern for validation correction; toasts are for transient confirmations and unexpected errors.
 - OKLCH color tokens in CSS variables, Tailwind wraps with `oklch(var(...) / <alpha-value>)`
 - Sidebar tokens use HSL (separate system from main OKLCH tokens)
-- Brand color: `#254FA0` → `oklch(0.445 0.14 261.872)` light, `oklch(0.65 0.14 261.872)` dark
+- Brand tokens: see `docs/technical/brand-tokens.md`. Royal `#234080` is primary, Obsidian `#171725` is text, Snow `#FCFAF8` is the background, Jade `#397451` is success. Light theme only, no dark mode.
+- Fonts: Figtree for all text (`font-sans`). Boldonse (`font-display`) only for big numbers, Login, Welcome and success moments.
 - Animations: `duration-200` standardized across custom components (shadcn primitives keep their own timing)
 - Card padding: `p-6`. Empty states: Lucide icon in `rounded-full bg-muted/50 p-4`, no emojis, no CTAs
 - Responsive: test at 375px, 393px, 430px, 1280px+

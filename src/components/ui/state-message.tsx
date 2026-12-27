@@ -31,9 +31,14 @@ export function StateMessage({ title, children, action, kind = 'empty', classNam
   return (
     <div
       role={kind === 'error' ? 'alert' : undefined}
-      className={cn('space-y-3 py-8', kind === 'error' && 'border-l-[3px] border-destructive pl-4', className)}
+      className={cn(
+        'space-y-2',
+        // An empty state sits where the list would be, between the same two lines.
+        kind === 'error' ? 'border-l-[3px] border-destructive py-2 pl-4' : 'border-y py-5',
+        className,
+      )}
     >
-      <p className="text-xl font-semibold tracking-tight">{title}</p>
+      <p className="font-semibold">{title}</p>
       {children && <div className="max-w-prose text-muted-foreground">{children}</div>}
       {action && (
         <Button variant={kind === 'error' ? 'default' : 'outline'} onClick={action.onClick}>

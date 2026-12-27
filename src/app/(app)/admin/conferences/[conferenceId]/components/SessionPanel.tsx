@@ -249,7 +249,7 @@ function ViewMode({
   return (
     <div className="flex flex-col h-full">
       <header className="p-6 pb-4 border-b space-y-2">
-        <div className="text-sm font-semibold text-primary font-medium">
+        <div className="text-sm font-semibold text-primary">
           {session.is_break ? (
             <span className="inline-flex items-center gap-1">
               <Coffee className="w-3 h-3" />
@@ -985,7 +985,7 @@ function DeleteMode({
   return (
     <div className="flex flex-col h-full">
       <header className="p-6 pb-4 border-b">
-        <div className="text-sm font-semibold text-destructive font-medium mb-2">
+        <div className="text-sm font-semibold text-destructive mb-2">
           Confirm delete
         </div>
         <h2 className="text-lg font-semibold tracking-tight">

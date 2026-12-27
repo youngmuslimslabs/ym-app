@@ -62,7 +62,8 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
                 className={cn(
                   'flex h-12 w-12 items-center justify-center transition-[color,transform] duration-150 active:scale-90',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  filled ? 'text-primary' : 'text-foreground/30 hover:text-foreground/60'
+                  'disabled:opacity-50',
+                  filled ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Star className="h-8 w-8" fill={filled ? 'currentColor' : 'none'} />
@@ -96,9 +97,7 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
         onClick={() => onSubmit(rating, comment)}
       >
         {pending
-          ? isEdit
-            ? 'Saving'
-            : 'Saving'
+          ? 'Saving'
           : isEdit
           ? 'Save my rating'
           : 'Send my rating'}

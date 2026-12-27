@@ -139,8 +139,10 @@ export function SessionSheet({
         className={cn('flex flex-col p-0', isMobile ? 'h-auto max-h-[90vh]' : 'w-full sm:max-w-md')}
       >
         {isMobile && (
-          // The drag area. The wave edge of the sheet is the visible handle.
-          <div className="h-3 shrink-0 touch-none" {...dragHandleProps} aria-hidden="true" />
+          // The drag area, with a visible handle.
+          <div className="flex h-6 shrink-0 touch-none items-center justify-center" {...dragHandleProps} aria-hidden="true">
+            <div className="h-1 w-10 rounded-full bg-border" />
+          </div>
         )}
         <SheetHeader className="space-y-2 px-5 pb-5 pt-5 text-left">
           <p className="font-semibold text-muted-foreground">

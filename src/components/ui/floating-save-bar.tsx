@@ -59,7 +59,13 @@ export function FloatingSaveBar({
 }: FloatingSaveBarProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
-  const [showError, setShowError] = useState(false)
+  // The state of the form when a save failed. The error shows only while the
+  // form is still in that state, so it goes away when the edits change or are
+  // reverted, and it does not hide the count of unsaved changes for ever.
+  const [errorKey, setErrorKey] = useState<string | null>(null)
+  const formKey = `${hasChanges}:${changeCount ?? ''}`
+  const showError = errorKey === formKey
+  const floating = presentation === 'floating'
 
   const savingRef = useRef(false)
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -74,14 +80,14 @@ export function FloatingSaveBar({
     if (successTimer.current) clearTimeout(successTimer.current)
     setShowSuccess(false)
     setIsSaving(true)
-    setShowError(false)
+    setErrorKey(null)
     try {
       await onSave()
       setShowSuccess(true)
       successTimer.current = setTimeout(() => setShowSuccess(false), successDuration)
     } catch (error) {
       console.error('FloatingSaveBar onSave threw:', error)
-      setShowError(true)
+      setErrorKey(formKey)
     } finally {
       savingRef.current = false
       setIsSaving(false)
@@ -107,22 +113,22 @@ export function FloatingSaveBar({
       )}
     >
       <div className={cn(
-        'flex items-center gap-3',
+        'flex items-center',
         presentation === 'footer'
-          ? 'mx-auto min-h-11 max-w-2xl justify-between'
-          : 'rounded-full border bg-background/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:px-4'
+          ? 'mx-auto min-h-11 max-w-2xl justify-between gap-3'
+          : 'gap-2 rounded-full border bg-background/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:gap-3 sm:px-4'
       )}>
         {showSuccess ? (
           <>
             <Check className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
-            <span role="status" className="text-sm font-medium text-success">
+            <span role="status" className={cn('text-sm font-medium text-success', floating && 'whitespace-nowrap')}>
               {successMessage}
             </span>
           </>
         ) : showError ? (
           <>
             <AlertCircle className="h-4 w-4 text-destructive shrink-0" aria-hidden="true" />
-            <span role="alert" className="min-w-0 flex-1 text-sm font-medium text-destructive">
+            <span role="alert" className={cn('text-sm font-medium text-destructive', floating ? 'whitespace-nowrap' : 'min-w-0 flex-1')}>
               {errorMessage}
             </span>
             <Button
@@ -130,31 +136,32 @@ export function FloatingSaveBar({
               disabled={isSaving}
               size="sm"
               variant="destructive"
-              className={cn('shrink-0 px-4', presentation === 'footer' ? 'min-h-11 rounded-md' : 'rounded-full')}
+              className={cn('shrink-0', floating ? 'rounded-full px-3 sm:px-4' : 'min-h-11 rounded-md px-4')}
             >
               Retry
             </Button>
           </>
         ) : (
           <>
-            <span role="status" className="min-w-0 flex-1 text-sm text-muted-foreground">
+            <span role="status" className={cn('text-sm text-muted-foreground', floating ? 'whitespace-nowrap' : 'min-w-0 flex-1')}>
               {isSaving ? 'Saving changes…' : changeText}
             </span>
             <Button
               onClick={handleSave}
               disabled={isSaving}
               size="sm"
-              className={cn('shrink-0 px-4', presentation === 'footer' ? 'min-h-11 rounded-md' : 'rounded-full')}
+              aria-label={isSaving ? 'Saving…' : saveLabel}
+              className={cn('shrink-0', floating ? 'rounded-full px-3 sm:px-4' : 'min-h-11 rounded-md px-4')}
             >
               {isSaving ? (
                 <>
                   <Loader2 className="h-4 w-4 sm:mr-2 animate-spin" aria-hidden="true" />
-                  <span>Saving…</span>
+                  <span className={cn(floating && 'hidden sm:inline')}>Saving…</span>
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4 sm:mr-2" aria-hidden="true" />
-                  <span>{saveLabel}</span>
+                  <span className={cn(floating && 'hidden sm:inline')}>{saveLabel}</span>
                 </>
               )}
             </Button>

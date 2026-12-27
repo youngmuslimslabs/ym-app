@@ -27,12 +27,28 @@ describe('save recovery', () => {
     const onSave = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
     render(<FloatingSaveBar hasChanges onSave={onSave} presentation="footer" />)
     const save = screen.getByRole('button', { name: 'Save' })
-    fireEvent.click(save)
-    fireEvent.click(save)
+    // Two clicks in one batch: the button is not disabled yet for the second one,
+    // so only the guard in the handler can stop it.
+    act(() => { save.click(); save.click() })
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Saving changes…')
     await act(async () => { finish() })
+  })
+
+  it('drops a failure when the edits change or are reverted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onSave = vi.fn().mockRejectedValue(new Error('offline'))
+    const { rerender } = render(<FloatingSaveBar hasChanges changeCount={1} onSave={onSave} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })) })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    rerender(<FloatingSaveBar hasChanges changeCount={2} onSave={onSave} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('2 unsaved changes')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })) })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    rerender(<FloatingSaveBar hasChanges={false} changeCount={0} onSave={onSave} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('keeps pending feedback visible if the parent clears dirty state before save resolves', async () => {

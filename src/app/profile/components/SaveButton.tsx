@@ -21,7 +21,6 @@ export function SaveButton({
 }: SaveButtonProps) {
   return (
     <FloatingSaveBar
-      errorMessage="Changes weren’t saved. Your edits are still here."
       hasChanges={hasChanges}
       changeCount={changeCount}
       onSave={onSave}

@@ -35,4 +35,31 @@ describe('Docs', () => {
     expect(second).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('link', { name: /SC Lead Onboarding/ })).not.toBeInTheDocument()
   })
+
+  it('searches all titles, shows the group, and hides the lists', async () => {
+    const user = userEvent.setup()
+    render(<DocsContent resources={resources} categories={categories} />)
+    await user.type(screen.getByRole('searchbox', { name: 'Search document titles' }), 'lead sc')
+    const hit = screen.getByRole('link', { name: /SC Lead Onboarding/ })
+    expect(hit).toHaveAttribute('href', 'https://example.com/sc')
+    expect(hit).toHaveTextContent('Tarbiyah / SC')
+    expect(screen.getByRole('status')).toHaveTextContent('1 document')
+    expect(screen.queryByRole('link', { name: /Dealing with Minors/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /NNET Situations/ })).not.toBeInTheDocument()
+  })
+
+  it('says that the search looks at titles only when nothing matches, and can clear', async () => {
+    const user = userEvent.setup()
+    render(<DocsContent resources={resources} categories={categories} />)
+    await user.type(screen.getByRole('searchbox'), 'zzz')
+    expect(screen.getByText('No document has this in its title')).toBeInTheDocument()
+    expect(screen.getByText(/titles only/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear the search' }))
+    expect(screen.getByRole('button', { name: /NNET Situations/ })).toBeInTheDocument()
+  })
+
+  it('reads the number of documents in a group to screen readers', () => {
+    render(<DocsContent resources={resources} categories={categories} />)
+    expect(screen.getByRole('button', { name: /NNET Situations\s*,\s*1\s*document/ })).toBeInTheDocument()
+  })
 })

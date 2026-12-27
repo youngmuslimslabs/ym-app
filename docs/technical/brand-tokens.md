@@ -66,6 +66,13 @@ See them live at `/design` (signed-in members only). The page shows the real com
 - **Message (`toast`):** dark, with light text. An error is red.
 - **No shadows** on surfaces. Overlays use a dark scrim.
 
+## App shell
+
+- **Phone:** a top row with the wordmark and the member's own button, and a bottom bar with the four main sections (`BottomNav`). The bar has icons only, and each link has a name for screen readers. It hides while the member scrolls down or types, and it returns on a scroll up.
+- **Desktop:** a side menu that collapses to icons. The current section is Royal.
+- The four sections are one list, `PRIMARY_NAV` in `src/components/layout/nav-items.ts`. Add a section there, and both menus get it. Keep it to four on a phone.
+- **Brand marks:** `YMWordmark` and `YMMark` in `src/components/brand/ym-logo.tsx`. They take the current text colour. Set the height only.
+
 ## Fonts
 
 | Font | Use | Tailwind |

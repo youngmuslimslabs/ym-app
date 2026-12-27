@@ -149,7 +149,7 @@ export function OnboardingFlow({
         <div
           role="progressbar"
           aria-label="Setup progress"
-          aria-valuemin={1}
+          aria-valuemin={0}
           aria-valuemax={steps.length}
           aria-valuenow={flow.index + 1}
           aria-valuetext={`Step ${flow.index + 1} of ${steps.length}`}

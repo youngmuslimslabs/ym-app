@@ -270,13 +270,15 @@ export default function GoogleSignInButton({
         />
 
         {/* Loading overlay */}
-        {isLoading && (
-          <div role="status" className="flex items-center justify-center mt-2">
+        {/* The status region is always mounted. A live region that mounts with
+            its text already inside is often not announced. */}
+        <div role="status" className={isLoading ? 'flex items-center justify-center mt-2' : undefined}>
+          {isLoading && (
             <span className="text-sm text-muted-foreground">
               Signing in...
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </>
   )

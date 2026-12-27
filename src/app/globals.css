@@ -3,83 +3,59 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Young Muslims brand tokens. Light theme only: the app has no dark mode.
+   * Values are OKLCH (lightness chroma hue). The hex is the brand kit value.
+   *
+   *   Deep Obsidian  #171725   text, dark headers
+   *   Warm Snow      #FCFAF8   page background
+   *   Royal Blue     #234080   primary actions, selection
+   *   Jade Foliage   #397451   success, "you are in"
+   *
+   * Not in the brand kit (functional exceptions):
+   *   red   #B3261E   destructive actions and errors
+   *   amber #7A4F00   warnings
+   */
   :root {
-    --radius: 0.625rem;
-    --background: 1 0 0;
-    --foreground: 0.145 0 0;
-    --card: 0.99 0 0;
-    --card-foreground: 0.145 0 0;
-    --popover: 1 0 0;
-    --popover-foreground: 0.145 0 0;
-    --primary: 0.445 0.14 261.872;
-    --primary-foreground: 0.985 0 0;
-    --secondary: 0.97 0 0;
-    --secondary-foreground: 0.205 0 0;
-    --muted: 0.97 0 0;
-    --muted-foreground: 0.556 0 0;
-    --accent: 0.97 0 0;
-    --accent-foreground: 0.205 0 0;
-    --destructive: 0.577 0.245 27.325;
-    --destructive-foreground: 0.985 0 0;
-    --success: 0.628 0.18 142;
-    --success-foreground: 0.985 0 0;
-    --warning: 0.60 0.17 68;
-    --warning-foreground: 0.985 0 0;
-    --border: 0.922 0 0;
-    --input: 0.922 0 0;
-    --ring: 0.445 0.14 261.872;
-    --chart-1: 0.631 0.184 23.041;
-    --chart-2: 0.704 0.191 142.096;
-    --chart-3: 0.632 0.15 254.604;
-    --chart-4: 0.808 0.162 73.389;
-    --chart-5: 0.734 0.16 24.659;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 217 62% 39%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  .dark {
-    --background: 0.145 0 0;
-    --foreground: 0.985 0 0;
-    --card: 0.205 0 0;
-    --card-foreground: 0.985 0 0;
-    --popover: 0.269 0 0;
-    --popover-foreground: 0.985 0 0;
-    --primary: 0.65 0.14 261.872;
-    --primary-foreground: 0.145 0 0;
-    --secondary: 0.269 0 0;
-    --secondary-foreground: 0.922 0 0;
-    --muted: 0.269 0 0;
-    --muted-foreground: 0.708 0 0;
-    --accent: 0.269 0 0;
-    --accent-foreground: 0.922 0 0;
-    --destructive: 0.705 0.205 29.234;
-    --destructive-foreground: 0.985 0 0;
-    --success: 0.75 0.16 142;
-    --success-foreground: 0.145 0 0;
-    --warning: 0.72 0.17 68;
-    --warning-foreground: 0.145 0 0;
-    --border: 0.269 0 0;
-    --input: 0.269 0 0;
-    --ring: 0.65 0.14 261.872;
-    --chart-1: 0.807 0.134 66.452;
-    --chart-2: 0.704 0.191 142.096;
-    --chart-3: 0.711 0.152 251.37;
-    --chart-4: 0.808 0.162 73.389;
-    --chart-5: 0.837 0.121 67.516;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --radius: 0rem;
+    --background: 0.986 0.003 67.8;
+    --foreground: 0.212 0.027 283.8;
+    --card: 0.986 0.003 67.8;
+    --card-foreground: 0.212 0.027 283.8;
+    --popover: 0.986 0.003 67.8;
+    --popover-foreground: 0.212 0.027 283.8;
+    --primary: 0.386 0.114 263.6;
+    --primary-foreground: 0.986 0.003 67.8;
+    --secondary: 0.953 0.003 67.8;
+    --secondary-foreground: 0.212 0.027 283.8;
+    --muted: 0.953 0.003 67.8;
+    --muted-foreground: 0.5 0.012 291.7;
+    --accent: 0.953 0.003 67.8;
+    --accent-foreground: 0.212 0.027 283.8;
+    --destructive: 0.501 0.178 28.7;
+    --destructive-foreground: 0.986 0.003 67.8;
+    --success: 0.509 0.084 155.8;
+    --success-foreground: 0.986 0.003 67.8;
+    --warning: 0.464 0.099 73.2;
+    --warning-foreground: 0.986 0.003 67.8;
+    /* Thin lines between rows. */
+    --border: 0.89 0.002 17.2;
+    /* The edge of a field or a checkbox. Dark, so a control is easy to see. */
+    --input: 0.212 0.027 283.8;
+    --ring: 0.386 0.114 263.6;
+    --chart-1: 0.386 0.114 263.6;
+    --chart-2: 0.509 0.084 155.8;
+    --chart-3: 0.212 0.027 283.8;
+    --chart-4: 0.464 0.099 73.2;
+    --chart-5: 0.501 0.178 28.7;
+    --sidebar-background: 30 40% 98%;
+    --sidebar-foreground: 240 23% 12%;
+    --sidebar-primary: 221 57% 32%;
+    --sidebar-primary-foreground: 30 40% 98%;
+    --sidebar-accent: 30 12% 94%;
+    --sidebar-accent-foreground: 240 23% 12%;
+    --sidebar-border: 0 3% 86%;
+    --sidebar-ring: 221 57% 32%;
   }
 }
 
@@ -89,6 +65,11 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+  }
+  /* Lucide icons: square line ends, to match the brand's hard edges. */
+  .lucide {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
   }
 
 }
@@ -133,7 +114,7 @@
   content: '';
   position: fixed;
   inset: -500px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='200'%3E%3Cg fill='none' stroke='%23254FA0' stroke-width='0.6' opacity='0.15'%3E%3Cpath d='M0,4 Q125,5,250,4 T500,4'/%3E%3Cpath d='M0,12 Q125,16,250,12 T500,12'/%3E%3Cpath d='M0,20 Q125,26,250,20 T500,20'/%3E%3Cpath d='M0,28 Q125,36,250,28 T500,28'/%3E%3Cpath d='M0,36 Q125,45,250,36 T500,36'/%3E%3Cpath d='M0,44 Q125,54,250,44 T500,44'/%3E%3Cpath d='M0,52 Q125,62,250,52 T500,52'/%3E%3Cpath d='M0,60 Q125,70,250,60 T500,60'/%3E%3Cpath d='M0,68 Q125,76,250,68 T500,68'/%3E%3Cpath d='M0,76 Q125,83,250,76 T500,76'/%3E%3Cpath d='M0,84 Q125,89,250,84 T500,84'/%3E%3Cpath d='M0,92 Q125,95,250,92 T500,92'/%3E%3Cpath d='M0,100 Q125,100,250,100 T500,100'/%3E%3Cpath d='M0,108 Q125,105,250,108 T500,108'/%3E%3Cpath d='M0,116 Q125,111,250,116 T500,116'/%3E%3Cpath d='M0,124 Q125,117,250,124 T500,124'/%3E%3Cpath d='M0,132 Q125,124,250,132 T500,132'/%3E%3Cpath d='M0,140 Q125,130,250,140 T500,140'/%3E%3Cpath d='M0,148 Q125,138,250,148 T500,148'/%3E%3Cpath d='M0,156 Q125,146,250,156 T500,156'/%3E%3Cpath d='M0,164 Q125,155,250,164 T500,164'/%3E%3Cpath d='M0,172 Q125,164,250,172 T500,172'/%3E%3Cpath d='M0,180 Q125,174,250,180 T500,180'/%3E%3Cpath d='M0,188 Q125,184,250,188 T500,188'/%3E%3Cpath d='M0,196 Q125,195,250,196 T500,196'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='200'%3E%3Cg fill='none' stroke='%23234080' stroke-width='0.6' opacity='0.15'%3E%3Cpath d='M0,4 Q125,5,250,4 T500,4'/%3E%3Cpath d='M0,12 Q125,16,250,12 T500,12'/%3E%3Cpath d='M0,20 Q125,26,250,20 T500,20'/%3E%3Cpath d='M0,28 Q125,36,250,28 T500,28'/%3E%3Cpath d='M0,36 Q125,45,250,36 T500,36'/%3E%3Cpath d='M0,44 Q125,54,250,44 T500,44'/%3E%3Cpath d='M0,52 Q125,62,250,52 T500,52'/%3E%3Cpath d='M0,60 Q125,70,250,60 T500,60'/%3E%3Cpath d='M0,68 Q125,76,250,68 T500,68'/%3E%3Cpath d='M0,76 Q125,83,250,76 T500,76'/%3E%3Cpath d='M0,84 Q125,89,250,84 T500,84'/%3E%3Cpath d='M0,92 Q125,95,250,92 T500,92'/%3E%3Cpath d='M0,100 Q125,100,250,100 T500,100'/%3E%3Cpath d='M0,108 Q125,105,250,108 T500,108'/%3E%3Cpath d='M0,116 Q125,111,250,116 T500,116'/%3E%3Cpath d='M0,124 Q125,117,250,124 T500,124'/%3E%3Cpath d='M0,132 Q125,124,250,132 T500,132'/%3E%3Cpath d='M0,140 Q125,130,250,140 T500,140'/%3E%3Cpath d='M0,148 Q125,138,250,148 T500,148'/%3E%3Cpath d='M0,156 Q125,146,250,156 T500,156'/%3E%3Cpath d='M0,164 Q125,155,250,164 T500,164'/%3E%3Cpath d='M0,172 Q125,164,250,172 T500,172'/%3E%3Cpath d='M0,180 Q125,174,250,180 T500,180'/%3E%3Cpath d='M0,188 Q125,184,250,188 T500,188'/%3E%3Cpath d='M0,196 Q125,195,250,196 T500,196'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 500px 200px;
   animation: patternDrift 120s linear infinite;
   z-index: 0;

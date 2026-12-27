@@ -1,53 +1,63 @@
 'use client'
 
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+
 import { JotformEmbed } from '@/components/finance/JotformEmbed'
-import { PageHeader, PageSection } from '@/components/layout/page-header'
+import { PageHeader } from '@/components/layout/page-header'
+import { Icon } from '@/components/ui/icon'
 import { ListRow, RowList } from '@/components/ui/list-row'
-import { FINANCE_DEPARTMENT, FINANCE_FORM_ID, FINANCE_SECTIONS } from '@/data/finance'
+import { FINANCE_FORM_ID, FINANCE_SECTIONS } from '@/data/finance'
+import { cn } from '@/lib/utils'
 
 /**
- * Finance: the request form first, in the page, then the links.
+ * Finance: the request form, then the links.
  *
- * The form is long, so a short list at the top jumps to the parts below it.
+ * The form is long, so it starts closed. One tap opens it in the page. It
+ * loads only when the member opens it, and it stays loaded after that, so a
+ * form that is partly filled in is not lost when the member closes it.
  */
 export function FinanceContent() {
+  const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
   return (
     <div className="px-5 py-6 md:px-8 md:py-10">
       <div className="mx-auto max-w-3xl space-y-10">
-        <div className="space-y-4">
-          <PageHeader title="Finance" />
-          <dl className="space-y-1 text-muted-foreground">
-            <div className="flex gap-2">
-              <dt>CFO:</dt>
-              <dd className="text-foreground">{FINANCE_DEPARTMENT.cfo}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt>National Shura Rep:</dt>
-              <dd className="text-foreground">{FINANCE_DEPARTMENT.nationalShuraRep}</dd>
-            </div>
-          </dl>
-          <nav aria-label="On this page" className="flex flex-wrap gap-x-5 gap-y-1">
-            {FINANCE_SECTIONS.map((section) => (
-              <a
-                key={section.id}
-                href={`#${section.id}`}
-                className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {section.name}
-              </a>
-            ))}
-          </nav>
-        </div>
+        <PageHeader title="Finance" />
 
-        <PageSection title="Make a request" description="Reimbursements, payments and budget requests.">
-          <div className="border">
-            <JotformEmbed formId={FINANCE_FORM_ID} title="YM Finance Requests Form" />
+        <section className="border-y">
+          <h2>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="finance-form"
+              onClick={() => {
+                setOpen((v) => !v)
+                setLoaded(true)
+              }}
+              className="flex min-h-16 w-full items-center justify-between gap-3 px-1 py-3 text-left transition-colors duration-150 hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <span>
+                <span className="block text-xl font-semibold tracking-tight">Make a request</span>
+                <span className="block text-sm text-muted-foreground">
+                  Reimbursements, payments and budget requests
+                </span>
+              </span>
+              <Icon
+                icon={ChevronDown}
+                size="lg"
+                className={cn('shrink-0 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')}
+              />
+            </button>
+          </h2>
+          <div id="finance-form" hidden={!open} className="pb-4">
+            {loaded && <JotformEmbed formId={FINANCE_FORM_ID} title="YM Finance Requests Form" />}
           </div>
-        </PageSection>
+        </section>
 
         {FINANCE_SECTIONS.map((section) => (
-          // scroll-mt keeps the title clear of the top edge after a jump.
-          <section key={section.id} id={section.id} className="scroll-mt-6 space-y-3">
+          <section key={section.id} className="space-y-3">
             <h2 className="text-xl font-semibold tracking-tight">{section.name}</h2>
             <RowList>
               {section.items.map((item) => (

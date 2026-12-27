@@ -10,13 +10,6 @@ export type FinanceSection = {
   items: FinanceLink[]
 }
 
-export const FINANCE_DEPARTMENT = {
-  title: 'YM Finance',
-  subtitle: 'Office of Finance · Central. Streamlined. Efficient.',
-  cfo: 'Shaheer Iqbal (2025–2027)',
-  nationalShuraRep: 'Imaad Khan',
-}
-
 export const FINANCE_FORM_ID = '233184710128148'
 
 export const FINANCE_SECTIONS: FinanceSection[] = [

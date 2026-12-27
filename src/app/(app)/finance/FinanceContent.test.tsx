@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FINANCE_DEPARTMENT, FINANCE_SECTIONS } from '@/data/finance'
+import { FINANCE_SECTIONS } from '@/data/finance'
 
 import { FinanceContent } from './FinanceContent'
 
@@ -10,16 +11,31 @@ vi.mock('@/components/finance/JotformEmbed', () => ({
 }))
 
 describe('Finance', () => {
-  it('shows the request form in the page, not inside a closed group', () => {
+  it('starts with the request form closed and not loaded', () => {
     render(<FinanceContent />)
-    expect(screen.getByTestId('form')).toBeVisible()
-    expect(screen.queryByRole('button', { name: /Finance Requests Form/ })).toBeNull()
+    const toggle = screen.getByRole('button', { name: /Make a request/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('form')).toBeNull()
   })
 
-  it('names the CFO and the National Shura Rep', () => {
+  it('opens the form in the page with one tap, and keeps it loaded when closed again', async () => {
+    const user = userEvent.setup()
     render(<FinanceContent />)
-    expect(screen.getByText(FINANCE_DEPARTMENT.cfo)).toBeInTheDocument()
-    expect(screen.getByText(FINANCE_DEPARTMENT.nationalShuraRep)).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: /Make a request/ })
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('form')).toBeVisible()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // Still in the page, so a form that is partly filled in is not lost.
+    expect(screen.getByTestId('form')).not.toBeVisible()
+  })
+
+  it('does not show the CFO lines or a list of jump links', () => {
+    render(<FinanceContent />)
+    expect(screen.queryByText('CFO:')).toBeNull()
+    expect(screen.queryByText('National Shura Rep:')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
   it('shows each link of each section, and opens it in a new tab', () => {
@@ -32,15 +48,6 @@ describe('Finance', () => {
         expect(link).toHaveAttribute('target', '_blank')
         expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       }
-    }
-  })
-
-  it('has a jump link to each section below the form', () => {
-    render(<FinanceContent />)
-    const nav = screen.getByRole('navigation', { name: 'On this page' })
-    for (const section of FINANCE_SECTIONS) {
-      expect(within(nav).getByRole('link', { name: section.name })).toHaveAttribute('href', `#${section.id}`)
-      expect(document.getElementById(section.id)).not.toBeNull()
     }
   })
 })

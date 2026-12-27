@@ -111,6 +111,13 @@
 }
 
 /* Doorway entry: the shapes drift in, then the text rises. One time only. */
+/* Sign-in in progress: a line that moves from left to right. */
+@keyframes signinBar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.signin-bar { animation: signinBar 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
 @keyframes shapeDriftA {
   from { transform: translate(90px, -70px) rotate(24deg); }
 }
@@ -133,5 +140,10 @@
   .doorway-rise-2,
   .doorway-rise-3 {
     animation: none;
+  }
+  .signin-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
   }
 }

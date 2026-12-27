@@ -264,19 +264,22 @@ export default function GoogleSignInButton({
         <div
           ref={containerRef}
           id="google-signin-button"
-          className={`flex w-full justify-center ${
-            isLoading ? 'opacity-50 pointer-events-none' : ''
-          }`}
+          // Hidden, not removed, while the sign-in is in progress: Google owns this node.
+          className={isLoading ? 'hidden' : 'flex w-full justify-center'}
         />
 
         {/* Loading overlay */}
         {/* The status region is always mounted. A live region that mounts with
             its text already inside is often not announced. */}
-        <div role="status" className={isLoading ? 'flex items-center justify-center mt-2' : undefined}>
+        {/* In progress: the same height as the button, so nothing moves. */}
+        <div role="status" className={isLoading ? 'flex h-11 flex-col justify-center gap-2' : undefined}>
           {isLoading && (
-            <span className="text-sm opacity-80">
-              Signing in...
-            </span>
+            <>
+              <span className="font-semibold">Signing in...</span>
+              <span aria-hidden="true" className="relative block h-0.5 w-full overflow-hidden bg-current/20">
+                <span className="signin-bar absolute inset-y-0 left-0 w-1/3 bg-current" />
+              </span>
+            </>
           )}
         </div>
       </div>

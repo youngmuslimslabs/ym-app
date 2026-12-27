@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Calendar, Coffee, Plus } from 'lucide-react'
+import { Calendar, ChevronLeft, Coffee, Plus } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -207,9 +207,18 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
       )
     }
 
+    // Phones show one pane at a time: the day list, or the panel once a session
+    // (or the create form) is open, with a way back. From md they sit side by side.
+    const panelOpen = mode !== 'empty'
+
     return (
-      <div className="grid grid-cols-2 h-full border-t overflow-hidden">
-        <div className="border-r overflow-y-auto bg-muted/40">
+      <div className="grid h-full grid-cols-1 overflow-hidden border-t md:grid-cols-2">
+        <div
+          className={cn(
+            'overflow-y-auto bg-muted/40 md:border-r',
+            panelOpen && 'hidden md:block'
+          )}
+        >
           {groupedDays.map(({ date, sessions: daySessions }) => (
             <section key={date} className="pb-4 [&:not(:first-child)]:pt-2">
               <div className="px-6 pt-5 pb-3 sticky top-0 bg-muted/40 backdrop-blur z-10 flex items-baseline gap-2.5">
@@ -244,7 +253,24 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
             </section>
           ))}
         </div>
-        <div className="bg-background flex flex-col overflow-hidden">{panel}</div>
+        <div
+          className={cn(
+            'flex flex-col overflow-hidden bg-background',
+            !panelOpen && 'hidden md:flex'
+          )}
+        >
+          {panelOpen && (
+            <button
+              type="button"
+              onClick={() => attemptNav(() => changeMode('empty', null))}
+              className="-mb-1 flex min-h-11 w-fit items-center gap-1 px-5 pt-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              All sessions
+            </button>
+          )}
+          {panel}
+        </div>
         {discardDialog}
       </div>
     )

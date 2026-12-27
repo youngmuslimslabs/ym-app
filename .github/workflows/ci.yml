@@ -8,6 +8,11 @@ on:
   # Manual trigger so any branch can run CI without opening a PR.
   # Useful for verifying CI/test-infra work on a feature branch.
   workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Make new visual baselines (e2e/__screenshots__) and upload them. See docs/technical/visual-tests.md."
+        type: boolean
+        default: false
 
 env:
   # Pin to a concrete version so audit/build outputs are deterministic.
@@ -134,7 +139,33 @@ jobs:
       # under CI=1 — see playwright.config.ts) so this step intentionally has no
       # explicit `bun run build`. Keeps local CI=1 runs and GH Actions in lockstep.
       - name: Run Playwright tests
+        if: ${{ !inputs.update_snapshots }}
         run: bun run test:e2e
+
+      # Manual run with "update_snapshots": make new baselines on this machine,
+      # so they match what CI renders. Download the artifact and commit it.
+      - name: Make new visual baselines
+        if: ${{ inputs.update_snapshots }}
+        run: bunx playwright test e2e/visual.spec.ts --update-snapshots
+
+      - name: Upload new visual baselines
+        if: ${{ inputs.update_snapshots }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: e2e/__screenshots__/
+          if-no-files-found: error
+          retention-days: 7
+
+      # A failed visual test writes the expected, actual and diff pictures here.
+      - name: Upload visual test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Playwright report
         if: failure()

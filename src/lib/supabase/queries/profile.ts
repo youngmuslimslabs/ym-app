@@ -57,6 +57,7 @@ function transformRoles(roles: RoleAssignmentJoined[]): YMRoleEntry[] {
       roleTypeId: role.role_type_id ?? undefined,
       roleTypeName: role.role_types?.name ?? undefined,
       roleTypeCategory: role.role_types?.category ?? undefined,
+      verificationStatus: role.verification_status,
       roleTypeCustom: role.role_type_custom ?? undefined,
       amirUserId: role.amir_user_id ?? undefined,
       amirUserName: formatAmirName(role.amir_user as AmirUser | null),

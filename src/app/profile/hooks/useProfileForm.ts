@@ -204,7 +204,7 @@ export function useProfileForm(initialData: ProfileFormState): UseProfileFormRet
     setIsSaving(true)
     setSaveError(null)
 
-    const result = await saveProfile(formData)
+    const result = await saveProfile(formData, originalData.ymRoles ?? [])
 
     setIsSaving(false)
 
@@ -216,7 +216,7 @@ export function useProfileForm(initialData: ProfileFormState): UseProfileFormRet
       setSaveError(toUserMessage(result.error, { action: 'save your profile' }))
       return { success: false, error: result.error }
     }
-  }, [formData])
+  }, [formData, originalData.ymRoles])
 
   return {
     formData,

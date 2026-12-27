@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 const supabase = createClient()
 
 import { signOut as serverSignOut } from '@/app/auth/actions'
+import { ROLE_PROMPT_SKIP_COOKIE } from '@/lib/role-prompt'
 
 interface AuthContextType {
   user: User | null
@@ -79,6 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     posthog?.reset()
+    // Forget a "skip the role prompt" choice so it can't carry over to the next sign-in.
+    document.cookie = `${ROLE_PROMPT_SKIP_COOKIE}=; path=/; max-age=0; SameSite=Lax`
     await serverSignOut()
   }
 

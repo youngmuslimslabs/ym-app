@@ -12,6 +12,8 @@ interface ExpandableCardProps {
   title: string
   subtitle?: string
   badge?: string
+  /** Verification state (roles only); other sections leave it unset. */
+  statusBadge?: { label: string; variant: 'success' | 'warning' | 'destructive' }
   isExpanded: boolean
   onToggle: () => void
   onDelete?: () => void
@@ -23,6 +25,7 @@ export function ExpandableCard({
   title,
   subtitle,
   badge,
+  statusBadge,
   isExpanded,
   onToggle,
   onDelete,
@@ -52,6 +55,11 @@ export function ExpandableCard({
             {badge && (
               <Badge variant="secondary" className="shrink-0">
                 {badge}
+              </Badge>
+            )}
+            {statusBadge && (
+              <Badge variant={statusBadge.variant} className="shrink-0">
+                {statusBadge.label}
               </Badge>
             )}
           </div>

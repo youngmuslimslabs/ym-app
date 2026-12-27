@@ -22,6 +22,8 @@ interface ListRowProps {
   trailing?: React.ReactNode
   /** Makes the row a link. An address that starts with http opens in a new tab. */
   href?: string
+  /** Opens the link in a new tab, also for a file of the app such as a PDF. */
+  newTab?: boolean
   /** Makes the row a button. */
   onClick?: () => void
   className?: string
@@ -36,8 +38,8 @@ const interactiveClass =
  * One row. At least 56px high, so it is easy to tap. With `href` it is a
  * link, with `onClick` it is a button, and with neither it is plain text.
  */
-export function ListRow({ title, detail, leading, trailing, href, onClick, className }: ListRowProps) {
-  const external = href?.startsWith('http') ?? false
+export function ListRow({ title, detail, leading, trailing, href, newTab, onClick, className }: ListRowProps) {
+  const external = newTab ?? href?.startsWith('http') ?? false
   const body = (
     <>
       {leading && <span className="shrink-0">{leading}</span>}

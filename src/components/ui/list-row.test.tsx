@@ -37,4 +37,11 @@ describe('ListRow', () => {
     render(<RowList><ListRow title="One" /><ListRow title="Two" /></RowList>)
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
+
+  it('opens a file of the app in a new tab when newTab is set', () => {
+    render(<RowList><ListRow title="Spending policy" href="/policy.pdf" newTab /></RowList>)
+    const link = screen.getByRole('link', { name: /Spending policy/ })
+    expect(link).toHaveAttribute('href', '/policy.pdf')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
 })

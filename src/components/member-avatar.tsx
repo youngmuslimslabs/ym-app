@@ -40,15 +40,19 @@ interface MemberAvatarProps {
 }
 
 export function MemberAvatar({ name, src, size = 'md', className, decorative, priority }: MemberAvatarProps) {
-  const [failed, setFailed] = useState(false)
+  // Remember which photo failed, not only that one failed: list rows are reused
+  // for another member when a search or filter changes the list.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const s = SIZE[size]
-  const showImage = Boolean(src) && !failed
+  const showImage = Boolean(src) && failedSrc !== src
+  // With no name there is nothing to announce, so keep it out of the accessibility tree.
+  const hidden = decorative || name.trim() === ''
 
   return (
     <span
-      role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : name}
-      aria-hidden={decorative || undefined}
+      role={hidden ? undefined : 'img'}
+      aria-label={hidden ? undefined : name.trim()}
+      aria-hidden={hidden || undefined}
       className={cn(
         'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary/70',
         s.box,
@@ -68,7 +72,7 @@ export function MemberAvatar({ name, src, size = 'md', className, decorative, pr
           referrerPolicy="no-referrer"
           unoptimized
           priority={priority}
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src ?? null)}
         />
       )}
     </span>

@@ -1,8 +1,8 @@
 'use client'
 
-import { MemberAvatar } from '@/components/member-avatar'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { MemberAvatar } from '@/components/member-avatar'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tag } from 'lucide-react'
@@ -34,7 +34,7 @@ export function PersonCard({ person }: PersonCardProps) {
             name={`${person.firstName} ${person.lastName}`}
             src={person.avatarUrl}
             size="lg"
-            className="bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm"
+            className="bg-transparent bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm"
           />
 
           {/* Name and Location */}

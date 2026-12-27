@@ -39,4 +39,19 @@ describe('MemberAvatar', () => {
     expect(container.querySelector('img')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Fatima Ali' })).toHaveTextContent('FA')
   })
+
+  it('shows the photo again when the member changes after a failed photo', () => {
+    const { container, rerender } = render(
+      <MemberAvatar name="Fatima Ali" src="https://example.com/expired.jpg" />,
+    )
+    fireEvent.error(container.querySelector('img')!)
+    rerender(<MemberAvatar name="Yusuf Khan" src="https://example.com/valid.jpg" />)
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://example.com/valid.jpg')
+  })
+
+  it('has no accessible name to announce when the member has no name', () => {
+    const { container } = render(<MemberAvatar name=" " />)
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
+    expect(container.firstChild).not.toHaveAttribute('role')
+  })
 })

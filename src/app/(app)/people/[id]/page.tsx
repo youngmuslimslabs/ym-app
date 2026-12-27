@@ -1,8 +1,8 @@
 'use client'
 
-import { MemberAvatar } from '@/components/member-avatar'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
+import { MemberAvatar } from '@/components/member-avatar'
 import { Button } from '@/components/ui/button'
 import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { usePersonProfile } from '@/app/profile/hooks/usePersonProfile'
@@ -57,7 +57,7 @@ export default function PersonProfilePage() {
                 name={`${personData.firstName ?? ''} ${personData.lastName ?? ''}`}
                 src={personData.avatarUrl}
                 size="md"
-                className="bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm"
+                className="bg-transparent bg-gradient-to-br from-primary/10 to-primary/5 ring-2 ring-background shadow-sm"
               />
               <div>
                 <h1 className="text-lg font-semibold tracking-tight">

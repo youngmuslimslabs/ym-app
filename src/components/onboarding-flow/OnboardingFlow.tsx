@@ -64,7 +64,7 @@ export function OnboardingFlow({
     flow.next()
   }
 
-  const progress = Math.round((flow.index / (steps.length - 1)) * 100)
+  const progress = Math.round(((flow.index + 1) / steps.length) * 100)
   // Show Back on every non-first step, including the final "done" screen — a user
   // who realizes they picked the wrong place needs a way back to fix it before
   // entering the app.
@@ -146,7 +146,15 @@ export function OnboardingFlow({
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5">
       <div className="pt-6">
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/15">
+        <div
+          role="progressbar"
+          aria-label="Setup progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={flow.index + 1}
+          aria-valuetext={`Step ${flow.index + 1} of ${steps.length}`}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-primary/15"
+        >
           <div
             className="h-full rounded-full bg-primary transition-all duration-300"
             style={{ width: `${progress}%` }}

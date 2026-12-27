@@ -32,9 +32,12 @@ export default defineConfig({
       // same picture.
       animations: 'disabled',
       caret: 'hide',
-      // A small allowance for anti-aliasing. A real layout or colour change
-      // moves far more pixels than this.
-      maxDiffPixelRatio: 0.01,
+      // Strict on purpose. An allowance of 1% of the pixels let a change of
+      // font and background colour pass, because text covers few pixels.
+      // 50 pixels allows for anti-aliasing noise only.
+      maxDiffPixels: 50,
+      // How different one pixel must be to count (0 to 1, default 0.2).
+      threshold: 0.1,
     },
   },
 

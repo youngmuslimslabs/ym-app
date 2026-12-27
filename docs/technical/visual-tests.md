@@ -34,6 +34,12 @@ Text renders differently on macOS, Windows and Linux. The baselines come from th
 
 4. Look at each changed picture. Commit only the changes that you intended.
 
+## How strict the comparison is
+
+A test fails when more than 50 pixels differ. This is strict on purpose: text covers few pixels, so a looser limit lets a font change pass.
+
+One limit remains. A very small colour shift on a large area, such as white to warm white, is under the per-pixel threshold and does not fail the test. Check token changes with the contrast table in `brand-tokens.md` and by eye.
+
 ## Rules for a new visual test
 
 - Use fixed data. Never show data that changes between runs, such as today's date or a live count.

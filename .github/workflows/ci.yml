@@ -146,7 +146,9 @@ jobs:
       # so they match what CI renders. Download the artifact and commit it.
       - name: Make new visual baselines
         if: ${{ inputs.update_snapshots }}
-        run: bunx playwright test e2e/visual.spec.ts --update-snapshots
+        # "all" writes each baseline again, also when the difference is inside
+        # the allowance. The default writes only the ones that fail.
+        run: bunx playwright test e2e/visual.spec.ts --update-snapshots=all
 
       - name: Upload new visual baselines
         if: ${{ inputs.update_snapshots }}

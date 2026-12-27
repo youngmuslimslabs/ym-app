@@ -36,10 +36,13 @@ export default async function HomePage() {
       <div className="px-5 py-8 md:px-8 md:py-10">
         <div className="mx-auto max-w-3xl space-y-10">
           {/* With a conference in the header, the member's place moves here. */}
-          {conference && place && (
-            <PageSection title="Your NeighborNet">
+          {conference && (place || roles.length > 0) && (
+            <PageSection title={place ? 'Your NeighborNet' : 'Your roles'}>
               <RowList>
-                <ListRow title={place} detail={roles.length > 0 ? roles.join(', ') : undefined} />
+                <ListRow
+                  title={place ?? roles.join(', ')}
+                  detail={place && roles.length > 0 ? roles.join(', ') : undefined}
+                />
               </RowList>
             </PageSection>
           )}

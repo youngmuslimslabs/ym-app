@@ -261,7 +261,12 @@ export default function ProfilePage() {
           <PageSection title="Account">
             <RowList>
               <ListRow title="Share feedback" detail="Opens WhatsApp" href={FEEDBACK_URL} />
-              <ListRow title="Design system" detail="Colours, type and components" href="/design" />
+              <ListRow
+                title="Design system"
+                detail="Colours, type and components"
+                // Through the guard, so unsaved edits are not lost without a question.
+                onClick={() => handleNavigationAttempt('/design')}
+              />
             </RowList>
             <Button variant="destructive" className="mt-4" onClick={() => setShowLogOut(true)}>
               Log out

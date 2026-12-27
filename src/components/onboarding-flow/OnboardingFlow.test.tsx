@@ -133,6 +133,30 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     expect(screen.getByRole('radio', { name: 'Katy' })).toBeInTheDocument()
   })
 
+  it('does not carry the search text of one question into the next', async () => {
+    const user = userEvent.setup()
+    const many = Array.from({ length: 22 }, (_, i) => ({ value: `s${i}`, label: i === 7 ? 'Katy' : `Subregion ${i}` }))
+    const nets = [{ value: 'n1', label: 'Cinco Ranch' }, { value: 'n2', label: 'Mason Road' }]
+    render(<OnboardingFlow subregions={many} neighborNetsFor={() => nets} />)
+    await user.type(screen.getByRole('searchbox', { name: 'Search subregions' }), 'kat')
+    await pick(user, 'Katy')
+    // The short list has no search field, so stale text would leave it empty.
+    expect(screen.getByRole('radio', { name: 'Cinco Ranch' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Mason Road' })).toBeInTheDocument()
+  })
+
+  it('moves between the rows with the arrow keys, with one tab stop', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow />)
+    const rows = screen.getAllByRole('radio')
+    expect(rows.filter((r) => r.tabIndex === 0)).toHaveLength(1)
+    rows[0].focus()
+    await user.keyboard('{ArrowDown}')
+    expect(rows[1]).toHaveFocus()
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(rows[rows.length - 1]).toHaveFocus()
+  })
+
   it('shows the step count', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)

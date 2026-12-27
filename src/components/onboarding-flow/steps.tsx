@@ -132,6 +132,8 @@ export function ChoiceStep({ label, options, onSelect, value, help, searchNoun =
     return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
   }, [options, query])
 
+  const hasChosen = shown.some((o) => o.value === value)
+
   return (
     <div className="flex flex-col gap-5">
       <StepHeader label={label} help={help} />
@@ -151,15 +153,32 @@ export function ChoiceStep({ label, options, onSelect, value, help, searchNoun =
           />
         </div>
       )}
-      <div role="radiogroup" aria-label={label} className="divide-y border-y">
-        {shown.map((option) => {
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="divide-y border-y"
+        onKeyDown={(e) => {
+          // Arrow keys move between the rows, as in a group of radio buttons.
+          const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+          if (!step) return
+          const rows = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+          const at = rows.indexOf(document.activeElement as HTMLButtonElement)
+          if (at < 0) return
+          e.preventDefault()
+          rows[(at + step + rows.length) % rows.length]?.focus()
+        }}
+      >
+        {shown.map((option, index) => {
           const checked = option.value === value
+          // One tab stop for the group: the chosen row, or the first row.
+          const tabStop = hasChosen ? checked : index === 0
           return (
             <button
               key={option.value}
               type="button"
               role="radio"
               aria-checked={checked}
+              tabIndex={tabStop ? 0 : -1}
               onClick={() => onSelect(option.value)}
               className={cn(
                 'flex min-h-14 w-full items-center justify-between gap-3 px-1 py-3 text-left font-semibold transition-colors duration-150',

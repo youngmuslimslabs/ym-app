@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ChevronRight, ExternalLink } from 'lucide-react'
 
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
@@ -48,7 +48,7 @@ export function ListRow({ title, detail, leading, trailing, href, onClick, class
       {trailing ? (
         <span className="shrink-0 text-sm text-muted-foreground">{trailing}</span>
       ) : href || onClick ? (
-        <Icon icon={external ? ArrowUpRight : ChevronRight} className="shrink-0 text-muted-foreground" />
+        <Icon icon={external ? ExternalLink : ChevronRight} className="shrink-0 text-muted-foreground" />
       ) : null}
     </>
   )

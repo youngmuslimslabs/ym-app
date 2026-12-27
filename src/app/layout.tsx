@@ -23,6 +23,8 @@ const boldonse = Boldonse({
   variable: "--font-boldonse",
   display: "swap",
   preload: false,
+  // next/font has no fallback metrics for Boldonse, and warns without this.
+  adjustFontFallback: false,
 });
 
 // No maximumScale: locking zoom stops people pinch-zooming to read (WCAG

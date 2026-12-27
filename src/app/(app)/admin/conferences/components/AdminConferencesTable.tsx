@@ -5,9 +5,11 @@ import type { AdminConferenceRow } from '../types'
 
 interface Props {
   rows: AdminConferenceRow[]
+  /** False in a list where each row has the same status, such as Past. */
+  showStatus?: boolean
 }
 
-export function AdminConferencesTable({ rows }: Props) {
+export function AdminConferencesTable({ rows, showStatus = true }: Props) {
   if (rows.length === 0) return null
 
   return (
@@ -19,7 +21,9 @@ export function AdminConferencesTable({ rows }: Props) {
           title={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {row.name}
-              <ConferenceStatusBadge status={row.status} start_date={row.start_date} end_date={row.end_date} />
+              {showStatus && (
+                <ConferenceStatusBadge status={row.status} start_date={row.start_date} end_date={row.end_date} />
+              )}
             </span>
           }
           detail={[

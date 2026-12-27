@@ -87,7 +87,7 @@ export function SkillsChipSelector({
     <section className={cn('space-y-5', className)}>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">Skills</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">Skills</h2>
           {isEditable && (
             <p className="mt-1 text-sm text-muted-foreground">
               Select as many as are applicable — or add your own.

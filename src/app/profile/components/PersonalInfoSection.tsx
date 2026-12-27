@@ -65,7 +65,7 @@ export function PersonalInfoSection({
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-foreground">Personal Information</h2>
+        <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">Personal Information</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {isEditable ? 'Your contact details and personal info' : 'Contact details and personal info'}
         </p>

@@ -42,7 +42,7 @@ const COLOURS = [
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4 border-b pb-10">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="text-[22px] font-bold leading-tight tracking-tight">{title}</h2>
       {children}
     </section>
   )
@@ -94,7 +94,7 @@ export function DesignKit() {
 
       <Section title="Type">
         <p className="text-[28px] font-bold leading-tight tracking-tight">Screen title, Figtree bold 28</p>
-        <p className="text-xl font-semibold tracking-tight">Section title, Figtree semibold 20</p>
+        <p className="text-[22px] font-bold leading-tight tracking-tight">Section title, Figtree semibold 20</p>
         <p className="font-semibold">Row title, Figtree semibold 16</p>
         <p>Body text, Figtree 16. The fig has a place in Surah At-Teen.</p>
         <p className="text-sm text-muted-foreground">Detail text, Figtree 14, muted.</p>

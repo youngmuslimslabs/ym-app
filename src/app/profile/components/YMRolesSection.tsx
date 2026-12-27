@@ -189,7 +189,7 @@ export function YMRolesSection({
     return (
       <section className="space-y-5">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">YM Roles</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">YM Roles</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Your positions and responsibilities in the organization
           </p>

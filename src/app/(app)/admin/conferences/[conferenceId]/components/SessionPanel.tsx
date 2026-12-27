@@ -259,7 +259,7 @@ function ViewMode({
             'Session'
           )}
         </div>
-        <h2 className="text-xl font-semibold tracking-tight">{session.title}</h2>
+        <h2 className="text-[22px] font-bold leading-tight tracking-tight">{session.title}</h2>
         <p className="text-sm text-muted-foreground">
           {format(parseISO(startWall.date), 'EEEE, MMMM d')} ·{' '}
           {formatTime(startWall.time)} – {formatTime(endWall.time)}

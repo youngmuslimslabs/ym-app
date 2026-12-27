@@ -33,7 +33,7 @@ export function FinanceContent() {
 
         {/* The request form and the other forms are one group: all are requests. */}
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight">Requests</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight">Requests</h2>
           <RowList>
             <li>
               <button
@@ -72,7 +72,7 @@ export function FinanceContent() {
 
         {otherSections.map((section) => (
           <section key={section.id} className="space-y-3">
-            <h2 className="text-xl font-semibold tracking-tight">{section.name}</h2>
+            <h2 className="text-[22px] font-bold leading-tight tracking-tight">{section.name}</h2>
             <RowList>
               {section.items.map((item) => (
                 <ListRow key={item.url} title={item.title} detail={item.description} href={item.url} newTab />

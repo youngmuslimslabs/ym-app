@@ -93,7 +93,7 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
           <div className="text-sm font-semibold text-primary font-medium">
             Feedback
           </div>
-          <SheetTitle className="text-xl font-semibold tracking-tight pr-8">
+          <SheetTitle className="text-[22px] font-bold leading-tight tracking-tight pr-8">
             {shown.title}
           </SheetTitle>
           <p className="text-sm text-muted-foreground">

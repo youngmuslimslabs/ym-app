@@ -44,7 +44,7 @@ export function ListRow({ title, detail, leading, trailing, href, newTab, onClic
     <>
       {leading && <span className="shrink-0">{leading}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold [overflow-wrap:anywhere]">{title}</span>
+        <span className="block font-medium [overflow-wrap:anywhere]">{title}</span>
         {detail && <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">{detail}</span>}
       </span>
       {trailing ? (

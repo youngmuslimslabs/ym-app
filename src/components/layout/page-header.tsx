@@ -38,9 +38,9 @@ interface PageSectionProps {
 /** A titled group inside a screen. */
 export function PageSection({ title, description, children, className }: PageSectionProps) {
   return (
-    <section className={cn('space-y-3', className)}>
+    <section className={cn('space-y-4', className)}>
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-[22px] font-bold leading-tight tracking-tight">{title}</h2>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {children}

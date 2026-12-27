@@ -16,7 +16,7 @@ export default async function AdminConferencesPage() {
 
   return (
     <div className="px-5 py-6 md:px-8 md:py-10">
-      <div className="mx-auto max-w-4xl space-y-8">
+      <div className="mx-auto max-w-4xl space-y-10">
         <PageHeader
           title="Conferences"
           description="Schedules, attendees and feedback."
@@ -35,7 +35,7 @@ export default async function AdminConferencesPage() {
 
         {past.length > 0 && (
           <PageSection title="Past">
-            <AdminConferencesTable rows={past} />
+            <AdminConferencesTable rows={past} showStatus={false} />
           </PageSection>
         )}
       </div>

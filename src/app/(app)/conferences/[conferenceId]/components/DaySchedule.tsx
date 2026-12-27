@@ -82,7 +82,7 @@ export function DaySchedule(props: Props) {
           0
         )
         const heading = (
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight">
             {day.dayKey === todayKey && 'Today, '}
             {day.dayLabel}
           </h2>

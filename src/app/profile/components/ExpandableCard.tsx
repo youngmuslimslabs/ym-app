@@ -130,7 +130,7 @@ export function ExpandableCardList({
     <section className={cn('space-y-5', className)}>
       {title && (
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">{title}</h2>
           {description && (
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           )}

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, Calendar, MapPin } from 'lucide-react'
+import { Calendar, MapPin } from 'lucide-react'
+import { Icon } from '@/components/ui/icon'
 import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
 import {
@@ -205,21 +206,18 @@ export function ScheduleContent({ initialView }: Props) {
     // the (non-scrolling) scroll container and silently disables the sticky
     // day headers below (#68).
     <div className="overflow-x-clip">
-      <header className="px-6 md:px-8 pt-10 md:pt-12 pb-6 border-b">
-        <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
-          {conference.name}
-        </div>
-        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">
-          {conference.tagline ?? conference.name}
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="w-4 h-4" />
+      {/* The large dark header: this screen is the member's event. */}
+      <header className="bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">{conference.name}</h1>
+        {conference.tagline && <p className="mt-2 text-background/80">{conference.tagline}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-background/80">
+          <span className="inline-flex items-center gap-2">
+            <Icon icon={Calendar} size="sm" />
             {dateRangeLabel}
           </span>
           {conference.location && (
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-4 h-4" />
+            <span className="inline-flex items-center gap-2">
+              <Icon icon={MapPin} size="sm" />
               {conference.location}
             </span>
           )}
@@ -264,43 +262,28 @@ export function ScheduleContent({ initialView }: Props) {
           if (!next) setPendingSwap(null)
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
-            <div className="flex items-start gap-3">
-              <div className="rounded-full bg-primary/10 p-2 shrink-0">
-                <ArrowLeftRight className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0 text-left">
-                <DialogTitle className="text-base">
-                  Replace your current signup?
-                </DialogTitle>
-                <DialogDescription className="mt-1">
-                  {pendingSwap && (
-                    <>
-                      Signing up for{' '}
-                      <span className="text-foreground font-medium">
-                        {view.sessions.find((s) => s.id === pendingSwap.targetId)?.title}
-                      </span>{' '}
-                      will remove your signup for{' '}
-                      <span className="text-foreground font-medium">
-                        {pendingSwap.conflicts
-                          .map((c) => `"${c.title}"`)
-                          .join(' and ')}
-                      </span>
-                      .
-                    </>
-                  )}
-                </DialogDescription>
-              </div>
-            </div>
+            <DialogTitle>Replace your current sign-up?</DialogTitle>
+            <DialogDescription>
+              {pendingSwap && (
+                <>
+                  You are in{' '}
+                  <span className="font-semibold text-foreground">
+                    {pendingSwap.conflicts.map((c) => c.title).join(' and ')}
+                  </span>{' '}
+                  at the same time. If you sign up for{' '}
+                  <span className="font-semibold text-foreground">
+                    {view.sessions.find((s) => s.id === pendingSwap.targetId)?.title}
+                  </span>
+                  , you leave {pendingSwap.conflicts.length === 1 ? 'that session' : 'those sessions'}.
+                </>
+              )}
+            </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button
-              variant="ghost"
-              disabled={pending}
-              onClick={() => setPendingSwap(null)}
-            >
-              Cancel
+          <DialogFooter>
+            <Button variant="outline" disabled={pending} onClick={() => setPendingSwap(null)}>
+              Keep my sign-up
             </Button>
             <Button
               disabled={pending}
@@ -311,7 +294,7 @@ export function ScheduleContent({ initialView }: Props) {
                 await performSignup(targetId)
               }}
             >
-              {pending ? 'Signing up…' : 'Yes, replace'}
+              {pending ? 'Signing you up' : 'Yes, replace'}
             </Button>
           </DialogFooter>
         </DialogContent>

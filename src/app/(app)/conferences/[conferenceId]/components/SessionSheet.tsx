@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCircle2, CircleSlash, MapPin } from 'lucide-react'
+import { Check, MapPin } from 'lucide-react'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useBottomSheetDragToDismiss } from '@/hooks/use-bottom-sheet-drag'
@@ -135,96 +136,51 @@ export function SessionSheet({
       <SheetContent
         ref={isMobile ? sheetRef : undefined}
         side={side}
-        className={cn(
-          'flex flex-col p-0',
-          isMobile
-            ? 'h-auto max-h-[90vh] rounded-t-xl'
-            : 'w-full sm:max-w-md'
-        )}
+        className={cn('flex flex-col p-0', isMobile ? 'h-auto max-h-[90vh]' : 'w-full sm:max-w-md')}
       >
         {isMobile && (
-          <div
-            className="flex justify-center pt-2 pb-1 shrink-0 touch-none"
-            {...dragHandleProps}
-            aria-hidden="true"
-          >
-            <div className="h-1 w-10 rounded-full bg-border" />
-          </div>
+          // The drag area. The wave edge of the sheet is the visible handle.
+          <div className="h-3 shrink-0 touch-none" {...dragHandleProps} aria-hidden="true" />
         )}
-        <SheetHeader className="p-6 border-b text-left space-y-2">
-          <div className="text-xs uppercase tracking-widest text-primary font-medium">
-            {dateLabel} · {timeRangeLabel}
-          </div>
-          <div className="flex items-start justify-between gap-3">
-            <SheetTitle className="text-2xl font-semibold tracking-tight">
-              {session.title}
-            </SheetTitle>
-            {full && (
-              <span className="shrink-0 inline-flex items-center rounded-md bg-destructive text-destructive-foreground px-2.5 py-0.5 text-xs font-semibold">
-                Full
-              </span>
-            )}
-          </div>
-          {session.speaker && (
-            <p className="text-sm text-muted-foreground">{session.speaker}</p>
-          )}
-          <div className="flex items-center gap-2 flex-wrap text-sm text-muted-foreground">
+        <SheetHeader className="space-y-2 px-5 pb-5 pt-5 text-left">
+          <p className="font-semibold text-muted-foreground">
+            {dateLabel}, {timeRangeLabel}
+          </p>
+          <SheetTitle className="text-2xl font-bold leading-tight tracking-tight">{session.title}</SheetTitle>
+          {session.speaker && <p className="text-muted-foreground">{session.speaker}</p>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {session.room && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5">
+                <Icon icon={MapPin} size="sm" />
                 {session.room}
               </span>
             )}
-            {session.room && <span className="text-muted-foreground/40">·</span>}
-            <span className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
-              inProgress ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-            )}>
-              {inProgress && <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
-              {ended
-                ? w.inGrace
-                  ? 'Ended · check-in open'
-                  : 'Ended'
-                : inProgress
-                  ? 'In progress'
-                  : 'Upcoming'}
+            <span className={cn(inProgress && 'font-semibold text-success')}>
+              {ended ? (w.inGrace ? 'Ended, check-in open' : 'Ended') : inProgress ? 'In progress' : 'Upcoming'}
             </span>
+            {full && <span className="font-semibold text-destructive">Full</span>}
             {showFeedback && (
-              <>
-                <span className="text-muted-foreground/40">·</span>
-                <span className="inline-flex items-center gap-1 text-primary">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Checked in
-                </span>
-              </>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+                <Icon icon={Check} size="sm" />
+                Checked in
+              </span>
             )}
           </div>
         </SheetHeader>
 
-        <div className={cn('p-6 flex-1 overflow-y-auto space-y-6', full && 'opacity-60')}>
+        <div className={cn('flex-1 space-y-6 overflow-y-auto px-5 pb-5', full && 'opacity-60')}>
           {session.description ? (
-            <p className="text-sm text-foreground/80 leading-relaxed">
-              {session.description}
-            </p>
+            <p className="leading-relaxed text-foreground/80">{session.description}</p>
           ) : (
-            !hasBodySlot && (
-              <p className="text-sm text-muted-foreground italic">
-                No description.
-              </p>
-            )
+            !hasBodySlot && <p className="text-muted-foreground">No description.</p>
           )}
 
           {showMissedNotice && (
-            <div className="rounded-lg border bg-muted/40 p-4 flex items-start gap-3">
-              <div className="rounded-full bg-muted p-2 shrink-0">
-                <CircleSlash className="w-4 h-4 text-muted-foreground" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium">You didn&apos;t check in</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  No worries — feedback isn&apos;t open without a check-in.
-                </p>
-              </div>
+            <div className="border-l-[3px] border-border pl-4">
+              <h3 className="font-semibold">You didn&apos;t check in</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                A rating is open only to members who checked in.
+              </p>
             </div>
           )}
 
@@ -249,34 +205,30 @@ export function SessionSheet({
           )}
         </div>
 
-        <div className="p-6 border-t bg-muted/30 flex justify-center gap-2 shrink-0">
+        <div className="flex shrink-0 flex-col gap-2 px-5 pb-5 pt-2">
           {isBreak ? (
-            <Button variant="outline" className="flex-1" onClick={onClose}>
+            <Button variant="outline" size="lg" className="w-full justify-start" onClick={onClose}>
               Close
             </Button>
           ) : removable ? (
             <Button
               variant="link-destructive"
-              size="sm"
+              className="self-start px-0"
               disabled={pending}
               onClick={() => setConfirmRemoveOpen(true)}
             >
               Remove RSVP
             </Button>
           ) : signedUp ? null : joinable ? (
-            <Button
-              className="flex-1"
-              disabled={pending}
-              onClick={() => onSignup(session.id)}
-            >
-              {pending ? 'Signing up…' : 'Sign up'}
+            <Button size="lg" className="w-full justify-start" disabled={pending} onClick={() => onSignup(session.id)}>
+              {pending ? 'Signing you up' : 'Sign up'}
             </Button>
           ) : !w.signUpOpen ? (
-            <Button variant="outline" className="flex-1" disabled>
+            <Button variant="outline" size="lg" className="w-full justify-start" disabled>
               Session has ended
             </Button>
           ) : (
-            <Button variant="outline" className="flex-1" disabled>
+            <Button variant="outline" size="lg" className="w-full justify-start" disabled>
               Session full
             </Button>
           )}
@@ -287,7 +239,7 @@ export function SessionSheet({
         open={confirmRemoveOpen}
         onOpenChange={(open) => !pending && setConfirmRemoveOpen(open)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove your RSVP?</DialogTitle>
             <DialogDescription>
@@ -298,7 +250,7 @@ export function SessionSheet({
                 : '.'}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               disabled={pending}
@@ -314,7 +266,7 @@ export function SessionSheet({
                 setConfirmRemoveOpen(false)
               }}
             >
-              {pending ? 'Removing…' : 'Remove RSVP'}
+              {pending ? 'Removing' : 'Remove RSVP'}
             </Button>
           </DialogFooter>
         </DialogContent>

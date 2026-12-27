@@ -80,7 +80,7 @@ describe('SessionCard chrome (bright while an action is wanted)', () => {
   it('grace tail, not checked in → keeps "Signed up" badge, stays bright', () => {
     renderCard({ now: new Date('2025-06-27T15:07:00Z') })
     expect(screen.getByText('Signed up')).toBeInTheDocument()
-    expect(card().className).toContain('border-primary')
+    expect(card().className).toContain('bg-success')
     expect(card().className).not.toContain('opacity-70')
   })
 

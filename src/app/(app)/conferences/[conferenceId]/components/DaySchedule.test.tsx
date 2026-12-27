@@ -59,7 +59,7 @@ describe('DaySchedule moves with time (#68)', () => {
 
     const friday = screen.getByRole('button', { name: /Friday, June 27/ })
     expect(friday).toHaveAttribute('aria-expanded', 'false')
-    expect(friday).toHaveTextContent('2 sessions · Ended')
+    expect(friday).toHaveTextContent('2 sessions, ended')
     await user.click(friday)
     expect(screen.getByText('Friday Opening')).toBeInTheDocument()
   })
@@ -81,7 +81,7 @@ describe('DaySchedule moves with time (#68)', () => {
 
   it('labels the current day "Today"', () => {
     renderSchedule(SAT_MIDDAY)
-    expect(screen.getByRole('heading', { name: /Today · Saturday, June 28/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Today, Saturday, June 28/ })).toBeInTheDocument()
   })
 
   it('shows every day open before the conference starts', () => {

@@ -143,7 +143,7 @@ describe('CheckInDialog', () => {
           onSubmit={noop}
         />,
       )
-      expect(screen.getByText('Session ended — check in now')).toBeInTheDocument()
+      expect(screen.getByText('Session ended. Check in now')).toBeInTheDocument()
       expect(
         screen.getByText('Check in now before the window closes.'),
       ).toBeInTheDocument()
@@ -161,7 +161,7 @@ describe('CheckInDialog', () => {
         />,
       )
       expect(screen.getByText("That code didn't match")).toBeInTheDocument()
-      expect(screen.queryByText('Session ended — check in now')).not.toBeInTheDocument()
+      expect(screen.queryByText('Session ended. Check in now')).not.toBeInTheDocument()
     })
   })
 

@@ -9,9 +9,14 @@ import {
 } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { DocLink } from '@/components/docs'
-import { RESOURCES, SOP_CATEGORIES } from '@/data/docs'
+import type { DocCategory, DocLink as DocLinkData } from '@/data/docs'
 
-export function DocsContent() {
+interface DocsContentProps {
+  resources: DocLinkData[]
+  categories: DocCategory[]
+}
+
+export function DocsContent({ resources, categories }: DocsContentProps) {
   return (
     <div className="min-h-[calc(100vh-3.5rem)] md:min-h-screen px-4 py-8 md:px-6 md:py-12">
       <div className="mx-auto max-w-3xl space-y-12">
@@ -45,7 +50,7 @@ export function DocsContent() {
             </p>
           </div>
           <div className="space-y-1">
-            {RESOURCES.map((doc) => (
+            {resources.map((doc) => (
               <DocLink key={doc.url} title={doc.title} url={doc.url} />
             ))}
           </div>
@@ -63,7 +68,7 @@ export function DocsContent() {
             </p>
           </div>
           <Accordion type="multiple" className="w-full">
-            {SOP_CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <AccordionItem key={category.name} value={category.name}>
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex items-center gap-3">

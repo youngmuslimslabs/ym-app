@@ -17,6 +17,11 @@ import { cn } from '@/lib/utils'
  * loads only when the member opens it, and it stays loaded after that, so a
  * form that is partly filled in is not lost when the member closes it.
  */
+/** The links of this section show with the request form, under "Requests". */
+const FORMS_SECTION_ID = 'additional-forms'
+const formLinks = FINANCE_SECTIONS.find((section) => section.id === FORMS_SECTION_ID)?.items ?? []
+const otherSections = FINANCE_SECTIONS.filter((section) => section.id !== FORMS_SECTION_ID)
+
 export function FinanceContent() {
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -26,37 +31,46 @@ export function FinanceContent() {
       <div className="mx-auto max-w-3xl space-y-10">
         <PageHeader title="Finance" />
 
-        <section className="border-y">
-          <h2>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls="finance-form"
-              onClick={() => {
-                setOpen((v) => !v)
-                setLoaded(true)
-              }}
-              className="flex min-h-16 w-full items-center justify-between gap-3 px-1 py-3 text-left transition-colors duration-150 hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              <span>
-                <span className="block text-xl font-semibold tracking-tight">Make a request</span>
-                <span className="block text-sm text-muted-foreground">
-                  Reimbursements, payments and budget requests
+        {/* The request form and the other forms are one group: all are requests. */}
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold tracking-tight">Requests</h2>
+          <RowList>
+            <li>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls="finance-form"
+                onClick={() => {
+                  setOpen((v) => !v)
+                  setLoaded(true)
+                }}
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-1 py-3 text-left transition-colors duration-150 hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <span>
+                  <span className="block font-semibold">Make a request</span>
+                  <span className="block text-sm text-muted-foreground">
+                    Reimbursements, payments and budget requests
+                  </span>
                 </span>
-              </span>
-              <Icon
-                icon={ChevronDown}
-                size="lg"
-                className={cn('shrink-0 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')}
-              />
-            </button>
-          </h2>
-          <div id="finance-form" hidden={!open} className="pb-4">
-            {loaded && <JotformEmbed formId={FINANCE_FORM_ID} title="YM Finance Requests Form" />}
-          </div>
+                <Icon
+                  icon={ChevronDown}
+                  className={cn(
+                    'shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
+                    open && 'rotate-180',
+                  )}
+                />
+              </button>
+              <div id="finance-form" hidden={!open} className="pb-4">
+                {loaded && <JotformEmbed formId={FINANCE_FORM_ID} title="YM Finance Requests Form" />}
+              </div>
+            </li>
+            {formLinks.map((item) => (
+              <ListRow key={item.url} title={item.title} detail={item.description} href={item.url} newTab />
+            ))}
+          </RowList>
         </section>
 
-        {FINANCE_SECTIONS.map((section) => (
+        {otherSections.map((section) => (
           <section key={section.id} className="space-y-3">
             <h2 className="text-xl font-semibold tracking-tight">{section.name}</h2>
             <RowList>

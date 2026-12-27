@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -41,7 +41,9 @@ describe('Finance', () => {
   it('shows each link of each section, and opens it in a new tab', () => {
     render(<FinanceContent />)
     for (const section of FINANCE_SECTIONS) {
-      expect(screen.getByRole('heading', { name: section.name })).toBeInTheDocument()
+      // The other forms show under "Requests", with the request form.
+      const heading = section.id === 'additional-forms' ? 'Requests' : section.name
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
       for (const item of section.items) {
         const link = screen.getByRole('link', { name: new RegExp(item.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
         expect(link).toHaveAttribute('href', item.url)
@@ -49,5 +51,13 @@ describe('Finance', () => {
         expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       }
     }
+  })
+
+  it('puts the request form and the other forms in one group', () => {
+    render(<FinanceContent />)
+    expect(screen.queryByRole('heading', { name: 'Additional Forms' })).toBeNull()
+    const group = screen.getByRole('heading', { name: 'Requests' }).closest('section') as HTMLElement
+    expect(within(group).getByRole('button', { name: /Make a request/ })).toBeInTheDocument()
+    expect(within(group).getByRole('link', { name: /View My Finance Submissions/ })).toBeInTheDocument()
   })
 })

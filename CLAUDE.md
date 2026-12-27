@@ -24,7 +24,7 @@
 - Brand tokens: see `docs/technical/brand-tokens.md`. Royal `#234080` is primary, Obsidian `#171725` is text, Snow `#FCFAF8` is the background, Jade `#397451` is success. Light theme only, no dark mode.
 - Fonts: Figtree for all text (`font-sans`). Boldonse (`font-display`) only for big numbers, Login, Welcome and success moments.
 - Animations: `duration-200` standardized across custom components (shadcn primitives keep their own timing)
-- **Screen title:** `PageHeader` from `@/components/layout`. Groups inside a screen: `PageSection`.
+- **Screen title:** `PageHeader` from `@/components/layout/page-header`. Groups inside a screen: `PageSection`.
 - **Lists:** `RowList` + `ListRow` (`@/components/ui/list-row`), not a grid of cards. Card padding where a card is needed: `p-6`.
 - **Empty and error states:** `StateMessage` (`@/components/ui/state-message`). Left aligned text, no icon, no emoji. `kind="error"` for a failure, with a "Try again" action. An empty state and a failed load must never look the same.
 - **Navigation:** the four sections live in `PRIMARY_NAV` (`@/components/layout/nav-items`). The phone bar and the side menu both read it.

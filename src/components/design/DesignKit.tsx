@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PageHeader, PageSection } from '@/components/layout'
+import { PageHeader, PageSection } from '@/components/layout/page-header'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'

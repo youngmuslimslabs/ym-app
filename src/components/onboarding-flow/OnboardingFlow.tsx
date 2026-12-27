@@ -78,6 +78,8 @@ export function OnboardingFlow({
     case 'subregion':
       content = (
         <ChoiceStep
+          // A key for each step, so the search text of one step does not stay for the next.
+          key="subregion"
           label="Which subregion are you in?"
           options={withOther(subregions)}
           value={val('subregion')}
@@ -94,6 +96,7 @@ export function OnboardingFlow({
     case 'neighbornet':
       content = (
         <ChoiceStep
+          key="neighbornet"
           label="And your NeighborNet?"
           options={withOther(neighborNetsFor(val('subregion')))}
           value={val('neighbornet')}
@@ -134,8 +137,8 @@ export function OnboardingFlow({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-10">
-      <div className="flex h-14 items-center justify-between pt-safe">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-10 pt-safe">
+      <div className="flex h-14 items-center justify-between">
         {showBack ? (
           <button
             type="button"

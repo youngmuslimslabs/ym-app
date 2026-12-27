@@ -302,6 +302,7 @@ function SessionRow({
       <button
         type="button"
         onClick={onSelect}
+        aria-pressed={selected}
         className={cn(
           'flex items-center min-h-[48px] rounded-lg border border-dashed transition-colors text-left',
           selected
@@ -327,6 +328,7 @@ function SessionRow({
     <button
       type="button"
       onClick={onSelect}
+      aria-pressed={selected}
       className={cn(
         'flex items-stretch min-h-[60px] rounded-lg border bg-card transition-colors text-left overflow-hidden',
         selected

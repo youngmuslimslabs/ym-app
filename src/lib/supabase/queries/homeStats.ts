@@ -16,8 +16,10 @@ export interface HomeStats {
  * created_at because the users table is bulk-populated via Google sync;
  * a user record can exist long before the human ever logs in. We count
  * the moment someone actually shows up.
+ *
+ * Returns null when a count fails.
  */
-export async function fetchHomeStats(): Promise<HomeStats> {
+export async function fetchHomeStats(): Promise<HomeStats | null> {
   const supabase = await createClient()
 
   const sevenDaysAgo = new Date()
@@ -42,9 +44,18 @@ export async function fetchHomeStats(): Promise<HomeStats> {
   if (newRes.error) console.error('fetchHomeStats: new-this-week count failed', newRes.error)
   if (nnRes.error) console.error('fetchHomeStats: neighbor_nets count failed', nnRes.error)
 
+  // A failed count is not zero. Return null so Home hides the block: a wrong
+  // "0 active members" is worse than no number.
+  if (
+    activeRes.error || newRes.error || nnRes.error ||
+    activeRes.count === null || newRes.count === null || nnRes.count === null
+  ) {
+    return null
+  }
+
   return {
-    activeMembers: activeRes.count ?? 0,
-    newThisWeek: newRes.count ?? 0,
-    neighborNets: nnRes.count ?? 0,
+    activeMembers: activeRes.count,
+    newThisWeek: newRes.count,
+    neighborNets: nnRes.count,
   }
 }

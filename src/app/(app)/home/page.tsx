@@ -1,94 +1,71 @@
-import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { Users, DollarSign, FileText } from 'lucide-react'
-import { getAuthUser } from '@/lib/supabase/current-user'
-import { fetchUserContext, fetchHomeStats } from '@/lib/supabase/queries'
-import {
-  Greeting,
-  QuickActionList,
-  StatsStrip,
-  ConferenceAttendanceSection,
-} from '@/components/home'
 
-const QUICK_ACTIONS = [
-  { href: '/people', icon: Users, title: 'People', description: 'Browse YM members' },
-  { href: '/finance', icon: DollarSign, title: 'Finance', description: 'Reimbursements' },
-  { href: '/docs', icon: FileText, title: 'Docs', description: 'Halaqa & SOPs' },
-]
+import { HomeHeader, StatsStrip } from '@/components/home'
+import { PageSection } from '@/components/layout/page-header'
+import { ListRow, RowList } from '@/components/ui/list-row'
+import { getAuthUser } from '@/lib/supabase/current-user'
+import { fetchHomeStats, fetchUpcomingAttendance, fetchUserContext } from '@/lib/supabase/queries'
 
 export default async function HomePage() {
-  // All three share one cached auth check + users-row read (current-user.ts).
-  const [user, userContext, stats] = await Promise.all([
+  // These share one cached auth check + users-row read (current-user.ts).
+  const [user, userContext, stats, conference] = await Promise.all([
     getAuthUser(),
     fetchUserContext(),
     fetchHomeStats(),
+    fetchUpcomingAttendance(),
   ])
 
   if (!user) {
     redirect('/login/')
   }
 
-  const displayName = userContext?.name || user.email?.split('@')[0] || 'Member'
-  const displayRoles = userContext?.roles ?? []
-  const displaySR = userContext?.subregionName || ''
-  // Placed at subregion level only: show just the subregion, not "No NeighborNet".
-  const displayNN = userContext?.neighborNetName || (displaySR ? '' : 'No NeighborNet')
+  const neighborNetName = userContext?.neighborNetName ?? null
+  const subregionName = userContext?.subregionName ?? null
+  const roles = userContext?.roles ?? []
+  const place = [neighborNetName, subregionName].filter(Boolean).join(', ')
 
   return (
-    <div className="px-6 py-12 sm:px-10 sm:py-16">
-      <div className="mx-auto flex max-w-[600px] flex-col">
-        <Greeting fullName={displayName} />
+    <div>
+      <HomeHeader
+        conference={conference}
+        neighborNetName={neighborNetName}
+        subregionName={subregionName}
+        roles={roles}
+      />
 
-        {/* Streams in after the rest of the page instead of blocking it. */}
-        <Suspense fallback={null}>
-          <ConferenceAttendanceSection />
-        </Suspense>
+      <div className="px-5 py-8 md:px-8 md:py-10">
+        <div className="mx-auto max-w-3xl space-y-10">
+          {/* With a conference in the header, the member's place moves here. */}
+          {conference && place && (
+            <PageSection title="Your NeighborNet">
+              <RowList>
+                <ListRow title={place} detail={roles.length > 0 ? roles.join(', ') : undefined} />
+              </RowList>
+            </PageSection>
+          )}
 
-        <hr className="mt-12 mb-14 border-t border-border" />
+          <PageSection title="Start here">
+            <RowList>
+              <ListRow title="Find a member" detail="Search all of Young Muslims" href="/people" />
+              <ListRow title="Read a guide or a procedure" detail="Halaqa topics, onboarding, events" href="/docs" />
+              <ListRow title="Ask for a reimbursement" detail="The Finance request form" href="/finance" />
+              <ListRow title="Update your profile" detail="Roles, projects, education, skills" href="/profile" />
+            </RowList>
+          </PageSection>
 
-        <section className="space-y-1">
-          <div className="mb-5 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Who you are
-          </div>
-          <p className="text-[1.0625rem] font-medium leading-[1.4]">
-            {displayRoles.length > 0 ? displayRoles.join(' · ') : 'No roles yet'}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {[displayNN, displaySR].filter(Boolean).join(' · ')}
-          </p>
-        </section>
-
-        <section className="mt-14">
-          <div className="mb-5 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Quick actions
-          </div>
-          <QuickActionList actions={QUICK_ACTIONS} />
-        </section>
-
-        <section className="mt-14">
-          <div className="mb-5 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            At a glance
-          </div>
-          <StatsStrip
-            stats={[
-              {
-                label: 'Active members',
-                value: stats.activeMembers,
-                metaAccent: stats.newThisWeek > 0 ? `+${stats.newThisWeek}` : undefined,
-              },
-              {
-                label: 'NeighborNets',
-                value: stats.neighborNets,
-                meta: stats.neighborNets === 1 ? 'across the network' : undefined,
-              },
-              {
-                label: 'New this week',
-                value: stats.newThisWeek,
-                meta: stats.newThisWeek > 0 ? 'welcome them' : '—',
-              },
-            ]}
-          />
-        </section>
+          {/* A failed count returns null. Hide the block, do not show zeros. */}
+          {stats && (
+            <PageSection title="Young Muslims today">
+              <StatsStrip
+                stats={[
+                  { label: 'Active members', value: stats.activeMembers },
+                  { label: 'NeighborNets', value: stats.neighborNets },
+                  { label: 'New this week', value: stats.newThisWeek },
+                ]}
+              />
+            </PageSection>
+          )}
+        </div>
       </div>
     </div>
   )

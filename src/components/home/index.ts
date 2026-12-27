@@ -1,6 +1,3 @@
 export { HomePageSkeleton } from './HomePageSkeleton'
-export { Greeting } from './Greeting'
+export { HomeHeader, formatConferenceDateRange } from './HomeHeader'
 export { StatsStrip } from './StatsStrip'
-export { QuickActionList } from './QuickActionList'
-export { QuickActionRow } from './QuickActionRow'
-export { ConferenceAttendanceSection } from './ConferenceAttendanceSection'

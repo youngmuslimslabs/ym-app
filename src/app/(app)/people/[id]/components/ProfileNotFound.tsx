@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, ArrowLeft, ArrowRight, User } from 'lucide-react'
+import { AlertCircle, ChevronLeft, ArrowRight, User } from 'lucide-react'
 
 export function ProfileNotFound() {
   const router = useRouter()
@@ -12,7 +12,7 @@ export function ProfileNotFound() {
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="flex h-16 items-center gap-4 px-6">
           <Button variant="ghost" size="icon" onClick={() => router.push('/people')}>
-            <ArrowLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" />
             <span className="sr-only">Back to directory</span>
           </Button>
           <div className="flex items-center gap-3">

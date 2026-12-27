@@ -1,4 +1,4 @@
-import { ArrowLeft, User } from 'lucide-react'
+import { ChevronLeft, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -13,7 +13,7 @@ export function ProfilePageSkeleton() {
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="flex h-16 items-center gap-4 px-6">
           <Button variant="ghost" size="icon" disabled className="shrink-0">
-            <ArrowLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" />
           </Button>
 
           <div className="flex items-center gap-3">

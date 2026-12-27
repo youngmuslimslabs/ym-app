@@ -1,6 +1,5 @@
 import Link from 'next/link'
 
-import { YMWordmark } from '@/components/brand/ym-logo'
 import { Button } from '@/components/ui/button'
 import type { UpcomingAttendance } from '@/lib/supabase/queries'
 
@@ -45,9 +44,6 @@ export function HomeHeader({ conference, neighborNetName, subregionName, roles }
   return (
     <header className="bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
       <div className="mx-auto max-w-3xl">
-        {/* The phone top row already shows the wordmark. */}
-        <YMWordmark className="mb-8 hidden h-5 w-auto md:block" />
-
         {conference ? (
           <>
             <p className="font-semibold text-background/80">

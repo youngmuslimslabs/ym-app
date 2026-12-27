@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 
 import { YMWordmark } from '@/components/brand/ym-logo'
 import { Icon } from '@/components/ui/icon'
@@ -143,7 +143,7 @@ export function OnboardingFlow({
             aria-label="Back"
             className="-ml-3 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Icon icon={ArrowLeft} size="lg" />
+            <Icon icon={ChevronLeft} size="lg" />
           </button>
         ) : (
           <YMWordmark className="h-4 w-auto" />

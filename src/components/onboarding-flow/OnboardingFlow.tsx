@@ -1,11 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronLeft, Check, MapPin } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+
+import { YMWordmark } from '@/components/brand/ym-logo'
+import { Icon } from '@/components/ui/icon'
 
 import { EnterAppButton } from './EnterAppButton'
 import { useOnboardingFlow } from './useOnboardingFlow'
-import { SelectStep, type SelectOption } from './steps'
+import { ChoiceStep, type SelectOption } from './steps'
 
 // NOTE: static option lists for the auth-free preview and tests. The live flow
 // is handed real options from Supabase (subregions/neighbor_nets).
@@ -34,7 +37,7 @@ const STEPS = ['subregion', 'neighbornet', 'done']
  * It is never written to the database — see `completePart1Onboarding`.
  */
 export const OTHER_VALUE = 'other'
-const OTHER_OPTION: SelectOption = { value: OTHER_VALUE, label: 'Other / N/A' }
+const OTHER_OPTION: SelectOption = { value: OTHER_VALUE, label: 'None of these' }
 const withOther = (options: SelectOption[]): SelectOption[] => [...options, OTHER_OPTION]
 
 interface OnboardingFlowProps {
@@ -74,30 +77,28 @@ export function OnboardingFlow({
   switch (flow.stepId) {
     case 'subregion':
       content = (
-        <SelectStep
+        <ChoiceStep
           label="Which subregion are you in?"
           options={withOther(subregions)}
           value={val('subregion')}
-          placeholder="Select your subregion"
+          searchNoun="subregions"
           onSelect={(v) => {
             // reset dependent neighbornet when subregion changes
             if (v !== val('subregion')) set('neighbornet', '')
             setSkipNeighborNet(v === OTHER_VALUE)
             choose('subregion', v)
           }}
-          onNext={flow.next}
         />
       )
       break
     case 'neighbornet':
       content = (
-        <SelectStep
+        <ChoiceStep
           label="And your NeighborNet?"
           options={withOther(neighborNetsFor(val('subregion')))}
           value={val('neighbornet')}
-          placeholder="Select your NeighborNet"
+          searchNoun="NeighborNets"
           onSelect={(v) => choose('neighbornet', v)}
-          onNext={flow.next}
         />
       )
       break
@@ -109,30 +110,19 @@ export function OnboardingFlow({
       const placeLabel = nnLabel ?? subregions.find((o) => o.value === val('subregion'))?.label
       content = (
         <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              <Check className="h-3.5 w-3.5" strokeWidth={3} /> You&rsquo;re all set
-            </span>
-            <h1 className="text-3xl font-bold tracking-tight text-balance">
-              Welcome to Young Muslims.
-            </h1>
-            <p className="text-[15px] leading-relaxed text-muted-foreground">
-              That&rsquo;s all we need for now. You can add more to your profile whenever
-              you&rsquo;re ready.
+          <div className="flex flex-col gap-4">
+            <h1 className="font-display text-[26px] leading-[1.5] text-balance">Welcome to Young Muslims.</h1>
+            <p className="text-muted-foreground">
+              That&rsquo;s all we need for now. You can add more to your profile when you are ready.
             </p>
           </div>
 
           {placeLabel && (
-            <dl className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
-              {placeLabel && (
-                <div className="flex items-center gap-3 px-4 py-3.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <dt className="text-sm text-muted-foreground">
-                    {nnLabel ? 'NeighborNet' : 'Subregion'}
-                  </dt>
-                  <dd className="ml-auto text-sm font-medium">{placeLabel}</dd>
-                </div>
-              )}
+            <dl className="border-y">
+              <div className="flex min-h-14 items-center justify-between gap-3 px-1 py-3">
+                <dt className="text-muted-foreground">{nnLabel ? 'NeighborNet' : 'Subregion'}</dt>
+                <dd className="text-right font-semibold">{placeLabel}</dd>
+              </div>
             </dl>
           )}
 
@@ -144,33 +134,39 @@ export function OnboardingFlow({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5">
-      <div className="pt-6">
-        <div
-          role="progressbar"
-          aria-label="Setup progress"
-          aria-valuemin={0}
-          aria-valuemax={steps.length}
-          aria-valuenow={flow.index + 1}
-          aria-valuetext={`Step ${flow.index + 1} of ${steps.length}`}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-primary/15"
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-10">
+      <div className="flex h-14 items-center justify-between pt-safe">
+        {showBack ? (
+          <button
+            type="button"
+            onClick={flow.back}
+            aria-label="Back"
+            className="-ml-3 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Icon icon={ArrowLeft} size="lg" />
+          </button>
+        ) : (
+          <YMWordmark className="h-4 w-auto" />
+        )}
+        <span className="text-sm text-muted-foreground">
+          Step {flow.index + 1} of {steps.length}
+        </span>
       </div>
-      {showBack && (
-        <button
-          type="button"
-          onClick={flow.back}
-          className="mt-4 -ml-1 flex w-fit items-center gap-1 rounded-md px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:fixed sm:left-6 sm:top-6 sm:z-10 sm:mt-0 sm:ml-0"
-        >
-          <ChevronLeft className="h-4 w-4" /> Back
-        </button>
-      )}
-      <div className="flex flex-1 flex-col justify-center py-8">{content}</div>
+      <div
+        role="progressbar"
+        aria-label="Setup progress"
+        aria-valuemin={0}
+        aria-valuemax={steps.length}
+        aria-valuenow={flow.index + 1}
+        aria-valuetext={`Step ${flow.index + 1} of ${steps.length}`}
+        className="h-1 w-full bg-foreground/10"
+      >
+        <div
+          className="h-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <div className="flex flex-1 flex-col pt-8">{content}</div>
     </div>
   )
 }

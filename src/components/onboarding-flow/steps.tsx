@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Check, Search } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { ResponsiveSelect } from '@/components/responsive-select'
 import { DatePicker } from '@/components/ui/date-picker'
@@ -12,8 +14,8 @@ import { cn } from '@/lib/utils'
 function StepHeader({ label, help }: { label: string; help?: string }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-balance">{label}</h1>
-      {help && <p className="mt-2 text-sm text-muted-foreground">{help}</p>}
+      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-balance">{label}</h1>
+      {help && <p className="mt-2 text-muted-foreground">{help}</p>}
     </div>
   )
 }
@@ -102,6 +104,80 @@ export function TextStep({
 export interface SelectOption {
   value: string
   label: string
+}
+
+interface ChoiceStepProps {
+  label: string
+  options: SelectOption[]
+  /** Fired on a tap. The flow saves the answer and moves on. */
+  onSelect: (value: string) => void
+  value?: string
+  help?: string
+  /** Name of the things in the list, for the search field: "subregions". */
+  searchNoun?: string
+}
+
+/** A search field shows only when the list is longer than this. */
+const SEARCH_FROM = 8
+
+/**
+ * One question with its answers as rows. A tap on a row answers the question
+ * and moves on: there is no Continue button. After Back, the chosen row shows
+ * a check mark, and a tap on it moves on again.
+ */
+export function ChoiceStep({ label, options, onSelect, value, help, searchNoun = 'the list' }: ChoiceStepProps) {
+  const [query, setQuery] = useState('')
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
+  }, [options, query])
+
+  return (
+    <div className="flex flex-col gap-5">
+      <StepHeader label={label} help={help} />
+      {options.length > SEARCH_FROM && (
+        <div className="relative">
+          <Icon
+            icon={Search}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Search ${searchNoun}`}
+            aria-label={`Search ${searchNoun}`}
+            className="pl-11"
+          />
+        </div>
+      )}
+      <div role="radiogroup" aria-label={label} className="divide-y border-y">
+        {shown.map((option) => {
+          const checked = option.value === value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              onClick={() => onSelect(option.value)}
+              className={cn(
+                'flex min-h-14 w-full items-center justify-between gap-3 px-1 py-3 text-left font-semibold transition-colors duration-150',
+                'hover:bg-foreground/[0.04] active:bg-foreground/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                checked && 'text-primary',
+              )}
+            >
+              <span className="[overflow-wrap:anywhere]">{option.label}</span>
+              {checked && <Icon icon={Check} className="shrink-0" />}
+            </button>
+          )
+        })}
+      </div>
+      {shown.length === 0 && (
+        <p className="text-muted-foreground">Nothing matches. Clear the search to see the full list.</p>
+      )}
+    </div>
+  )
 }
 
 interface SelectStepProps {

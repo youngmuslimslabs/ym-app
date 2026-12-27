@@ -6,10 +6,9 @@ import { OnboardingFlow, OTHER_VALUE } from './OnboardingFlow'
 
 type User = ReturnType<typeof userEvent.setup>
 
-// Pick an option on the current question; a pick auto-advances the flow.
+// Tap an answer row on the current question; a tap answers and moves on.
 async function pick(user: User, name: string) {
-  await user.click(screen.getByRole('combobox'))
-  await user.click(await screen.findByRole('option', { name }))
+  await user.click(screen.getByRole('radio', { name }))
 }
 
 describe('OnboardingFlow (Part 1 wiring)', () => {
@@ -35,22 +34,19 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     expect(onComplete).toHaveBeenCalledWith({ subregion: 'Houston', neighbornet: 'Katy' })
   })
 
-  it('offers "Other / N/A" on both questions', async () => {
+  it('offers "None of these" on both questions', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
-    await user.click(screen.getByRole('combobox'))
-    expect(await screen.findByRole('option', { name: 'Other / N/A' })).toBeInTheDocument()
-    await user.click(screen.getByRole('option', { name: 'Houston' }))
-
-    await user.click(screen.getByRole('combobox'))
-    expect(await screen.findByRole('option', { name: 'Other / N/A' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'None of these' })).toBeInTheDocument()
+    await pick(user, 'Houston')
+    expect(screen.getByRole('radio', { name: 'None of these' })).toBeInTheDocument()
   })
 
-  it('"Other / N/A" for subregion skips the NeighborNet question and goes straight to the enter screen', async () => {
+  it('"None of these" for subregion skips the NeighborNet question and goes straight to the enter screen', async () => {
     const user = userEvent.setup()
     const onComplete = vi.fn()
     render(<OnboardingFlow onComplete={onComplete} />)
-    await pick(user, 'Other / N/A')
+    await pick(user, 'None of these')
     expect(screen.getByText('Welcome to Young Muslims.')).toBeInTheDocument()
     // Nothing was placed, so there is no placement summary.
     expect(screen.queryByText('NeighborNet')).not.toBeInTheDocument()
@@ -62,26 +58,26 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
   it('Back from the enter screen after "Other" subregion returns to subregion, and a real pick restores the NeighborNet question', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
-    await pick(user, 'Other / N/A')
+    await pick(user, 'None of these')
     await user.click(screen.getByRole('button', { name: /back/i }))
     expect(screen.getByText('Which subregion are you in?')).toBeInTheDocument()
     await pick(user, 'Dallas')
     expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
   })
 
-  it('shows the subregion on the enter screen when the NeighborNet was "Other / N/A"', async () => {
+  it('shows the subregion on the enter screen when the NeighborNet was "None of these"', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
     await pick(user, 'Houston')
-    await pick(user, 'Other / N/A')
+    await pick(user, 'None of these')
     expect(screen.getByText('Subregion')).toBeInTheDocument()
     expect(screen.getByText('Houston')).toBeInTheDocument()
   })
 
-  it('with empty lists still lets you through via "Other / N/A"', async () => {
+  it('with empty lists still lets you through via "None of these"', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow subregions={[]} neighborNetsFor={() => []} />)
-    await pick(user, 'Other / N/A')
+    await pick(user, 'None of these')
     expect(screen.getByRole('button', { name: /enter the app/i })).toBeInTheDocument()
   })
 
@@ -93,7 +89,7 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     await pick(user, 'Katy')
     await user.click(screen.getByRole('button', { name: /back/i }))
     await user.click(screen.getByRole('button', { name: /back/i }))
-    await pick(user, 'Other / N/A')
+    await pick(user, 'None of these')
     await user.click(screen.getByRole('button', { name: /enter the app/i }))
     expect(onComplete).toHaveBeenCalledWith({ subregion: OTHER_VALUE, neighbornet: '' })
   })
@@ -107,19 +103,41 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     await user.click(screen.getByRole('button', { name: /back/i }))
     await pick(user, 'Dallas')
     expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
-    // Nothing carried over, so Continue stays disabled until a Dallas pick.
-    expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
+    // Nothing carried over: no Dallas NeighborNet is chosen yet.
+    for (const row of screen.getAllByRole('radio')) expect(row).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('lets you proceed from an already-answered question after going Back (no re-selection needed)', async () => {
+  it('after Back, the chosen answer shows as chosen, and a tap on it moves on again', async () => {
     const user = userEvent.setup()
     render(<OnboardingFlow />)
     await pick(user, 'Houston')
     await user.click(screen.getByRole('button', { name: /back/i }))
     expect(screen.getByText('Which subregion are you in?')).toBeInTheDocument()
-    const cta = screen.getByRole('button', { name: /continue/i })
-    expect(cta).toBeEnabled()
-    await user.click(cta)
+    const chosen = screen.getByRole('radio', { name: 'Houston' })
+    expect(chosen).toHaveAttribute('aria-checked', 'true')
+    await user.click(chosen)
     expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
+  })
+
+  it('has no Continue button: a tap on a row is the answer', () => {
+    render(<OnboardingFlow />)
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull()
+  })
+
+  it('shows a search field only for a long list, and filters the rows', async () => {
+    const user = userEvent.setup()
+    const many = Array.from({ length: 22 }, (_, i) => ({ value: `s${i}`, label: i === 7 ? 'Katy' : `Subregion ${i}` }))
+    render(<OnboardingFlow subregions={many} neighborNetsFor={() => []} />)
+    await user.type(screen.getByRole('searchbox', { name: 'Search subregions' }), 'kat')
+    expect(screen.getAllByRole('radio')).toHaveLength(1)
+    expect(screen.getByRole('radio', { name: 'Katy' })).toBeInTheDocument()
+  })
+
+  it('shows the step count', async () => {
+    const user = userEvent.setup()
+    render(<OnboardingFlow />)
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument()
+    await pick(user, 'Houston')
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument()
   })
 })

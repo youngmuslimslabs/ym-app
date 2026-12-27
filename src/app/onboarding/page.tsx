@@ -9,7 +9,8 @@
 import posthog from 'posthog-js'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StateMessage } from '@/components/ui/state-message'
 import { OnboardingFlow, OTHER_VALUE } from '@/components/onboarding-flow/OnboardingFlow'
 import { completePart1Onboarding } from '@/lib/supabase/onboarding'
 import { toUserMessage } from '@/lib/errors/userMessage'
@@ -27,19 +28,25 @@ function OnboardingContent() {
   // not an error: "Other / N/A" is still offered, so nobody is locked out.
   if (isLoading) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-5">
-        <p className="text-sm text-muted-foreground">Loading…</p>
+      <div className="mx-auto min-h-dvh w-full max-w-lg space-y-4 px-5 pt-24" aria-busy="true" aria-label="Loading">
+        <Skeleton className="h-9 w-3/4" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-5 text-center">
-        <p className="text-sm text-muted-foreground">
+      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-5">
+        <StateMessage
+          kind="error"
+          title="The setup did not load"
+          action={{ label: 'Try again', onClick: () => window.location.reload() }}
+        >
           {error}
-        </p>
-        <Button onClick={() => window.location.reload()}>Try again</Button>
+        </StateMessage>
       </div>
     )
   }

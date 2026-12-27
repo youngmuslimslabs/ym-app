@@ -24,7 +24,7 @@ export function EnterAppButton({ onEnter }: EnterAppButtonProps) {
   return (
     <Button
       size="lg"
-      className="w-full"
+      className="w-full justify-start"
       disabled={submitting}
       onClick={async () => {
         setSubmitting(true)

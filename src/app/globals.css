@@ -103,87 +103,36 @@
 }
 
 /* Login Page — Geometric Pattern + Frosted Glass */
-.login-bg {
-  background:
-    radial-gradient(ellipse at 30% 20%, oklch(var(--primary) / 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 80%, oklch(var(--primary) / 0.06) 0%, transparent 50%),
-    oklch(var(--background));
+/* Brand shape: the organic blob of the brand kit, used as a mask. Only for
+   doorway screens (Login, the legal page) and success moments. */
+.brand-shape {
+  position: absolute;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-.login-bg::before {
-  content: '';
-  position: fixed;
-  inset: -500px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='200'%3E%3Cg fill='none' stroke='%23234080' stroke-width='0.6' opacity='0.15'%3E%3Cpath d='M0,4 Q125,5,250,4 T500,4'/%3E%3Cpath d='M0,12 Q125,16,250,12 T500,12'/%3E%3Cpath d='M0,20 Q125,26,250,20 T500,20'/%3E%3Cpath d='M0,28 Q125,36,250,28 T500,28'/%3E%3Cpath d='M0,36 Q125,45,250,36 T500,36'/%3E%3Cpath d='M0,44 Q125,54,250,44 T500,44'/%3E%3Cpath d='M0,52 Q125,62,250,52 T500,52'/%3E%3Cpath d='M0,60 Q125,70,250,60 T500,60'/%3E%3Cpath d='M0,68 Q125,76,250,68 T500,68'/%3E%3Cpath d='M0,76 Q125,83,250,76 T500,76'/%3E%3Cpath d='M0,84 Q125,89,250,84 T500,84'/%3E%3Cpath d='M0,92 Q125,95,250,92 T500,92'/%3E%3Cpath d='M0,100 Q125,100,250,100 T500,100'/%3E%3Cpath d='M0,108 Q125,105,250,108 T500,108'/%3E%3Cpath d='M0,116 Q125,111,250,116 T500,116'/%3E%3Cpath d='M0,124 Q125,117,250,124 T500,124'/%3E%3Cpath d='M0,132 Q125,124,250,132 T500,132'/%3E%3Cpath d='M0,140 Q125,130,250,140 T500,140'/%3E%3Cpath d='M0,148 Q125,138,250,148 T500,148'/%3E%3Cpath d='M0,156 Q125,146,250,156 T500,156'/%3E%3Cpath d='M0,164 Q125,155,250,164 T500,164'/%3E%3Cpath d='M0,172 Q125,164,250,172 T500,172'/%3E%3Cpath d='M0,180 Q125,174,250,180 T500,180'/%3E%3Cpath d='M0,188 Q125,184,250,188 T500,188'/%3E%3Cpath d='M0,196 Q125,195,250,196 T500,196'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 500px 200px;
-  animation: patternDrift 120s linear infinite;
-  z-index: 0;
-  pointer-events: none;
+/* Doorway entry: the shapes drift in, then the text rises. One time only. */
+@keyframes shapeDriftA {
+  from { transform: translate(90px, -70px) rotate(24deg); }
 }
-
-.login-bg::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 40%, oklch(var(--background) / 0.6) 100%);
-  z-index: 0;
-  pointer-events: none;
+@keyframes shapeDriftB {
+  from { transform: translate(-70px, 80px) rotate(10deg); }
 }
-
-.login-orb {
-  position: fixed;
-  border-radius: 9999px;
-  filter: blur(80px);
-  pointer-events: none;
-  z-index: 0;
+@keyframes doorwayRise {
+  from { opacity: 0; transform: translateY(14px); }
 }
-
-.login-orb-1 {
-  width: 300px;
-  height: 300px;
-  top: -60px;
-  right: -60px;
-  background: oklch(var(--primary) / 0.08);
-  animation: loginFloat1 20s ease-in-out infinite;
-}
-
-.login-orb-2 {
-  width: 250px;
-  height: 250px;
-  bottom: -40px;
-  left: -40px;
-  background: oklch(var(--primary) / 0.08);
-  animation: loginFloat2 25s ease-in-out infinite;
-}
-
-@keyframes patternDrift {
-  from { transform: translate(0, 0); }
-  to { transform: translate(500px, 200px); }
-}
-
-@keyframes loginFloat1 {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-20px, 20px); }
-}
-
-@keyframes loginFloat2 {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(20px, -20px); }
-}
-
-@keyframes loginCardEntry {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes loginFadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.doorway-shape-a { animation: shapeDriftA 0.9s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.doorway-shape-b { animation: shapeDriftB 0.9s cubic-bezier(0.32, 0.72, 0, 1) 0.08s both; }
+.doorway-rise-1 { animation: doorwayRise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 0.15s both; }
+.doorway-rise-2 { animation: doorwayRise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 0.22s both; }
+.doorway-rise-3 { animation: doorwayRise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 0.29s both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-bg::before,
-  .login-orb {
+  .doorway-shape-a,
+  .doorway-shape-b,
+  .doorway-rise-1,
+  .doorway-rise-2,
+  .doorway-rise-3 {
     animation: none;
   }
 }

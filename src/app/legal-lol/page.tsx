@@ -4,6 +4,11 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 
+import { DoorwayArt } from '@/components/brand/doorway-art'
+import { YMWordmark } from '@/components/brand/ym-logo'
+import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
+
 export default function LegalLolPage() {
   const [imageReady, setImageReady] = useState(false)
   const [imageSrc, setImageSrc] = useState<string | null>(null)
@@ -45,29 +50,41 @@ export default function LegalLolPage() {
     setEntered(true)
   }
 
-  // Loading state — fetching and preloading image
+  // Loading state: fetching and preloading the image
   if (!imageReady) {
     return (
-      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center gap-4">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading Legal Documents...</p>
-        <p className="text-xs text-muted-foreground/50">Contacting our legal team...</p>
-      </div>
+      <Doorway>
+        <h1 className="doorway-rise-1 max-w-[14ch] font-display text-2xl uppercase leading-[1.45] lg:text-[40px]">
+          Loading legal documents
+        </h1>
+        <p role="status" className="doorway-rise-2 flex items-center gap-2 opacity-80">
+          <Icon icon={Loader2} className="animate-spin motion-reduce:animate-none" />
+          Contacting our legal team
+        </p>
+      </Doorway>
     )
   }
 
-  // Ready state — image preloaded, waiting for user tap
+  // Ready state: image preloaded, waiting for the member's tap
   if (!entered) {
     return (
-      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center gap-6">
-        <p className="text-sm text-muted-foreground">Your legal documents are ready.</p>
-        <button
+      <Doorway>
+        <h1 className="doorway-rise-1 max-w-[14ch] font-display text-2xl uppercase leading-[1.45] lg:text-[40px]">
+          Your legal documents are ready
+        </h1>
+        <p className="doorway-rise-2 opacity-80">Read them with care. They are legally binding.</p>
+        <Button
+          size="lg"
+          variant="secondary"
           onClick={handleEnter}
-          className="text-sm text-primary animate-pulse cursor-pointer"
+          className="doorway-rise-3 w-full max-w-[400px] justify-start bg-background text-foreground hover:bg-background/90"
         >
-          Tap to accept terms &amp; conditions
-        </button>
-      </div>
+          Accept the terms and conditions
+        </Button>
+        <Link href="/login" className="doorway-rise-3 self-start text-sm font-semibold underline underline-offset-4 opacity-80">
+          Back to sign in
+        </Link>
+      </Doorway>
     )
   }
 
@@ -83,11 +100,25 @@ export default function LegalLolPage() {
         />
         <Link
           href="/login"
-          className="fixed bottom-4 right-4 text-white/20 text-[10px] hover:text-white/60 transition-colors duration-200 z-10"
+          className="fixed bottom-4 right-4 z-10 bg-foreground px-3 py-2 text-sm font-semibold text-background underline underline-offset-4"
         >
-          back to safety
+          Back to safety
         </Link>
       </div>
     </>
+  )
+}
+
+/** The dark doorway frame, the same as the phone Login. */
+function Doorway({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="relative flex min-h-dvh flex-col justify-end bg-foreground px-5 pb-10 text-background pt-safe lg:justify-center lg:px-[clamp(48px,12vw,200px)] lg:pb-0">
+      <DoorwayArt className="inset-0" />
+      <YMWordmark
+        label="Young Muslims"
+        className="absolute left-5 top-[calc(env(safe-area-inset-top)+26px)] z-10 h-[14px] w-auto lg:left-12 lg:top-10 lg:h-5"
+      />
+      <div className="relative z-10 flex flex-col gap-4">{children}</div>
+    </main>
   )
 }

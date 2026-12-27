@@ -4,9 +4,23 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { usePostHog } from 'posthog-js/react'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Icon } from '@/components/ui/icon'
+import { ListRow, RowList } from '@/components/ui/list-row'
+import { StateMessage } from '@/components/ui/state-message'
+import { PageHeader, PageSection } from '@/components/layout/page-header'
 import { MemberAvatar } from '@/components/member-avatar'
+import { useAuth } from '@/contexts/AuthContext'
+import { FEEDBACK_URL } from '@/lib/feedback'
 import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import { useProfileForm, type ProfileFormState } from './hooks/useProfileForm'
@@ -45,6 +59,9 @@ export default function ProfilePage() {
   const [showUnsavedModal, setShowUnsavedModal] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [isInitialized, setIsInitialized] = useState(false)
+  const [showLogOut, setShowLogOut] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const { signOut } = useAuth()
 
   // Fetch profile data from Supabase
   const { profileData, isLoading, error } = useProfileData()
@@ -138,6 +155,18 @@ export default function ProfilePage() {
     setPendingNavigation(null)
   }
 
+  const handleLogOut = async () => {
+    setLoggingOut(true)
+    try {
+      await signOut()
+    } finally {
+      setLoggingOut(false)
+      setShowLogOut(false)
+    }
+  }
+
+  const fullName = `${profileData?.firstName ?? ''} ${profileData?.lastName ?? ''}`.trim()
+
   if (isLoading) {
     return <ProfilePageSkeleton />
   }
@@ -145,60 +174,41 @@ export default function ProfilePage() {
   return (
     <ProfileModeProvider isEditable={true}>
       <div className="flex min-h-screen flex-col bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="flex h-16 items-center gap-4 px-6">
-          <Button
-            variant="ghost"
-            size="icon"
+      {/* Header: a plain back arrow, then the member and the title. */}
+      <header className="px-5 pt-safe md:px-8">
+        <div className="mx-auto max-w-2xl">
+          <button
+            type="button"
             onClick={() => handleNavigationAttempt('/home')}
-            className="shrink-0"
+            aria-label="Back to home"
+            className="-ml-3 mt-2 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowLeft className="h-5 w-5" />
-            <span className="sr-only">Back to home</span>
-          </Button>
-
-          <div className="flex items-center gap-3">
-            <MemberAvatar
-              name={`${profileData?.firstName ?? ''} ${profileData?.lastName ?? ''}`}
-              src={profileData?.avatarUrl}
-              size="md"
-            />
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight">My Profile</h1>
-              <p className="text-sm text-muted-foreground">
-                Manage your personal information
-              </p>
-            </div>
+            <Icon icon={ChevronLeft} size="lg" />
+          </button>
+          <div className="mt-2 flex items-center gap-4">
+            <MemberAvatar name={fullName} src={profileData?.avatarUrl} size="lg" />
+            <PageHeader title={fullName || 'Your profile'} description={profileData?.googleEmail || undefined} />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-6 py-8 pb-24">
+      <main className="flex-1 px-5 py-8 pb-28 md:px-8">
         <div className="mx-auto max-w-2xl space-y-12">
-          {/* Error State */}
           {error && (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-6 text-center">
-              <p className="text-sm text-destructive">{error}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={() => window.location.reload()}
-              >
-                Try Again
-              </Button>
-            </div>
+            <StateMessage
+              kind="error"
+              title="Your profile did not load"
+              action={{ label: 'Try again', onClick: () => window.location.reload() }}
+            >
+              {error}
+            </StateMessage>
           )}
 
           {/* Profile Sections - only show when loaded */}
           {!error && isInitialized && (
             <>
-              <div
-                className="animate-in fade-in slide-in-from-bottom-4 duration-200"
-                style={{ animationDelay: '0ms' }}
-              >
+              <div>
                 <PersonalInfoSection
                   phoneNumber={formData.phoneNumber}
                   personalEmail={formData.personalEmail}
@@ -212,10 +222,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div
-                className="animate-in fade-in slide-in-from-bottom-4 duration-200"
-                style={{ animationDelay: '100ms' }}
-              >
+              <div>
                 <YMRolesSection
                   roles={formData.ymRoles ?? []}
                   onUpdateRole={updateRole}
@@ -224,10 +231,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div
-                className="animate-in fade-in slide-in-from-bottom-4 duration-200"
-                style={{ animationDelay: '200ms' }}
-              >
+              <div>
                 <YMProjectsSection
                   projects={formData.ymProjects ?? []}
                   onUpdateProject={updateProject}
@@ -236,10 +240,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div
-                className="animate-in fade-in slide-in-from-bottom-4 duration-200"
-                style={{ animationDelay: '300ms' }}
-              >
+              <div>
                 <EducationSection
                   education={formData.education ?? []}
                   onUpdateEducation={updateEducation}
@@ -248,10 +249,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div
-                className="animate-in fade-in slide-in-from-bottom-4 duration-200"
-                style={{ animationDelay: '400ms' }}
-              >
+              <div>
                 <SkillsChipSelector
                   selectedSkills={formData.skills ?? []}
                   onToggle={toggleSkill}
@@ -259,8 +257,39 @@ export default function ProfilePage() {
               </div>
             </>
           )}
+
+          <PageSection title="Account">
+            <RowList>
+              <ListRow title="Share feedback" detail="Opens WhatsApp" href={FEEDBACK_URL} />
+              <ListRow title="Design system" detail="Colours, type and components" href="/design" />
+            </RowList>
+            <Button variant="destructive" className="mt-4" onClick={() => setShowLogOut(true)}>
+              Log out
+            </Button>
+          </PageSection>
         </div>
       </main>
+
+      <Dialog open={showLogOut} onOpenChange={setShowLogOut}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Log out?</DialogTitle>
+            <DialogDescription>
+              {hasChanges
+                ? 'You have changes that are not saved. They will be lost.'
+                : 'You will need to sign in with Google again.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowLogOut(false)}>
+              Stay signed in
+            </Button>
+            <Button variant="destructive" disabled={loggingOut} onClick={handleLogOut}>
+              {loggingOut ? 'Logging out' : 'Log out'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Floating Save Button */}
       <SaveButton

@@ -98,9 +98,7 @@ export function AppShell({ children }: AppShellProps) {
         )}
         {/* Space at the bottom on a phone, so the bar does not cover content. */}
         <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-          {/* The profile-completion strip + action gate (AppCompletion) is
-              deliberately not mounted: nothing in the app is blocked on how
-              much of a profile is filled in. */}
+          {/* Nothing in the app is blocked on how much of a profile is filled in. */}
           {children}
         </main>
       </SidebarInset>

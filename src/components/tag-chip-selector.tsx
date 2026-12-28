@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 export interface TagOption {
@@ -45,6 +45,10 @@ export function TagChipSelector({
     setDraft('')
   }
 
+  // A chip is a square toggle, 44px high so it is easy to tap.
+  const chipClass =
+    'inline-flex min-h-11 max-w-full items-center gap-1.5 border-[1.5px] px-3 py-2 text-left text-sm font-medium transition-colors duration-200 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
   return (
     <div className={cn('flex flex-wrap gap-2', className)}>
       {chips.map((option) => {
@@ -56,23 +60,14 @@ export function TagChipSelector({
             aria-pressed={isSelected}
             onClick={() => onToggle(option.value)}
             className={cn(
-              'group rounded-full transition-all duration-200',
-              'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+              chipClass,
+              isSelected
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border hover:border-foreground hover:bg-foreground/[0.04]',
             )}
           >
-            <Badge
-              variant={isSelected ? 'default' : 'secondary'}
-              className={cn(
-                'flex max-w-full items-center gap-1.5 px-3 py-1.5 text-sm cursor-pointer transition-all duration-200',
-                // wrap long custom labels instead of overflowing
-                'whitespace-normal text-left break-words',
-                isSelected && 'pr-2.5',
-                !isSelected && 'hover:bg-accent hover:text-accent-foreground',
-              )}
-            >
-              {isSelected && <Check className="h-3 w-3 shrink-0" />}
-              {option.label}
-            </Badge>
+            {isSelected && <Icon icon={Check} size="sm" />}
+            {option.label}
           </button>
         )
       })}
@@ -81,15 +76,10 @@ export function TagChipSelector({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          className={cn(chipClass, 'border-border text-muted-foreground hover:border-foreground hover:text-foreground')}
         >
-          <Badge
-            variant="outline"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm cursor-pointer border-dashed text-muted-foreground transition-colors duration-200 hover:text-foreground"
-          >
-            <Plus className="h-3 w-3" />
-            Add your own
-          </Badge>
+          <Icon icon={Plus} size="sm" />
+          Add your own
         </button>
       )}
 
@@ -114,10 +104,8 @@ export function TagChipSelector({
             setAdding(false)
           }}
           placeholder="Type and press Enter"
-          className={cn(
-            'h-8 min-w-[8rem] max-w-full rounded-full border border-input bg-background px-3 text-sm',
-            'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-          )}
+          aria-label="Add your own"
+          className="h-11 min-w-[10rem] max-w-full border-[1.5px] border-input bg-background px-3 text-base placeholder:text-muted-foreground focus-visible:border-primary focus-visible:shadow-[inset_0_0_0_1.5px_oklch(var(--primary))] focus-visible:outline-none"
         />
       )}
     </div>

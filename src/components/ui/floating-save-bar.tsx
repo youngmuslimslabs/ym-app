@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Save, Loader2, Check, AlertCircle } from 'lucide-react'
+import { Save, Loader2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
+import { SquareAlert } from '@/components/ui/square-alert'
 import { cn } from '@/lib/utils'
 
 interface FloatingSaveBarProps {
@@ -120,14 +122,14 @@ export function FloatingSaveBar({
       )}>
         {showSuccess ? (
           <>
-            <Check className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
+            <Icon icon={Check} size="sm" className="text-success" />
             <span role="status" className={cn('text-sm font-medium text-success', floating && 'whitespace-nowrap')}>
               {successMessage}
             </span>
           </>
         ) : showError ? (
           <>
-            <AlertCircle className="h-4 w-4 text-destructive shrink-0" aria-hidden="true" />
+            <Icon icon={SquareAlert} size="sm" className="text-destructive" />
             <span role="alert" className={cn('text-sm font-medium text-destructive', floating ? 'whitespace-nowrap' : 'min-w-0 flex-1')}>
               {errorMessage}
             </span>

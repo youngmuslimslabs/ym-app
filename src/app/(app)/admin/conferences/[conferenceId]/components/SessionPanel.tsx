@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@/components/ui/icon'
+import { SquareAlert } from '@/components/ui/square-alert'
 import { StateMessage } from '@/components/ui/state-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -829,7 +830,8 @@ function FormMode({
                 className="mt-1"
               />
               {roomConflict && (
-                <p className="mt-1 text-sm font-semibold text-warning">
+                <p className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-warning">
+                  <Icon icon={SquareAlert} size="sm" className="mt-0.5" />
                   Overlaps with &ldquo;{roomConflict.title}&rdquo; in this room.
                 </p>
               )}

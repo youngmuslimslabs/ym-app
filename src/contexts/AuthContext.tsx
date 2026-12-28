@@ -92,7 +92,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false)
     })
 
-    return () => subscription.unsubscribe()
+    // A log out in a different tab clears the cookie, and sends no event to
+    // this tab. Look again when the member comes back to this tab.
+    const checkOnReturn = () => {
+      if (document.visibilityState !== 'visible') return
+      if (!hadUserRef.current || signingOutRef.current) return
+      supabase.auth
+        .getSession()
+        .then(({ data: { session } }) => {
+          if (!session && hadUserRef.current && !signingOutRef.current) {
+            setSessionEnded(true)
+            setUser(null)
+          }
+        })
+        .catch(() => {
+          /* offline or a failed refresh: not proof that the session ended */
+        })
+    }
+    document.addEventListener('visibilitychange', checkOnReturn)
+
+    return () => {
+      subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', checkOnReturn)
+    }
   }, [posthog])
 
   const signOut = async () => {

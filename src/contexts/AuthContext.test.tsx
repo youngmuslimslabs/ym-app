@@ -90,4 +90,21 @@ describe('AuthContext sessionEnded', () => {
     act(() => h.listener?.('SIGNED_OUT', null))
     expect(screen.getByText('ok')).toBeInTheDocument()
   })
+
+  it('is true when the member returns to the tab and the session is gone', async () => {
+    h.session = member
+    await mount()
+    // A log out in a different tab: no event here, and the session is gone.
+    h.session = null
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(screen.getByText('ended')).toBeInTheDocument())
+  })
+
+  it('stays false when the member returns to the tab and the session is there', async () => {
+    h.session = member
+    await mount()
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    await Promise.resolve()
+    expect(screen.getByText('ok')).toBeInTheDocument()
+  })
 })

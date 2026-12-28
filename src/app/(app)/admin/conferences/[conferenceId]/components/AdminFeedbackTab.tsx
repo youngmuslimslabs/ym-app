@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { ChevronRight, Star } from 'lucide-react'
+import { Icon } from '@/components/ui/icon'
+import { StateMessage } from '@/components/ui/state-message'
 import { decomposeTzIso } from '../../lib/datetime'
 import { SessionCommentsSheet } from './SessionCommentsSheet'
 import type { AdminSession, SessionFeedbackAggregate } from '../../types'
@@ -39,18 +41,10 @@ export function AdminFeedbackTab({
 
   if (totalResponses === 0) {
     return (
-      <div className="max-w-md mx-auto py-12 text-center">
-        <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-          <Star className="w-6 h-6 text-muted-foreground" />
-        </div>
-        <h3 className="text-base font-semibold tracking-tight mb-1.5">
-          No feedback yet
-        </h3>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          As sessions wrap up, attendees can rate them and leave comments —
-          their responses will rank here automatically.
-        </p>
-      </div>
+      <StateMessage title="No feedback yet" className="max-w-2xl">
+        After a session ends, attendees can rate it and leave a comment. Their
+        responses rank here.
+      </StateMessage>
     )
   }
 
@@ -58,29 +52,21 @@ export function AdminFeedbackTab({
     // Edge case: there's feedback in the DB but no ended sessions in the
     // current view (e.g., all sessions still upcoming). Lands gracefully.
     return (
-      <div className="max-w-md mx-auto py-12 text-center">
-        <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-          <Star className="w-6 h-6 text-muted-foreground" />
-        </div>
-        <h3 className="text-base font-semibold tracking-tight mb-1.5">
-          Nothing has ended yet
-        </h3>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Feedback opens up after each session ends.
-        </p>
-      </div>
+      <StateMessage title="Nothing has ended yet" className="max-w-2xl">
+        Feedback opens after each session ends.
+      </StateMessage>
     )
   }
 
   return (
-    <div className="space-y-2">
+    <div className="max-w-4xl space-y-3">
       <div className="text-sm text-muted-foreground">
         {totalResponses === 1
           ? '1 response across this conference'
           : `${totalResponses.toLocaleString()} responses across this conference`}
       </div>
 
-      <ul className="border bg-card divide-y overflow-hidden">
+      <ul className="divide-y border-y">
         {rows.map((row) => (
           <FeedbackRow
             key={row.session.id}
@@ -116,19 +102,23 @@ function FeedbackRow({
   // open the sheet.
   const interactive = row.avgRating !== null
 
+  const text = (
+    <span className="min-w-0 flex-1">
+      <span className="block font-medium [overflow-wrap:anywhere]">{row.session.title}</span>
+      <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {dateLabel} · {formatTime(startWall.time)}
+        {row.session.speaker ? ` · ${row.session.speaker}` : ''}
+      </span>
+    </span>
+  )
+
   if (!interactive) {
     return (
-      <li className="flex items-center gap-4 px-5 py-4">
-        <div className="flex-1 min-w-0">
-          <div className="font-medium text-sm truncate">{row.session.title}</div>
-          <div className="text-xs text-muted-foreground mt-0.5 truncate">
-            {dateLabel} · {formatTime(startWall.time)}
-            {row.session.speaker ? ` · ${row.session.speaker}` : ''}
-          </div>
-        </div>
-        <div className="text-xs text-muted-foreground italic shrink-0">
+      <li className="flex min-h-14 items-center gap-3 px-1 py-3">
+        {text}
+        <span className="shrink-0 text-sm text-muted-foreground">
           Awaiting first response
-        </div>
+        </span>
       </li>
     )
   }
@@ -139,29 +129,19 @@ function FeedbackRow({
         type="button"
         onClick={onOpen}
         aria-label={`Open feedback for ${row.session.title}`}
-        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-muted/40 transition-colors focus:outline-none focus-visible:bg-muted/40"
+        className="flex min-h-14 w-full items-center gap-3 px-1 py-3 text-left transition-colors duration-200 hover:bg-foreground/[0.04] active:bg-foreground/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <div className="flex-1 min-w-0">
-          <div className="font-medium text-sm truncate">{row.session.title}</div>
-          <div className="text-xs text-muted-foreground mt-0.5 truncate">
-            {dateLabel} · {formatTime(startWall.time)}
-            {row.session.speaker ? ` · ${row.session.speaker}` : ''}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 shrink-0">
-          <div className="flex items-center gap-1">
-            <Star className="w-4 h-4 fill-primary text-primary" />
-            <span className="text-sm font-semibold tabular-nums">
-              {row.avgRating!.toFixed(1)}
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground tabular-nums w-20 text-right">
+        {text}
+        <span className="shrink-0 text-right">
+          <span className="flex items-center justify-end gap-1 font-semibold tabular-nums">
+            <Icon icon={Star} size="sm" className="fill-primary text-primary" />
+            {row.avgRating!.toFixed(1)}
+          </span>
+          <span className="block text-sm tabular-nums text-muted-foreground">
             {row.count === 1 ? '1 response' : `${row.count} responses`}
-          </div>
-        </div>
-
-        <ChevronRight className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+          </span>
+        </span>
+        <Icon icon={ChevronRight} className="text-muted-foreground" />
       </button>
     </li>
   )

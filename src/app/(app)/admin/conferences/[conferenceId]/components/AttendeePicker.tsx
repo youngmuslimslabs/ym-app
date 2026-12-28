@@ -3,10 +3,14 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { MoreHorizontal, Search, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { MoreHorizontal, Trash2, X } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Icon } from '@/components/ui/icon'
+import { StateMessage } from '@/components/ui/state-message'
+import { MemberAvatar } from '@/components/member-avatar'
+import { cn } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
@@ -177,16 +181,14 @@ export function AttendeePicker({
       <div className="flex flex-col gap-4 pb-24">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Tabs value={mode} onValueChange={(next) => switchMode(next as 'attendees' | 'add')}>
-            <TabsList aria-label="Attendee views" className="h-auto">
-              <TabsTrigger value="attendees" className="gap-1.5 py-1.5">
-                <Users className="w-4 h-4" />
+            <TabsList aria-label="Attendee views">
+              <TabsTrigger value="attendees" className="gap-1.5">
                 Attendees
                 <span className="text-muted-foreground tabular-nums">
                   {attendees.length.toLocaleString()}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="add" className="gap-1.5 py-1.5">
-                <UserPlus className="w-4 h-4" />
+              <TabsTrigger value="add">
                 Add people
               </TabsTrigger>
             </TabsList>
@@ -219,9 +221,14 @@ export function AttendeePicker({
 
         {filteredPeople.length === 0 ? (
           !adding && attendees.length === 0 ? (
-            <NoAttendeesYet />
+            <StateMessage title="No attendees yet">
+              Use Add people to add the members who are coming. You can add
+              more at any time, also after the conference starts.
+            </StateMessage>
           ) : (
-            <EmptyState />
+            <StateMessage title="No matching people">
+              Change the search or the filters.
+            </StateMessage>
           )
         ) : isMobile ? (
           <CardList
@@ -282,11 +289,11 @@ export function AttendeePicker({
           removeTarget && (
             <>
               Removes{' '}
-              <span className="text-foreground font-medium">
+              <span className="font-medium text-foreground">
                 {removeTarget.firstName} {removeTarget.lastName}
               </span>{' '}
-              from this conference. All their signups, check-ins, and feedback
-              will also be removed. This cannot be undone.
+              from this conference. Their signups, check-ins and feedback are
+              removed too. You cannot undo this.
             </>
           )
         }
@@ -296,7 +303,7 @@ export function AttendeePicker({
             : ''
         }
         confirmLabel="Remove attendee"
-        pendingLabel="Removing…"
+        pendingLabel="Removing"
         tone="destructive"
         pending={pending}
         onConfirm={handleRemove}
@@ -322,15 +329,17 @@ function CardList({
   onRemoveInvite,
 }: CardListProps) {
   return (
-    <ul className="border overflow-hidden divide-y">
+    <ul className="divide-y border-y">
       {people.map((person) => {
         const isSelected = selectable && selected.has(person.id)
         return (
           <li
             key={person.id}
-            className={`flex items-center gap-3 px-4 py-3 transition-colors ${
-              selectable ? 'cursor-pointer' : ''
-            } ${isSelected ? 'bg-primary/5' : selectable ? 'active:bg-muted/30' : ''}`}
+            className={cn(
+              'flex min-h-14 items-center gap-3 px-1 py-3 transition-colors duration-200',
+              selectable && 'cursor-pointer active:bg-foreground/[0.07]',
+              isSelected && 'bg-foreground/[0.04]'
+            )}
             onClick={selectable ? () => onToggle(person.id) : undefined}
           >
             {selectable && (
@@ -341,9 +350,22 @@ function CardList({
                 aria-label={`Select ${person.firstName} ${person.lastName}`}
               />
             )}
-            <div className="flex-1 min-w-0">
-              <PersonNameCell person={person} />
-              <div className="text-xs text-muted-foreground truncate">
+            <MemberAvatar
+              name={`${person.firstName} ${person.lastName}`}
+              src={person.avatarUrl}
+              size="sm"
+              decorative
+            />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-medium">
+                {person.firstName} {person.lastName}
+                {!person.isClaimed && (
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">
+                    Not yet joined
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-sm text-muted-foreground">
                 {person.region?.name ?? '—'}
                 {person.subregion ? ` · ${person.subregion.name}` : ''}
               </div>
@@ -360,36 +382,6 @@ function CardList({
   )
 }
 
-function PersonNameCell({ person }: { person: PersonListItem }) {
-  const initials = `${person.firstName.charAt(0)}${person.lastName.charAt(0)}`
-  return (
-    <div className="flex items-center gap-3 min-w-0">
-      {person.avatarUrl ? (
-        <img
-          src={person.avatarUrl}
-          alt=""
-          className="h-8 w-8 rounded-full object-cover shrink-0"
-          referrerPolicy="no-referrer"
-        />
-      ) : (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary/70">
-          {initials}
-        </div>
-      )}
-      <div className="min-w-0">
-        <div className="font-medium truncate">
-          {person.firstName} {person.lastName}
-          {!person.isClaimed && (
-            <span className="ml-2 text-xs text-muted-foreground/60 italic">
-              Not yet joined
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // Per-row actions menu, opened via the trailing "..." button. Currently just
 // "Remove from conference"; future Stage 5 actions (resend invite, view
 // signups, etc.) slot in here without a UI rework.
@@ -400,19 +392,19 @@ function RowActionsMenu({ onRemove }: { onRemove: () => void }) {
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-muted-foreground"
+          className="text-muted-foreground"
           onClick={(e) => e.stopPropagation()}
           aria-label="Open row actions"
         >
-          <MoreHorizontal className="w-4 h-4" />
+          <Icon icon={MoreHorizontal} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
+          className="gap-2 text-destructive focus:text-destructive"
           onSelect={onRemove}
         >
-          <Trash2 className="w-4 h-4 mr-2" />
+          <Icon icon={Trash2} size="sm" />
           Remove from conference
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -436,11 +428,11 @@ function ActionBar({
   pending,
 }: ActionBarProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="px-4 md:px-8 py-3 flex items-center justify-between gap-3 max-w-screen-2xl mx-auto">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-safe">
+      <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-3 px-5 py-3 md:px-8">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onClear} disabled={pending}>
-            <X className="w-4 h-4 mr-1" />
+          <Button variant="ghost" onClick={onClear} disabled={pending} className="-ml-3 px-3">
+            <Icon icon={X} />
             Clear
           </Button>
           <span className="text-sm text-muted-foreground">
@@ -450,10 +442,9 @@ function ActionBar({
         <Button
           onClick={onInvite}
           disabled={pending || inviteCount === 0}
-          size="sm"
         >
           {pending
-            ? 'Adding…'
+            ? 'Adding'
             : inviteCount === 0
               ? 'All selected already attending'
               : inviteCount === 1
@@ -461,39 +452,6 @@ function ActionBar({
                 : `Add ${inviteCount.toLocaleString()} attendees`}
         </Button>
       </div>
-    </div>
-  )
-}
-
-function NoAttendeesYet() {
-  return (
-    <div className="border bg-card p-10 text-center">
-      <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-        <Users className="w-6 h-6 text-muted-foreground" />
-      </div>
-      <h3 className="text-base font-semibold tracking-tight mb-1.5">
-        No attendees yet
-      </h3>
-      <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-        Use Add people above to add the members who are coming. You can add
-        more at any time, even once the conference has started.
-      </p>
-    </div>
-  )
-}
-
-function EmptyState() {
-  return (
-    <div className="border bg-card p-10 text-center">
-      <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-        <Search className="w-6 h-6 text-muted-foreground" />
-      </div>
-      <h3 className="text-base font-semibold tracking-tight mb-1.5">
-        No matching people
-      </h3>
-      <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-        Try adjusting your search or filters.
-      </p>
     </div>
   )
 }

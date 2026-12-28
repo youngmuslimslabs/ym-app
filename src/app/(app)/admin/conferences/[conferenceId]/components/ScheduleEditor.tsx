@@ -9,10 +9,12 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Calendar, ChevronLeft, Coffee, Plus } from 'lucide-react'
+import { ChevronLeft, Coffee, Plus } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
+import { StateMessage } from '@/components/ui/state-message'
 import {
   Dialog,
   DialogContent,
@@ -163,12 +165,12 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
           <DialogHeader>
             <DialogTitle>Discard unsaved changes?</DialogTitle>
             <DialogDescription>
-              Your edits will be lost. This cannot be undone.
+              Your edits will be lost. You cannot undo this.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setPendingNav(null)}>
-              Cancel
+            <Button variant="outline" onClick={() => setPendingNav(null)}>
+              Keep editing
             </Button>
             <Button
               variant="destructive"
@@ -192,14 +194,21 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
       return (
         <>
           {mode === 'create' ? (
-            <div className="max-w-2xl mx-auto border overflow-hidden min-h-[640px] flex flex-col bg-background">
+            <div className="mx-auto flex min-h-[640px] max-w-2xl flex-col overflow-hidden border-x">
               {panel}
             </div>
           ) : (
-            <div className="py-8">
-              <EmptyConferenceState
-                onAdd={() => openCreate(conference.start_date)}
-              />
+            <div className="max-w-2xl px-5 py-6 md:px-8">
+              <StateMessage
+                title="No sessions yet"
+                action={{
+                  label: 'Add first session',
+                  onClick: () => openCreate(conference.start_date),
+                }}
+              >
+                Add sessions one at a time. Each session has a day, a time, a
+                speaker, a room and a capacity.
+              </StateMessage>
             </div>
           )}
           {discardDialog}
@@ -215,40 +224,44 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
       <div className="grid h-full grid-cols-1 overflow-hidden border-t md:grid-cols-2">
         <div
           className={cn(
-            'overflow-y-auto bg-muted/40 md:border-r',
+            'overflow-y-auto md:border-r',
             panelOpen && 'hidden md:block'
           )}
         >
           {groupedDays.map(({ date, sessions: daySessions }) => (
-            <section key={date} className="pb-4 [&:not(:first-child)]:pt-2">
-              <div className="px-6 pt-5 pb-3 sticky top-0 bg-muted/40 backdrop-blur z-10 flex items-baseline gap-2.5">
-                <h2 className="text-[13px] font-semibold tracking-tight">
+            <section key={date} className="pb-6">
+              <div className="sticky top-0 z-10 border-b bg-background px-5 pb-3 pt-5 md:px-8">
+                <h2 className="text-[22px] font-bold leading-tight tracking-tight">
                   {format(parseISO(date), 'EEEE, MMMM d')}
                 </h2>
-                <span className="text-[11px] text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {summarizeDay(daySessions)}
-                </span>
+                </p>
               </div>
-              <div className="mx-5 flex flex-col gap-1.5">
+              <ul className="divide-y border-b">
                 {daySessions.map((s) => (
-                  <SessionRow
-                    key={s.id}
-                    session={s}
-                    timezone={conference.timezone}
-                    selected={selectedSession?.id === s.id}
-                    signupCount={signupCounts[s.id] ?? 0}
-                    checkInCount={checkInCounts[s.id] ?? 0}
-                    onSelect={() => attemptNav(() => selectSession(s))}
-                  />
+                  <li key={s.id}>
+                    <SessionRow
+                      session={s}
+                      timezone={conference.timezone}
+                      selected={selectedSession?.id === s.id}
+                      signupCount={signupCounts[s.id] ?? 0}
+                      checkInCount={checkInCounts[s.id] ?? 0}
+                      onSelect={() => attemptNav(() => selectSession(s))}
+                    />
+                  </li>
                 ))}
-                <button
+              </ul>
+              <div className="px-5 pt-3 md:px-8">
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => openCreate(date)}
-                  className="mt-1 border border-dashed px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-card hover:border-muted-foreground/60 flex items-center justify-center gap-1.5 transition-colors"
+                  className="-ml-3 px-3 text-primary"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Icon icon={Plus} />
                   Add on {format(parseISO(date), 'EEEE')}
-                </button>
+                </Button>
               </div>
             </section>
           ))}
@@ -263,9 +276,9 @@ export const ScheduleEditor = forwardRef<ScheduleEditorHandle, Props>(
             <button
               type="button"
               onClick={() => attemptNav(() => changeMode('empty', null))}
-              className="-mb-1 flex min-h-11 w-fit items-center gap-1 px-5 pt-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+              className="-mb-1 flex min-h-11 w-fit items-center gap-1 px-4 pt-2 font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <Icon icon={ChevronLeft} />
               All sessions
             </button>
           )}
@@ -297,71 +310,63 @@ function SessionRow({
   const isFull =
     session.capacity != null && signupCount >= session.capacity
 
+  // A row of the day list. It is a button, so it keeps aria-pressed. The
+  // current row has a Royal line at its start edge.
+  const rowClass = cn(
+    'flex min-h-14 w-full items-center gap-3 border-l-[3px] py-3 pl-[17px] pr-5 text-left transition-colors duration-200 md:pl-[29px] md:pr-8',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+    selected
+      ? 'border-primary bg-foreground/[0.04]'
+      : 'border-transparent hover:bg-foreground/[0.04] active:bg-foreground/[0.07]'
+  )
+
   if (session.is_break) {
     return (
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        className={cn(
-          'flex items-center min-h-[48px] border border-dashed transition-colors text-left',
-          selected
-            ? 'bg-muted border-border opacity-100'
-            : 'border-border bg-transparent opacity-85 hover:bg-card hover:border-muted-foreground/60'
-        )}
-      >
-        <div className="w-[30px] h-[30px] rounded-full border bg-background ml-4 my-3 flex items-center justify-center text-muted-foreground shrink-0">
-          <Coffee className="w-3.5 h-3.5" />
-        </div>
-        <div className="flex-1 min-w-0 px-3.5">
-          <div className="text-[13px] font-medium truncate">{session.title}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
-            {startWall} – {endWall}
-            {session.room && ` · ${session.room}`} · break
-          </div>
-        </div>
+      <button type="button" onClick={onSelect} aria-pressed={selected} className={rowClass}>
+        <span className="w-[4.75rem] shrink-0 text-sm tabular-nums text-muted-foreground">
+          <span className="block">{startWall}</span>
+          <span className="block">{endWall}</span>
+        </span>
+        <span className="min-w-0 flex-1 text-muted-foreground">
+          <span className="flex items-center gap-1.5 font-medium">
+            <Icon icon={Coffee} size="sm" />
+            <span className="truncate">{session.title}</span>
+          </span>
+          <span className="block truncate text-sm">
+            {session.room ? `${session.room} · break` : 'Break'}
+          </span>
+        </span>
       </button>
     )
   }
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={cn(
-        'flex items-stretch min-h-[60px] border bg-card transition-colors text-left overflow-hidden',
-        selected
-          ? 'bg-muted border-border'
-          : 'border-transparent hover:bg-muted/60 hover:border-border/60'
-      )}
-    >
-      <div className="font-mono text-[11px] text-muted-foreground w-[62px] py-3.5 px-2.5 pl-4 text-right leading-tight flex flex-col justify-center shrink-0">
-        <div>{startWall}</div>
-        <div className="opacity-70">{endWall}</div>
-      </div>
-      <div className="w-px bg-border/50 my-2.5" />
-      <div className="flex-1 min-w-0 px-3.5 py-3.5 flex flex-col justify-center">
-        <div className="text-[13px] font-medium truncate">{session.title}</div>
+    <button type="button" onClick={onSelect} aria-pressed={selected} className={rowClass}>
+      <span className="w-[4.75rem] shrink-0 text-sm tabular-nums text-muted-foreground">
+        <span className="block">{startWall}</span>
+        <span className="block">{endWall}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{session.title}</span>
         {(session.speaker || session.room) && (
-          <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
+          <span className="block truncate text-sm text-muted-foreground">
             {[session.speaker, session.room].filter(Boolean).join(' · ')}
-          </div>
+          </span>
         )}
-      </div>
+      </span>
       {session.capacity != null && (
-        <div className="hidden sm:flex items-center gap-4 px-4 shrink-0">
+        <span className="hidden shrink-0 items-center gap-5 sm:flex">
           <RowStat
             value={`${signupCount}/${session.capacity}`}
             label={isFull ? 'Full' : 'Signed up'}
             tone={isFull ? 'destructive' : 'default'}
           />
           <RowStat
-            value={checkInCount === 0 ? '—' : String(checkInCount)}
+            value={String(checkInCount)}
             label="Checked in"
             tone={checkInCount === 0 ? 'muted' : 'default'}
           />
-        </div>
+        </span>
       )}
     </button>
   )
@@ -379,41 +384,18 @@ function RowStat({
   tone: 'default' | 'destructive' | 'muted'
 }) {
   return (
-    <div className="text-right">
-      <div
+    <span className="block text-right">
+      <span
         className={cn(
-          'text-[13px] font-semibold tabular-nums leading-tight',
+          'block text-sm font-semibold tabular-nums leading-tight',
           tone === 'destructive' && 'text-destructive',
           tone === 'muted' && 'text-muted-foreground'
         )}
       >
         {value}
-      </div>
-      <div className="text-xs font-semibold text-muted-foreground">
-        {label}
-      </div>
-    </div>
-  )
-}
-
-function EmptyConferenceState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div className="max-w-md mx-auto text-center">
-      <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-        <Calendar className="w-6 h-6 text-muted-foreground" />
-      </div>
-      <h3 className="text-base font-semibold tracking-tight mb-1.5">
-        No sessions yet
-      </h3>
-      <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
-        Add sessions one at a time — each gets its own day, time, speaker,
-        room, and capacity.
-      </p>
-      <Button onClick={onAdd}>
-        <Plus className="w-4 h-4" />
-        Add first session
-      </Button>
-    </div>
+      </span>
+      <span className="block text-xs text-muted-foreground">{label}</span>
+    </span>
   )
 }
 

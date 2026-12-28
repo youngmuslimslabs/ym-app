@@ -3,24 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  AlertTriangle,
-  Calendar,
   Check,
-  CheckCircle2,
-  Clock,
   Coffee,
   Copy,
-  Edit,
   MapPin,
+  Pencil,
   Search,
   Trash2,
-  Users,
   X,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Icon } from '@/components/ui/icon'
+import { StateMessage } from '@/components/ui/state-message'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -162,16 +159,10 @@ export function SessionPanel(props: Props) {
 
 function EmptyState() {
   return (
-    <div className="h-full flex flex-col items-center justify-center text-center px-6 py-16">
-      <div className="rounded-full bg-muted/50 p-4 mb-4">
-        <Calendar className="w-6 h-6 text-muted-foreground" />
-      </div>
-      <h3 className="text-sm font-semibold tracking-tight mb-1">
-        Select a session
-      </h3>
-      <p className="text-xs text-muted-foreground max-w-[220px] leading-relaxed">
-        Click a row on the left to view details, roster, and check-ins.
-      </p>
+    <div className="px-5 py-6 md:px-8">
+      <StateMessage title="Select a session">
+        Select a row in the list to see its details, roster and check-ins.
+      </StateMessage>
     </div>
   )
 }
@@ -248,42 +239,41 @@ function ViewMode({
 
   return (
     <div className="flex flex-col h-full">
-      <header className="p-6 pb-4 border-b space-y-2">
-        <div className="text-sm font-semibold text-primary">
-          {session.is_break ? (
-            <span className="inline-flex items-center gap-1">
-              <Coffee className="w-3 h-3" />
-              Break
-            </span>
-          ) : (
-            'Session'
-          )}
-        </div>
+      <header className="space-y-1 border-b px-5 pb-4 pt-5 md:px-8">
         <h2 className="text-[22px] font-bold leading-tight tracking-tight">{session.title}</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           {format(parseISO(startWall.date), 'EEEE, MMMM d')} ·{' '}
           {formatTime(startWall.time)} – {formatTime(endWall.time)}
         </p>
-        {session.room && (
-          <p className="text-xs text-muted-foreground inline-flex items-center gap-1">
-            <MapPin className="w-3 h-3" />
-            {session.room}
+        {(session.is_break || session.room) && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {session.is_break && (
+              <span className="inline-flex items-center gap-1.5">
+                <Icon icon={Coffee} size="sm" />
+                Break
+              </span>
+            )}
+            {session.room && (
+              <span className="inline-flex items-center gap-1.5">
+                <Icon icon={MapPin} size="sm" />
+                {session.room}
+              </span>
+            )}
           </p>
         )}
         {!session.is_break && session.check_in_code && (
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             <span className="text-sm text-muted-foreground">Check-in code</span>
-            <span className="font-mono text-base font-bold tracking-widest bg-muted px-3 py-1 rounded">
+            <span className="bg-muted px-3 py-1 font-mono text-base font-bold tracking-widest">
               {session.check_in_code}
             </span>
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-auto px-2 py-0.5"
+              className="px-3"
               onClick={() => void copy(session.check_in_code ?? '')}
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <Icon icon={copied ? Check : Copy} />
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
@@ -291,7 +281,7 @@ function ViewMode({
       </header>
 
       {session.description && (
-        <div className="px-6 py-4 text-sm leading-relaxed text-foreground/80 border-b shrink-0">
+        <div className="shrink-0 border-b px-5 py-4 text-sm leading-relaxed text-foreground/80 md:px-8">
           <p ref={descRef} className="line-clamp-3 whitespace-pre-wrap">
             {session.description}
           </p>
@@ -300,7 +290,7 @@ function ViewMode({
               type="button"
               variant="link"
               size="sm"
-              className="mt-1 h-auto p-0 text-xs"
+              className="mt-1 h-auto min-h-11 p-0"
               onClick={() => setDescOpen(true)}
             >
               See more
@@ -320,7 +310,7 @@ function ViewMode({
       )}
 
       {!session.is_break && (
-        <div className="px-6 py-4 grid grid-cols-2 gap-4 border-b">
+        <div className="grid grid-cols-2 gap-4 border-b px-5 py-4 md:px-8">
           <Stat
             label="Signed up"
             value={
@@ -334,13 +324,13 @@ function ViewMode({
                 : undefined
             }
           />
-          <Stat label="Checked in" value={checkIns === 0 ? '—' : String(checkIns)} />
+          <Stat label="Checked in" value={String(checkIns)} />
         </div>
       )}
 
       {!session.is_break ? (
         <>
-          <div className="px-6 pt-4 pb-3 border-b space-y-3 shrink-0">
+          <div className="shrink-0 space-y-3 border-b px-5 pb-3 pt-2 md:px-8">
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
               <TabsList className="w-full">
                 <TabsTrigger value="all" className="flex-1">
@@ -365,23 +355,26 @@ function ViewMode({
             </Tabs>
 
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Icon
+                icon={Search}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search attendees..."
+                placeholder="Search attendees"
                 aria-label="Search attendees"
-                className="pl-9 pr-9 h-9 bg-background"
+                className="pl-11 pr-12"
               />
               {search && (
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setSearch('')}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <Icon icon={X} />
                   <span className="sr-only">Clear search</span>
                 </Button>
               )}
@@ -410,18 +403,17 @@ function ViewMode({
         <div className="flex-1" />
       )}
 
-      <footer className="px-6 py-3 border-t bg-muted/30 flex justify-end gap-2">
+      <footer className="flex justify-end gap-2 border-t px-5 py-3 md:px-8">
         <Button
           variant="ghost"
-          size="sm"
           onClick={() => onModeChange('delete', session)}
-          className="text-muted-foreground hover:text-destructive"
+          className="text-destructive"
         >
-          <Trash2 className="w-4 h-4" />
+          <Icon icon={Trash2} />
           Delete
         </Button>
-        <Button size="sm" onClick={() => onModeChange('edit', session)}>
-          <Edit className="w-4 h-4" />
+        <Button variant="outline" onClick={() => onModeChange('edit', session)}>
+          <Icon icon={Pencil} />
           Edit
         </Button>
       </footer>
@@ -680,23 +672,23 @@ function FormMode({
 
   return (
     <div className="flex flex-col h-full">
-      <header className="p-6 pb-4 border-b">
-        <h2 className="text-lg font-semibold tracking-tight">{heading}</h2>
+      <header className="border-b px-5 pb-4 pt-5 md:px-8">
+        <h2 className="text-[22px] font-bold leading-tight tracking-tight">{heading}</h2>
         {dateOk && (
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="mt-1 text-muted-foreground">
             {format(parseISO(form.date), 'EEEE, MMMM d')}
           </p>
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 min-h-0">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 md:px-8">
         <ModeToggle
           isBreak={form.isBreak}
           onToggle={() => field('isBreak', !form.isBreak)}
         />
 
         <div>
-          <Label className="text-xs">Day</Label>
+          <Label>Day</Label>
           <Select value={form.date} onValueChange={(v) => field('date', v)}>
             <SelectTrigger
               className={cn(
@@ -715,7 +707,7 @@ function FormMode({
             </SelectContent>
           </Select>
           {!dateOk && (
-            <p className="text-xs text-destructive mt-1">
+            <p className="mt-1 text-sm font-semibold text-destructive">
               Pick a day within the conference dates.
             </p>
           )}
@@ -723,7 +715,7 @@ function FormMode({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor="sp-start" className="text-xs">
+            <Label htmlFor="sp-start">
               Start
             </Label>
             <Input
@@ -733,19 +725,19 @@ function FormMode({
               onChange={(e) => field('startTime', e.target.value)}
               onBlur={() => touch('startTime')}
               className={cn(
-                'mt-1 font-mono',
+                'mt-1 tabular-nums',
                 showErr('startTime', startFmtOk) &&
                   'border-destructive focus-visible:ring-destructive'
               )}
             />
             {showErr('startTime', startFmtOk) && (
-              <p className="text-xs text-destructive mt-1">
+              <p className="mt-1 text-sm font-semibold text-destructive">
                 Enter a valid start time.
               </p>
             )}
           </div>
           <div>
-            <Label htmlFor="sp-end" className="text-xs">
+            <Label htmlFor="sp-end">
               End
             </Label>
             <Input
@@ -755,13 +747,13 @@ function FormMode({
               onChange={(e) => field('endTime', e.target.value)}
               onBlur={() => touch('endTime')}
               className={cn(
-                'mt-1 font-mono',
+                'mt-1 tabular-nums',
                 showErr('endTime', endTimeOk) &&
                   'border-destructive focus-visible:ring-destructive'
               )}
             />
             {showErr('endTime', endTimeOk) && (
-              <p className="text-xs text-destructive mt-1">
+              <p className="mt-1 text-sm font-semibold text-destructive">
                 {form.endsNextDay
                   ? 'End time cannot equal start time.'
                   : 'End must be after start.'}
@@ -771,22 +763,22 @@ function FormMode({
         </div>
 
         <div className="space-y-1">
-          <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+          <label className="inline-flex min-h-11 cursor-pointer select-none items-center gap-3">
             <Checkbox
               checked={form.endsNextDay}
               onCheckedChange={(v) => field('endsNextDay', v === true)}
             />
-            <span className="text-xs">Ends next day</span>
+            <span>Ends next day</span>
           </label>
           {form.endsNextDay && !endDateOk && (
-            <p className="text-xs text-destructive">
+            <p className="text-sm font-semibold text-destructive">
               The next day is outside the conference dates.
             </p>
           )}
         </div>
 
         <div>
-          <Label htmlFor="sp-title" className="text-xs">
+          <Label htmlFor="sp-title">
             Title
           </Label>
           <Input
@@ -807,14 +799,14 @@ function FormMode({
             )}
           />
           {showErr('title', titleOk) && (
-            <p className="text-xs text-destructive mt-1">Title is required.</p>
+            <p className="mt-1 text-sm font-semibold text-destructive">Title is required.</p>
           )}
         </div>
 
         {!form.isBreak && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="sp-speaker" className="text-xs">
+              <Label htmlFor="sp-speaker">
                 Speaker
               </Label>
               <Input
@@ -826,7 +818,7 @@ function FormMode({
               />
             </div>
             <div>
-              <Label htmlFor="sp-room" className="text-xs">
+              <Label htmlFor="sp-room">
                 Room
               </Label>
               <Input
@@ -837,8 +829,7 @@ function FormMode({
                 className="mt-1"
               />
               {roomConflict && (
-                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                <p className="mt-1 text-sm font-semibold text-warning">
                   Overlaps with &ldquo;{roomConflict.title}&rdquo; in this room.
                 </p>
               )}
@@ -848,7 +839,7 @@ function FormMode({
 
         {form.isBreak && (
           <div>
-            <Label htmlFor="sp-room-break" className="text-xs">
+            <Label htmlFor="sp-room-break">
               Location{' '}
               <span className="text-muted-foreground font-normal">
                 (optional)
@@ -865,7 +856,7 @@ function FormMode({
         )}
 
         <div>
-          <Label htmlFor="sp-description" className="text-xs">
+          <Label htmlFor="sp-description">
             Description{' '}
             <span className="text-muted-foreground font-normal">
               (optional)
@@ -884,7 +875,7 @@ function FormMode({
         {!form.isBreak && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="sp-capacity" className="text-xs">
+              <Label htmlFor="sp-capacity">
                 Capacity{' '}
                 <span className="text-muted-foreground font-normal">
                   (optional)
@@ -905,13 +896,13 @@ function FormMode({
                 )}
               />
               {showErr('capacity', capacityOk) && (
-                <p className="text-xs text-destructive mt-1">
+                <p className="mt-1 text-sm font-semibold text-destructive">
                   Must be a whole number greater than 0.
                 </p>
               )}
             </div>
             <div>
-              <Label htmlFor="sp-code" className="text-xs">
+              <Label htmlFor="sp-code">
                 Check-in code{' '}
                 <span className="text-muted-foreground font-normal">
                   (optional)
@@ -930,7 +921,7 @@ function FormMode({
                 className="mt-1 font-mono tracking-widest"
               />
               {form.checkInCode.length > 0 && (
-                <p className="text-xs text-muted-foreground mt-1 text-right tabular-nums">
+                <p className="mt-1 text-right text-sm tabular-nums text-muted-foreground">
                   {form.checkInCode.length}/{CHECK_IN_CODE_MAX_LENGTH}
                 </p>
               )}
@@ -939,12 +930,12 @@ function FormMode({
         )}
       </div>
 
-      <footer className="px-6 py-3 border-t bg-muted/30 flex justify-end gap-2">
-        <Button variant="ghost" size="sm" disabled={pending} onClick={handleCancel}>
+      <footer className="flex justify-end gap-2 border-t px-5 py-3 md:px-8">
+        <Button variant="outline" disabled={pending} onClick={handleCancel}>
           Cancel
         </Button>
-        <Button size="sm" onClick={handleSubmit} disabled={pending}>
-          {pending ? 'Saving…' : submitLabel}
+        <Button onClick={handleSubmit} disabled={pending}>
+          {pending ? 'Saving' : submitLabel}
         </Button>
       </footer>
     </div>
@@ -984,16 +975,13 @@ function DeleteMode({
 
   return (
     <div className="flex flex-col h-full">
-      <header className="p-6 pb-4 border-b">
-        <div className="text-sm font-semibold text-destructive mb-2">
-          Confirm delete
-        </div>
-        <h2 className="text-lg font-semibold tracking-tight">
+      <header className="border-b px-5 pb-4 pt-5 md:px-8">
+        <h2 className="text-[22px] font-bold leading-tight tracking-tight">
           {session.is_break ? 'Delete this break?' : 'Delete this session?'}
         </h2>
-        <p className="text-sm text-muted-foreground mt-2">
+        <p className="mt-2 text-muted-foreground">
           Permanently removes{' '}
-          <span className="text-foreground font-medium">
+          <span className="font-medium text-foreground">
             &ldquo;{session.title}&rdquo;
           </span>
           {!session.is_break && (signups > 0 || checkIns > 0) && (
@@ -1006,26 +994,25 @@ function DeleteMode({
               )}
             </>
           )}
-          . This cannot be undone.
+          . You cannot undo this.
         </p>
       </header>
-      <div className="px-6 py-4 flex-1">
-        <Label htmlFor="sp-confirm-delete" className="text-xs">
-          Type <span className="font-mono">delete</span> to confirm
+      <div className="flex-1 px-5 py-5 md:px-8">
+        <Label htmlFor="sp-confirm-delete">
+          Type <span className="font-bold">delete</span> to confirm
         </Label>
         <Input
           id="sp-confirm-delete"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           aria-label="Type delete to confirm"
-          className="mt-1 font-mono"
+          className="mt-1"
           autoFocus
         />
       </div>
-      <footer className="px-6 py-3 border-t bg-muted/30 flex justify-end gap-2">
+      <footer className="flex justify-end gap-2 border-t px-5 py-3 md:px-8">
         <Button
-          variant="ghost"
-          size="sm"
+          variant="outline"
           disabled={pending}
           onClick={() => onModeChange('view', session)}
         >
@@ -1033,12 +1020,11 @@ function DeleteMode({
         </Button>
         <Button
           variant="destructive"
-          size="sm"
           disabled={!enabled}
           onClick={handleDelete}
         >
           {pending
-            ? 'Deleting…'
+            ? 'Deleting'
             : session.is_break
             ? 'Delete break'
             : 'Delete session'}
@@ -1056,24 +1042,17 @@ function ModeToggle({
   onToggle: () => void
 }) {
   return (
-    <div className="border bg-muted/40 p-3 flex items-center gap-3">
-      <div className="rounded-full bg-muted p-2">
-        {isBreak ? (
-          <Coffee className="w-4 h-4 text-muted-foreground" />
-        ) : (
-          <Users className="w-4 h-4 text-muted-foreground" />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">{isBreak ? 'Break' : 'Session'}</p>
-        <p className="text-xs text-muted-foreground">
+    <div className="flex items-center gap-3 border-y py-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{isBreak ? 'Break' : 'Session'}</p>
+        <p className="text-sm text-muted-foreground">
           {isBreak
-            ? 'Information only — no signup or capacity'
-            : 'Attendees can sign up and check in'}
+            ? 'Information only. No signup and no capacity.'
+            : 'Attendees can sign up and check in.'}
         </p>
       </div>
-      <Button variant="ghost" size="sm" onClick={onToggle} type="button">
-        {isBreak ? 'Make session' : 'Make break'}
+      <Button variant="outline" onClick={onToggle} type="button">
+        {isBreak ? 'Make it a session' : 'Make it a break'}
       </Button>
     </div>
   )
@@ -1090,13 +1069,11 @@ function Stat({
 }) {
   return (
     <div>
-      <div className="text-xs text-muted-foreground">
-        {label}
-      </div>
-      <div className="text-lg font-semibold tabular-nums mt-0.5">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-1 font-display text-2xl leading-none tabular-nums">
         {value}
         {hint && (
-          <span className="ml-2 text-xs font-normal text-muted-foreground tabular-nums">
+          <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">
             {hint}
           </span>
         )}
@@ -1114,24 +1091,23 @@ function RosterRow({
 }) {
   const checkedIn = entry.checkedInAt !== null
   return (
-    <li className="flex items-center gap-3 px-6 py-3">
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium truncate">{entry.name}</div>
+    <li className="flex min-h-14 items-center gap-3 px-5 py-3 md:px-8">
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{entry.name}</div>
         {checkedIn && entry.checkedInAt && (
-          <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+          <div className="text-sm text-muted-foreground">
             Checked in at{' '}
             {formatTime(decomposeTzIso(entry.checkedInAt, timezone).time)}
           </div>
         )}
       </div>
       {checkedIn ? (
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary shrink-0">
-          <CheckCircle2 className="w-3 h-3" />
+        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-success">
+          <Icon icon={Check} size="sm" />
           Checked in
         </span>
       ) : (
-        <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground shrink-0">
+        <span className="shrink-0 text-sm text-muted-foreground">
           Not checked in
         </span>
       )}
@@ -1141,32 +1117,30 @@ function RosterRow({
 
 function LoadingState() {
   return (
-    <div className="px-6 py-12 text-center text-sm text-muted-foreground">
-      Loading roster…
-    </div>
+    <p role="status" className="px-5 py-6 text-muted-foreground md:px-8">
+      Loading roster
+    </p>
   )
 }
 
+// No "Try again": the roster loads when a session is selected, and the panel
+// has no reload path. Select the session again to reload.
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="px-6 py-12 text-center">
-      <p className="text-sm text-destructive">{message}</p>
+    <div className="px-5 py-6 md:px-8">
+      <StateMessage kind="error" title="The roster did not load">
+        {message}
+      </StateMessage>
     </div>
   )
 }
 
 function EmptyAll() {
   return (
-    <div className="max-w-xs mx-auto py-12 text-center px-6">
-      <div className="mx-auto rounded-full bg-muted/50 p-4 w-fit mb-4">
-        <Users className="w-6 h-6 text-muted-foreground" />
-      </div>
-      <h3 className="text-sm font-semibold tracking-tight mb-1">
-        Nobody signed up yet
-      </h3>
-      <p className="text-xs text-muted-foreground leading-relaxed">
-        Attendees who sign up for this session will show up here.
-      </p>
+    <div className="px-5 py-6 md:px-8">
+      <StateMessage title="Nobody signed up yet">
+        Attendees who sign up for this session show here.
+      </StateMessage>
     </div>
   )
 }
@@ -1184,8 +1158,8 @@ function EmptyFiltered({
     else if (filter === 'out') label = 'Everyone signed up has checked in'
   }
   return (
-    <div className="px-6 py-10 text-center text-sm text-muted-foreground">
-      {label}
+    <div className="px-5 py-6 md:px-8">
+      <StateMessage title={label} />
     </div>
   )
 }

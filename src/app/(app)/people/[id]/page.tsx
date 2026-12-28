@@ -26,7 +26,7 @@ export default function PersonProfilePage() {
   const { personData, isLoading, error, notFound, refetch } = usePersonProfile(userId)
 
   if (isLoading) {
-    return <ProfileSkeleton />
+    return <ProfileSkeleton backUrl={backUrl} />
   }
 
   if (error && !notFound) {

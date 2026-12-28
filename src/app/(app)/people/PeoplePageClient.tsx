@@ -13,6 +13,7 @@ import {
   PeopleSearch,
   PeopleFilters,
   PeopleListSkeleton,
+  PersonCard,
   PersonRow,
   PeopleTable,
   ViewToggle,
@@ -141,11 +142,12 @@ export function PeoplePageClient({ initialPeople, allPeople, filterCategories }:
           />
         </div>
 
-        {!complete && (narrowed || total === 0) ? (
-          // A search or a filter needs the full list. Do not show a result from
-          // the first members only.
+        {!complete && (narrowed || total === 0 || showTable) ? (
+          // A search, a filter and the table need the full list. Do not show a
+          // result from the first members only: the table sorts by name, so its
+          // rows would all change, and a sort click would act on 20 rows.
           <div className="mt-4">
-            <PeopleListSkeleton />
+            <PeopleListSkeleton shape={showTable ? 'rows' : 'auto'} />
           </div>
         ) : total === 0 ? (
           <StateMessage title="No people yet" className="mt-4">
@@ -185,11 +187,21 @@ export function PeoplePageClient({ initialPeople, allPeople, filterCategories }:
               <PeopleTable people={filteredPeople} />
             ) : (
               <>
-                <RowList>
+                {/* Both are in the page, and CSS shows one. The width is not known
+                    on the server, so a choice in code would show cards on a phone
+                    for a moment. */}
+                <div className="md:hidden">
+                  <RowList>
+                    {visiblePeople.map((person) => (
+                      <PersonRow key={person.id} person={person} />
+                    ))}
+                  </RowList>
+                </div>
+                <ul className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3 xl:grid-cols-4">
                   {visiblePeople.map((person) => (
-                    <PersonRow key={person.id} person={person} />
+                    <PersonCard key={person.id} person={person} />
                   ))}
-                </RowList>
+                </ul>
                 <LoadMoreButton
                   nextCount={hasMore ? Math.min(PAGE_SIZE, filteredPeople.length - visiblePeople.length) : 0}
                   onLoadMore={loadMore}

@@ -13,7 +13,8 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('posthog-js/react', () => ({ usePostHog: () => null }))
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }))
-vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => true }))
+let mobile = true
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mobile }))
 
 const person = (n: number): PersonListItem => ({
   id: `id-${n}`,
@@ -51,6 +52,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 beforeEach(() => {
   search = ''
+  mobile = true
 })
 
 describe('PeoplePageClient', () => {
@@ -58,7 +60,8 @@ describe('PeoplePageClient', () => {
     const all = deferred<PersonListItem[]>()
     render(<PeoplePageClient initialPeople={people(20)} allPeople={all.promise} filterCategories={[]} />)
 
-    expect(screen.getByText('Member Number1')).toBeInTheDocument()
+    // The row and the card of a member are both in the page. CSS shows one.
+    expect(screen.getAllByText('Member Number1').length).toBeGreaterThan(0)
     expect(screen.getByRole('status')).toHaveTextContent('Loading all people')
     expect(screen.queryByRole('button', { name: /more/i })).not.toBeInTheDocument()
 
@@ -67,7 +70,7 @@ describe('PeoplePageClient', () => {
     })
 
     expect(screen.getByRole('status')).toHaveTextContent('45 people')
-    expect(screen.getByText('Member Number1')).toBeInTheDocument()
+    expect(screen.getAllByText('Member Number1').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /20 more/i })).toBeInTheDocument()
   })
 
@@ -83,7 +86,24 @@ describe('PeoplePageClient', () => {
       all.resolve(people(45))
     })
 
-    expect(screen.getByText('Member Number44')).toBeInTheDocument()
+    expect(screen.getAllByText('Member Number44').length).toBeGreaterThan(0)
+  })
+
+  it('shows the loading shape for the table view until the full directory arrives', async () => {
+    search = 'view=table'
+    mobile = false
+    const all = deferred<PersonListItem[]>()
+    render(<PeoplePageClient initialPeople={people(20)} allPeople={all.promise} filterCategories={[]} />)
+
+    expect(screen.getByRole('status', { name: 'Loading people' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await act(async () => {
+      all.resolve(people(45))
+    })
+
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByText('45 people')).toBeInTheDocument()
   })
 
   it('shows the error page when the full directory does not load', async () => {

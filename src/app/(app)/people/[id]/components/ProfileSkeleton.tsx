@@ -3,9 +3,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PersonFrame } from './PersonFrame'
 
 /** The loading shape of a person's page: the member, then rows. */
-export function ProfileSkeleton() {
+export function ProfileSkeleton({ backUrl }: { backUrl?: string }) {
   return (
-    <PersonFrame>
+    <PersonFrame backUrl={backUrl}>
       <div role="status" aria-label="Loading the profile">
         <div className="mt-2 flex items-center gap-4">
           <Skeleton className="size-12 shrink-0 rounded-full" />

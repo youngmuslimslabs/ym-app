@@ -28,6 +28,8 @@ import { useProfileData } from '@/app/profile/hooks/useProfileData'
 import { PersonalInfoSection } from '@/app/profile/components/PersonalInfoSection'
 import { YMRolesSection } from '@/app/profile/components/YMRolesSection'
 import { YMProjectsSection } from '@/app/profile/components/YMProjectsSection'
+import { useMemberMenu } from '@/hooks/use-member-menu'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { EducationSection } from '@/app/profile/components/EducationSection'
 import { SkillsChipSelector } from '@/app/profile/components/SkillsChipSelector'
 import { SaveButton } from '@/app/profile/components/SaveButton'
@@ -61,7 +63,10 @@ export default function ProfilePage() {
   const [isInitialized, setIsInitialized] = useState(false)
   const [showLogOut, setShowLogOut] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
-  const { signOut } = useAuth()
+  const { user, signOut } = useAuth()
+  const isMobile = useIsMobile()
+  // Only a phone shows the Manage group, so only a phone loads it.
+  const menu = useMemberMenu(user?.id, isMobile)
 
   // Fetch profile data from Supabase
   const { profileData, isLoading, error } = useProfileData()
@@ -264,7 +269,11 @@ export default function ProfilePage() {
       <header className="px-5 pt-6 md:px-8 md:pt-8">
         <div className="mx-auto flex max-w-2xl items-center gap-4">
           <MemberAvatar name={fullName} src={profileData?.avatarUrl} size="lg" />
-          <PageHeader title={fullName || 'Your profile'} description={profileData?.googleEmail || undefined} />
+          <PageHeader
+            className="min-w-0"
+            title={fullName || 'Your profile'}
+            description={profileData?.googleEmail || undefined}
+          />
         </div>
       </header>
 
@@ -306,6 +315,7 @@ export default function ProfilePage() {
                   onRemoveRole={removeRole}
                   entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id), onRemove: (id) => handleEntryRemove('ymRoles', id) }}
                   onEditingChange={onRolesEditing}
+                  blocked={openEditors.projects || openEditors.education}
                 />
               </div>
 
@@ -317,6 +327,7 @@ export default function ProfilePage() {
                   onRemoveProject={removeProject}
                   entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id), onRemove: (id) => handleEntryRemove('ymProjects', id) }}
                   onEditingChange={onProjectsEditing}
+                  blocked={openEditors.roles || openEditors.education}
                 />
               </div>
 
@@ -328,6 +339,7 @@ export default function ProfilePage() {
                   onRemoveEducation={removeEducation}
                   entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id), onRemove: (id) => handleEntryRemove('education', id) }}
                   onEditingChange={onEducationEditing}
+                  blocked={openEditors.roles || openEditors.projects}
                 />
               </div>
 
@@ -340,6 +352,36 @@ export default function ProfilePage() {
             </>
           )}
 
+          {/* A phone has no side menu, so these links are here. */}
+          {isMobile && (menu.conferences.length > 0 || menu.isAdmin) && (
+            <PageSection title="Manage">
+              <RowList>
+                {menu.conferences.map((c) => (
+                  <ListRow
+                    key={c.id}
+                    title={c.name}
+                    detail="Conference schedule"
+                    onClick={() => handleNavigationAttempt(`/conferences/${c.id}`)}
+                  />
+                ))}
+                {menu.isAdmin && (
+                  <>
+                    <ListRow
+                      title="Admin: conferences"
+                      detail="Schedules, attendees and feedback"
+                      onClick={() => handleNavigationAttempt('/admin/conferences')}
+                    />
+                    <ListRow
+                      title="Admin tools"
+                      detail="User sync"
+                      onClick={() => handleNavigationAttempt('/admin')}
+                    />
+                  </>
+                )}
+              </RowList>
+            </PageSection>
+          )}
+
           <PageSection title="Account">
             <RowList>
               <ListRow title="Share feedback" detail="Opens WhatsApp" href={FEEDBACK_URL} />
@@ -350,7 +392,8 @@ export default function ProfilePage() {
                 onClick={() => handleNavigationAttempt('/design')}
               />
             </RowList>
-            <Button variant="destructive" className="mt-4" onClick={() => setShowLogOut(true)}>
+            {/* On desktop, Log out is in the member menu of the side menu. */}
+            <Button variant="destructive" className="mt-4 md:hidden" onClick={() => setShowLogOut(true)}>
               Log out
             </Button>
           </PageSection>

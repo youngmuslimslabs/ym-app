@@ -18,10 +18,16 @@ interface PageHeaderProps {
  */
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   return (
-    <header className={cn('flex items-start justify-between gap-4', className)}>
+    <header
+      className={cn(
+        // On a phone the actions go under the title, so a long title has the full width.
+        'flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4',
+        className,
+      )}
+    >
       <div className="min-w-0 space-y-1">
         <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">{title}</h1>
-        {description && <p className="text-muted-foreground">{description}</p>}
+        {description && <p className="text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

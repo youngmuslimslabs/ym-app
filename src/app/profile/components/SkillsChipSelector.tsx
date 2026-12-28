@@ -68,6 +68,11 @@ export const SKILLS = [
 
 const SKILL_LABEL = new Map<string, string>(SKILLS.map((s) => [s.id, s.label]))
 
+/** The name to show for a stored skill. A skill that the member added shows as typed. */
+export function skillLabel(id: string): string {
+  return SKILL_LABEL.get(id) ?? id
+}
+
 interface SkillsChipSelectorProps {
   selectedSkills: string[]
   onToggle: (skillId: string) => void
@@ -107,7 +112,7 @@ export function SkillsChipSelector({
           {selectedSkills.map((id) => (
             <li key={id}>
               <Badge variant="outline" className="px-3 py-1.5 text-sm font-medium">
-                {SKILL_LABEL.get(id) ?? id}
+                {skillLabel(id)}
               </Badge>
             </li>
           ))}

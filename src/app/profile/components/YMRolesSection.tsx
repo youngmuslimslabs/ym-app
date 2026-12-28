@@ -73,6 +73,8 @@ interface YMRolesSectionProps {
   /** With it, each entry has its own Save and Cancel, and saves on its own. */
   entrySave?: EntrySave<YMRoleEntry>
   onEditingChange?: (editing: boolean) => void
+  /** True while an entry of a different section has changes that are not saved. */
+  blocked?: boolean
 }
 
 export function YMRolesSection({
@@ -83,6 +85,7 @@ export function YMRolesSection({
   showErrors = false,
   entrySave,
   onEditingChange,
+  blocked,
 }: YMRolesSectionProps) {
   const { isEditable } = useProfileMode()
   const { setExpandedId, add, cardProps, hasDraft, addButtonId } = useEntryEditing({
@@ -91,6 +94,7 @@ export function YMRolesSection({
     canSave: roleSavable,
     entrySave,
     onEditingChange,
+  blocked,
   })
 
   // When errors are revealed, open the first incomplete entry so the error is

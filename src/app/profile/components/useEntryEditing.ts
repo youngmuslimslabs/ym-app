@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 /** Lets a list section save one entry at a time. Without it, the page saves. */
 export interface EntrySave<T extends { id: string }> {
@@ -23,6 +24,8 @@ interface Options<T extends { id: string }> {
   entrySave?: EntrySave<T>
   /** Tells the page that an open entry has changes and its own Save button. */
   onEditingChange?: (editing: boolean) => void
+  /** True while an entry of a different section has changes that are not saved. */
+  blocked?: boolean
 }
 
 const focusById = (id: string) => {
@@ -38,6 +41,9 @@ const focusById = (id: string) => {
  *   saves it or cancels it. It has no header to close, so it cannot go away
  *   by accident.
  * - While a new entry is not saved, the Add button stays away.
+ * - One entry is in edit at a time. An entry Save writes the whole profile,
+ *   so a second entry with changes would be saved with it. An entry with
+ *   changes stays open until Save or Cancel, and no other entry opens.
  */
 export function useEntryEditing<T extends { id: string }>({
   entries,
@@ -45,6 +51,7 @@ export function useEntryEditing<T extends { id: string }>({
   canSave = hasMainField,
   entrySave,
   onEditingChange,
+  blocked = false,
 }: Options<T>) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -83,13 +90,36 @@ export function useEntryEditing<T extends { id: string }>({
     onEditingChangeRef.current?.(editing)
   }, [editing])
 
-  const toggle = (id: string) => setExpandedId(expandedId === id ? null : id)
+  // The entry of this section that has changes: a new one, or the open one.
+  const editingEntry = entrySave
+    ? (entries.find((e) => isNew(e)) ?? (openEntry && isDirty(openEntry) ? openEntry : undefined))
+    : undefined
+
+  /** False, with a message, while a different entry has changes that are not saved. */
+  const mayOpen = (id?: string) => {
+    if (!blocked && (!editingEntry || editingEntry.id === id)) return true
+    toast('Save or cancel your open changes first.')
+    if (editingEntry) focusById(headerId(editingEntry.id))
+    return false
+  }
+
+  // An entry of a different section now has changes. Close a clean entry that
+  // is open here, so that it cannot get changes too.
+  const openIsClean = Boolean(openEntry && !editingEntry)
+  useEffect(() => {
+    if (blocked && openIsClean) setExpandedId(null)
+  }, [blocked, openIsClean])
+
+  const toggle = (id: string) => {
+    if (expandedId !== id && !mayOpen(id)) return
+    setExpandedId(expandedId === id ? null : id)
+  }
 
   /** Adds an entry, or opens the new one that is not saved yet. */
   const add = (onAdd: () => void) => {
     const draft = entrySave ? entries.find((e) => !savedOf(e.id)) : undefined
     if (draft) setExpandedId(draft.id)
-    else onAdd()
+    else if (mayOpen()) onAdd()
   }
 
   const cardProps = (entry: T) => {
@@ -97,9 +127,9 @@ export function useEntryEditing<T extends { id: string }>({
     const fresh = isNew(entry)
     return {
       headerId: headerId(entry.id),
-      // A new entry is open until Save or Cancel.
+      // A new entry, or an entry with changes, is open until Save or Cancel.
       isExpanded: fresh || expandedId === entry.id,
-      locked: fresh,
+      locked: fresh || (Boolean(entrySave) && expandedId === entry.id && dirty),
       onToggle: () => toggle(entry.id),
       isNew: fresh,
       // A saved entry: Remove asks first, then removes and saves at once.

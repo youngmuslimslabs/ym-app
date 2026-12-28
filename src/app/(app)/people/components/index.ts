@@ -1,4 +1,5 @@
 export { PersonRow } from './PersonRow'
+export { PersonCard } from './PersonCard'
 export { PeopleListSkeleton } from './PeopleListSkeleton'
 export { PeopleSearch } from './PeopleSearch'
 export { PeopleFilters } from './PeopleFilters'

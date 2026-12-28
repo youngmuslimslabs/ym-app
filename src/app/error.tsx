@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
+import { startTransition, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { usePostHog } from 'posthog-js/react'
 import { ErrorFallbackCard } from '@/components/ErrorFallbackCard'
 import { OfflineState } from '@/components/layout/screen-states'
@@ -14,6 +15,15 @@ interface ErrorProps {
 export default function Error({ error, reset }: ErrorProps) {
   const posthog = usePostHog()
   const online = useOnline()
+  const router = useRouter()
+
+  // reset() alone shows the same server result again. refresh() asks the
+  // server again, so a failure that is over (a permission check) can recover.
+  const retry = () =>
+    startTransition(() => {
+      router.refresh()
+      reset()
+    })
 
   useEffect(() => {
     console.error('Route error:', error)
@@ -24,7 +34,7 @@ export default function Error({ error, reset }: ErrorProps) {
   }, [error, posthog])
 
   // With no connection, the cause is known: say so in place of the general error.
-  if (!online) return <OfflineState onRetry={reset} />
+  if (!online) return <OfflineState onRetry={retry} />
 
-  return <ErrorFallbackCard onReset={reset} error={error} />
+  return <ErrorFallbackCard onReset={retry} error={error} />
 }

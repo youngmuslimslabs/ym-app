@@ -1,6 +1,9 @@
 import Link from 'next/link'
+import { Calendar, MapPin } from 'lucide-react'
 
+import { DarkHeader } from '@/components/layout/dark-header'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import type { UpcomingAttendance } from '@/lib/supabase/queries'
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' })
@@ -50,14 +53,14 @@ export function HomeHeader({ conference, neighborNetName, subregionName, roles }
       : null
 
   return (
-    <header className="bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
-      <div className="mx-auto max-w-3xl">
+    <DarkHeader contentClassName="mx-auto max-w-3xl">
         {conference ? (
           <>
             <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
               {conference.name}
             </h1>
-            <p className="mt-2 text-background/80">
+            <p className="mt-3 flex items-center gap-2 text-background/80">
+              <Icon icon={Calendar} size="sm" />
               {conference.isLive && <span className="font-semibold text-background">Live now, </span>}
               {formatConferenceDateRange(conference.startDate, conference.endDate)}
             </p>
@@ -74,11 +77,15 @@ export function HomeHeader({ conference, neighborNetName, subregionName, roles }
             <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
               {place ?? 'No NeighborNet yet'}
             </h1>
-            {placeLine && <p className="mt-2 text-background/80">{placeLine}</p>}
-            {roleLine && <p className="mt-2 text-background/80">{roleLine}</p>}
+            {placeLine && (
+              <p className="mt-3 flex items-center gap-2 text-background/80">
+                <Icon icon={MapPin} size="sm" />
+                {placeLine}
+              </p>
+            )}
+            {roleLine && <p className="mt-3 font-semibold">{roleLine}</p>}
           </>
         )}
-      </div>
-    </header>
+    </DarkHeader>
   )
 }

@@ -101,6 +101,8 @@ interface EducationSectionProps {
   /** With it, each entry has its own Save and Cancel, and saves on its own. */
   entrySave?: EntrySave<EducationEntry>
   onEditingChange?: (editing: boolean) => void
+  /** True while an entry of a different section has changes that are not saved. */
+  blocked?: boolean
 }
 
 export function EducationSection({
@@ -110,6 +112,7 @@ export function EducationSection({
   onRemoveEducation,
   entrySave,
   onEditingChange,
+  blocked,
 }: EducationSectionProps) {
   const { isEditable } = useProfileMode()
   const { add, cardProps, hasDraft, addButtonId } = useEntryEditing({
@@ -117,6 +120,7 @@ export function EducationSection({
     hasMainField: educationHasSchool,
     entrySave,
     onEditingChange,
+  blocked,
   })
   const universities = useUniversityOptions(isEditable)
 

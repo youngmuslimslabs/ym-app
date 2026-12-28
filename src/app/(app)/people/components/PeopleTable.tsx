@@ -9,10 +9,11 @@ import {
   getSortedRowModel,
   getPaginationRowModel,
   flexRender,
+  type Column,
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowUpDown, ArrowUp, ArrowDown, Search } from 'lucide-react'
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -22,11 +23,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { MemberAvatar } from '@/components/member-avatar'
+import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
 import type { PersonListItem } from '../types'
-import { ROLE_CATEGORY_ICONS, ROLE_CATEGORY_VARIANTS } from '../constants'
 
 // Column ids managed by this component. `hiddenColumns` accepts any of these.
 type DefaultColumnId = 'name' | 'roles' | 'region' | 'subregion' | 'skills'
@@ -56,6 +58,36 @@ interface PeopleTableProps {
   trailingColumn?: ColumnDef<PersonListItem>
 }
 
+/**
+ * A fixed width for each column, so the table does not move when the sort or
+ * the page changes. Roles and skills share the space that is left.
+ */
+const COLUMN_WIDTH: Record<string, string> = {
+  select: 'w-12',
+  name: 'w-[28%]',
+  region: 'w-[13%]',
+  subregion: 'w-[17%]',
+}
+
+/** The header of a column that sorts. Same text as a plain header. */
+function SortHeader({ column, label }: { column: Column<PersonListItem>; label: string }) {
+  const sorted = column.getIsSorted()
+  return (
+    <button
+      type="button"
+      onClick={() => column.toggleSorting(sorted === 'asc')}
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {label}
+      <Icon
+        icon={sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown}
+        size="sm"
+        className={sorted ? 'text-foreground' : 'opacity-50'}
+      />
+    </button>
+  )
+}
+
 export function PeopleTable({
   people,
   selection,
@@ -73,25 +105,7 @@ export function PeopleTable({
       {
         id: 'name',
         accessorFn: (row) => `${row.firstName} ${row.lastName}`,
-        header: ({ column }) => {
-          const isSorted = column.getIsSorted()
-          return (
-            <Button
-              variant="ghost"
-              className="-ml-3 h-8 font-medium"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-            >
-              Name
-              {isSorted === 'asc' ? (
-                <ArrowUp className="ml-2 h-3.5 w-3.5" />
-              ) : isSorted === 'desc' ? (
-                <ArrowDown className="ml-2 h-3.5 w-3.5" />
-              ) : (
-                <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-              )}
-            </Button>
-          )
-        },
+        header: ({ column }) => <SortHeader column={column} label="Name" />,
         cell: ({ row }) => {
           const person = row.original
           return (
@@ -107,8 +121,8 @@ export function PeopleTable({
                   {person.firstName} {person.lastName}
                 </span>
                 {!person.isClaimed && (
-                  <span className="ml-2 text-xs text-muted-foreground/60 italic">
-                    Not yet joined
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    Not joined yet
                   </span>
                 )}
               </div>
@@ -121,17 +135,10 @@ export function PeopleTable({
         accessorFn: (row) => row.roles.map((r) => r.name).join(', '),
         header: 'Roles',
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1 max-w-[280px]">
+          <div className="flex flex-wrap gap-1">
             {row.original.roles.map((role, i) => {
-              const Icon = ROLE_CATEGORY_ICONS[role.category]
-              const variant = ROLE_CATEGORY_VARIANTS[role.category] ?? 'outline'
               return (
-                <Badge
-                  key={`${role.id}-${i}`}
-                  variant={variant}
-                  className="gap-1 px-2 py-0.5 text-[11px] font-medium"
-                >
-                  {Icon && <Icon className="h-3 w-3 opacity-70" aria-hidden="true" />}
+                <Badge key={`${role.id}-${i}`} variant="outline" className="text-xs font-medium">
                   {role.name}
                 </Badge>
               )
@@ -143,49 +150,13 @@ export function PeopleTable({
       {
         id: 'region',
         accessorFn: (row) => row.region?.name ?? '',
-        header: ({ column }) => {
-          const isSorted = column.getIsSorted()
-          return (
-            <Button
-              variant="ghost"
-              className="-ml-3 h-8 font-medium"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-            >
-              Region
-              {isSorted === 'asc' ? (
-                <ArrowUp className="ml-2 h-3.5 w-3.5" />
-              ) : isSorted === 'desc' ? (
-                <ArrowDown className="ml-2 h-3.5 w-3.5" />
-              ) : (
-                <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-              )}
-            </Button>
-          )
-        },
+        header: ({ column }) => <SortHeader column={column} label="Region" />,
         cell: ({ row }) => row.original.region?.name ?? '—',
       },
       {
         id: 'subregion',
         accessorFn: (row) => row.subregion?.name ?? '',
-        header: ({ column }) => {
-          const isSorted = column.getIsSorted()
-          return (
-            <Button
-              variant="ghost"
-              className="-ml-3 h-8 font-medium"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-            >
-              Subregion
-              {isSorted === 'asc' ? (
-                <ArrowUp className="ml-2 h-3.5 w-3.5" />
-              ) : isSorted === 'desc' ? (
-                <ArrowDown className="ml-2 h-3.5 w-3.5" />
-              ) : (
-                <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-              )}
-            </Button>
-          )
-        },
+        header: ({ column }) => <SortHeader column={column} label="Subregion" />,
         cell: ({ row }) => row.original.subregion?.name ?? '—',
       },
       {
@@ -194,7 +165,7 @@ export function PeopleTable({
         header: 'Skills',
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
-            {row.original.skills.slice(0, 3).join(' • ') || '—'}
+            {row.original.skills.slice(0, 3).join(', ') || '—'}
           </span>
         ),
         enableSorting: false,
@@ -249,29 +220,25 @@ export function PeopleTable({
     },
   })
 
-  if (people.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <div className="mb-4 rounded-full bg-muted/50 p-4">
-          <Search className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <h3 className="text-lg font-medium text-foreground mb-1">No people found</h3>
-        <p className="text-sm text-muted-foreground max-w-xs">
-          Try adjusting your search or filters to find what you&apos;re looking for.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border bg-card">
-        <Table>
+      <div className="border-y">
+        <Table className="table-fixed">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    className={cn('text-sm font-medium text-muted-foreground', COLUMN_WIDTH[header.column.id])}
+                    aria-sort={
+                      header.column.getIsSorted() === 'asc'
+                        ? 'ascending'
+                        : header.column.getIsSorted() === 'desc'
+                          ? 'descending'
+                          : undefined
+                    }
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -324,7 +291,7 @@ export function PeopleTable({
                   className={className}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="[overflow-wrap:anywhere]">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

@@ -1,6 +1,6 @@
 # YM App — Product Roadmap
 
-## 2026-12-28 — Redesign: new brand look (PRs #134 to #143)
+## 2026-12-28 — Redesign: new brand look (PRs #134 to #146)
 
 The app moves to the brand kit look: Royal, Obsidian, Snow and Jade; Figtree and Boldonse; square controls; rows in place of cards; compact page headers; a four-icon phone bar. The rules are in `CLAUDE.md`, `docs/technical/brand-tokens.md` and the live `/design` page.
 
@@ -30,13 +30,16 @@ All were verified with type check, lint and Vitest in CI. **None of the signed-i
 
   - Profile edit rules, decided by the owner on 2026-12-28: each role, project and school has its own Save and Cancel; a new entry stays open until Save or Cancel; Remove asks first, then removes and saves at once; an end date before the start date is blocked; the date of birth is typed as MM/DD/YYYY; the save bar looks raised.
 
+- ✅ **[DONE]** #144 Failed removals of a role or project report a failed save. A changed project needs a start date. Verified: CI and an independent review.
+- ✅ **[DONE]** #145 Owner answers from #143: `/profile` inside the app shell with a guard for unsaved changes, Log out asks first, focus tags as chips, "Add" on empty fields, Go live as an outline button. Verified: CI, an independent review, the owner's look at a local build.
+- ✅ **[DONE]** #146 People and the person page rebuilt without role state: rows, one filter panel for phone and desktop, a fixed-width table, separate not-found and failed-load states. Verified: CI, an independent review, the owner's look at a local build.
+
 **Still open for the redesign:**
 
-- **[BLOCKED on #123]** People, Person (`/people/[id]` page frame, not-found and skeleton), roles screens, onboarding step 3. They show role state, so they wait for #123 (verified roles), which waits on its author.
+- **[IN PROGRESS]** Slow page loads: a separate task measures the middleware and the page queries, then fixes the largest causes. `/people` loads the full directory on each visit.
+- **[OPEN]** A failed load of the People list looks the same as an empty list (`fetchPeopleForDirectory` returns `[]` on an error).
+- **[BLOCKED on #123]** Role state on People and the person page (waiting and verified labels, highest verified role first), the role request screens, onboarding step 3. They wait for #123 (verified roles), which waits on its author.
 - **[OPEN]** A signed-in browser check of all rebuilt screens at 375, 393, 430 and 1280px, as a member and as an admin.
-- **[OPEN]** `SyncGoogleUsersButton` and the people components still use old icons and sizes (out of scope until the People work).
-- **[OPEN]** The 14 questions for the owner in the text of #143 are not answered.
-- **[OPEN]** The `/profile` page is outside the app shell, so it does not show the offline line or the session-ended prompt.
 
 ## 2026-12-27 — Fixes and tests merged before the redesign (PRs #128 to #133)
 

@@ -103,7 +103,8 @@
 }
 
 /* Brand shape: the organic blob of the brand kit, used as a mask. Only for
-   doorway screens (Login, the legal page) and success moments. */
+   doorway screens (Login, the legal page), success moments and the large
+   dark header of Home and the conference schedule. */
 .brand-shape {
   position: absolute;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
+import { DarkHeader } from '@/components/layout/dark-header'
 import { Icon } from '@/components/ui/icon'
 import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
@@ -207,7 +208,7 @@ export function ScheduleContent({ initialView }: Props) {
     // day headers below (#68).
     <div className="overflow-x-clip">
       {/* The large dark header: this screen is the member's event. */}
-      <header className="bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
+      <DarkHeader>
         <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">{conference.name}</h1>
         {conference.tagline && <p className="mt-2 text-background/80">{conference.tagline}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-background/80">
@@ -222,7 +223,7 @@ export function ScheduleContent({ initialView }: Props) {
             </span>
           )}
         </div>
-      </header>
+      </DarkHeader>
 
       <ConferenceOnboardingBanner conferenceId={conference.id} />
 

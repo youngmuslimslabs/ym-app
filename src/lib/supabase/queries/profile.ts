@@ -160,6 +160,12 @@ export async function fetchUserProfileById(userId: string): Promise<{
     if (membershipResult.error) {
       console.error('Error fetching membership:', membershipResult.error)
     }
+    // A part that did not load must not show as "none". The form saves the
+    // whole profile, so an empty list here would delete the member's real rows.
+    const partError = rolesResult.error ?? projectsResult.error ?? membershipResult.error
+    if (partError) {
+      return { data: null, error: `Failed to fetch profile: ${partError.message}` }
+    }
 
     // Get subregion from neighbor_net if membership exists
     let subregionId: string | undefined

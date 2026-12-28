@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
+import { Icon } from '@/components/ui/icon'
 import {
   Select,
   SelectContent,
@@ -82,7 +83,7 @@ export function ResponsiveSelect({
             )}
           >
             <span className="line-clamp-1">{selected ? selected.label : placeholder}</span>
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+            <Icon icon={ChevronDown} size="sm" className="opacity-50" />
           </Button>
         </DialogTrigger>
         <DialogContent

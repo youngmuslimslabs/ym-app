@@ -25,7 +25,7 @@ const NOT_FOUND_PATTERNS = /(not\s+found|no\s+rows|missing\s+row)/i
 const SERVER_PATTERNS = /(internal\s+server|service\s+unavailable|bad\s+gateway)/i
 
 const FALLBACK_GENERIC =
-  'Something went sideways. Your work is saved — try again or reload.'
+  'That did not work. Try again, or reload the page.'
 const fallbackForAction = (action: string) =>
   `Couldn't ${action}. Try again, or reload if it persists.`
 
@@ -106,7 +106,7 @@ export function toUserMessage(err: unknown, ctx?: UserMessageContext): string {
     return 'Your session expired. Sign in again to keep going.'
   }
   if (isNetworkFailure(e)) {
-    return "Couldn't reach our servers — your changes are still here. Try again?"
+    return "Couldn't reach our servers. Your changes are still here. Try again."
   }
   if (isPermissionFailure(e)) {
     return "You don't have access to do that. Reach out to an admin if that's not right."
@@ -116,7 +116,7 @@ export function toUserMessage(err: unknown, ctx?: UserMessageContext): string {
   }
   if (isConstraintViolation(e)) {
     return ctx?.action
-      ? `Couldn't ${ctx.action} — some of the input doesn't fit. Double-check and try again.`
+      ? `Couldn't ${ctx.action}. Some of the input doesn't fit. Check it, then try again.`
       : "Some of the input doesn't fit. Double-check and try again."
   }
   if (isNotFound(e)) {

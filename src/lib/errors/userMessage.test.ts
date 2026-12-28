@@ -4,22 +4,22 @@ import { toUserMessage } from './userMessage'
 describe('toUserMessage', () => {
   describe('non-classifiable inputs fall back', () => {
     it('null with no action', () => {
-      expect(toUserMessage(null)).toMatch(/went sideways/i)
+      expect(toUserMessage(null)).toMatch(/that did not work/i)
     })
     it('undefined with no action', () => {
-      expect(toUserMessage(undefined)).toMatch(/went sideways/i)
+      expect(toUserMessage(undefined)).toMatch(/that did not work/i)
     })
     it('empty string with no action', () => {
-      expect(toUserMessage('')).toMatch(/went sideways/i)
+      expect(toUserMessage('')).toMatch(/that did not work/i)
     })
     it('number with no action', () => {
-      expect(toUserMessage(42)).toMatch(/went sideways/i)
+      expect(toUserMessage(42)).toMatch(/that did not work/i)
     })
     it('plain Error with no signal, no action', () => {
-      expect(toUserMessage(new Error('something weird'))).toMatch(/went sideways/i)
+      expect(toUserMessage(new Error('something weird'))).toMatch(/that did not work/i)
     })
     it('empty object with no action', () => {
-      expect(toUserMessage({})).toMatch(/went sideways/i)
+      expect(toUserMessage({})).toMatch(/that did not work/i)
     })
     it('action context shifts fallback away from "your work is saved"', () => {
       // For non-data flows like sign-in, "your work is saved" is nonsensical.

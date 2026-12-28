@@ -53,6 +53,7 @@ import { FEEDBACK_URL } from '@/lib/feedback'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { isSectionActive } from '@/components/layout/bottom-nav'
 import { PRIMARY_NAV } from '@/components/layout/nav-items'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 export function AppSidebar() {
@@ -179,7 +180,7 @@ export function AppSidebar() {
             onClick={() => setOpenMobile(false)}
             className="absolute right-1 top-1/2 -translate-y-1/2 text-sidebar-foreground/70 hover:text-sidebar-foreground"
           >
-            <X className="h-4 w-4" />
+            <Icon icon={X} size="sm" />
             <span className="sr-only">Close sidebar</span>
           </Button>
         )}
@@ -371,7 +372,7 @@ export function AppSidebar() {
                     />
                     {/* Name with inline chevron */}
                     <span className="truncate font-semibold max-w-[100px]">{capitalizedName}</span>
-                    <ChevronUp className="ml-auto h-4 w-4 shrink-0" />
+                    <Icon icon={ChevronUp} size="sm" className="ml-auto" />
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
@@ -381,7 +382,7 @@ export function AppSidebar() {
                   sideOffset={4}
                 >
                   <DropdownMenuItem onClick={handleViewProfile} className="text-sm">
-                    <User className="mr-2 h-3.5 w-3.5" />
+                    <Icon icon={User} size="sm" className="mr-2" />
                     View profile
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleFeedback} className="text-sm">
@@ -389,7 +390,7 @@ export function AppSidebar() {
                     Share feedback
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleSignOut} className="text-sm">
-                    <LogOut className="mr-2 h-3.5 w-3.5" />
+                    <Icon icon={LogOut} size="sm" className="mr-2" />
                     Log out
                   </DropdownMenuItem>
                 </DropdownMenuContent>

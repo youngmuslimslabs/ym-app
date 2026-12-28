@@ -6,6 +6,7 @@ import { usePostHog } from 'posthog-js/react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 interface PeopleSearchProps {
@@ -44,7 +45,7 @@ export function PeopleSearch({
 
   return (
     <div className="relative min-w-0 flex-1 md:max-w-sm">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <Icon icon={Search} size="sm" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="text"
         value={value}
@@ -66,7 +67,7 @@ export function PeopleSearch({
           )}
           tabIndex={value ? 0 : -1}
         >
-          <X className="h-3.5 w-3.5" />
+          <Icon icon={X} size="sm" />
           <span className="sr-only">Clear the search</span>
         </Button>
       </Tip>

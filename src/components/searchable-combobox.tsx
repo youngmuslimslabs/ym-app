@@ -6,6 +6,7 @@ import { Check, ChevronsUpDown, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
+import { Icon } from '@/components/ui/icon'
 import {
   Command,
   CommandEmpty,
@@ -138,7 +139,7 @@ export function SearchableCombobox({
       )}
     >
       {displayValue || placeholder}
-      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      <Icon icon={ChevronsUpDown} size="sm" className="ml-2 opacity-50" />
     </Button>
   )
 
@@ -162,7 +163,7 @@ export function SearchableCombobox({
               onClick={handleAddCustom}
               className="flex w-full items-center gap-2 px-2 py-1.5 text-sm hover:bg-accent rounded-sm cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Icon icon={Plus} size="sm" />
               Add &ldquo;{search}&rdquo;
             </button>
           </CommandEmpty>
@@ -192,7 +193,7 @@ export function SearchableCombobox({
           ))}
           {allowCustom && search && !exactMatch && filteredOptions.length > 0 && (
             <CommandItem onSelect={handleAddCustom} className="border-t">
-              <Plus className="mr-2 h-4 w-4" />
+              <Icon icon={Plus} size="sm" className="mr-2" />
               Add &ldquo;{search}&rdquo;
             </CommandItem>
           )}

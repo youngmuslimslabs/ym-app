@@ -5,6 +5,7 @@ import { Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Icon } from '@/components/ui/icon'
 
 interface Props {
   // Existing feedback if the user has already rated; toggles "edit mode" copy
@@ -71,7 +72,7 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
                   filled ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Star className={cn('h-8 w-8', popped && rating === n && 'choice-pop')} fill={filled ? 'currentColor' : 'none'} />
+                <Icon icon={Star} size="lg" className={cn('size-8', popped && rating === n && 'choice-pop')} fill={filled ? 'currentColor' : 'none'} />
               </button>
             )
           })}

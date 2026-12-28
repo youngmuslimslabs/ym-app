@@ -1,12 +1,16 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
+
 import { MemberAvatar } from '@/components/member-avatar'
 import { AppSidebar } from '@/components/app-sidebar'
 import { YMWordmark } from '@/components/brand/ym-logo'
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
+import { useOnline } from '@/hooks/use-online'
 
 import { BottomNav } from './bottom-nav'
+import { SessionEndedState } from './screen-states'
 
 interface AppShellProps {
   children: React.ReactNode
@@ -51,13 +55,33 @@ function PhoneTopRow() {
  *
  * - Phone: a top row, and a bottom bar with the four main sections.
  * - Desktop: a side menu that collapses to icons. State is kept in a cookie.
+ * - Offline: a line at the top says so. The page stays, because it can still be read.
+ * - Session ended: the page gives way to a prompt to sign in again.
  */
 export function AppShell({ children }: AppShellProps) {
+  const { sessionEnded } = useAuth()
+  const online = useOnline()
+  const pathname = usePathname()
+
+  if (sessionEnded) {
+    return (
+      <SessionEndedState
+        // A full page load, so the server reads the new state of the session.
+        onSignIn={() => window.location.assign(`/login/?next=${encodeURIComponent(pathname)}`)}
+      />
+    )
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
         <PhoneTopRow />
+        {!online && (
+          <p role="status" className="bg-foreground px-5 py-2 text-sm font-medium text-background md:px-8">
+            You are offline. Some things will not load or save.
+          </p>
+        )}
         {/* Space at the bottom on a phone, so the bar does not cover content. */}
         <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
           {/* The profile-completion strip + action gate (AppCompletion) is

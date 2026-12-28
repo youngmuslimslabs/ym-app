@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { PageHeader, PageSection } from '@/components/layout/page-header'
+import { NoAccessState, OfflineState, SessionEndedState } from '@/components/layout/screen-states'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
@@ -26,6 +27,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SquareAlert } from '@/components/ui/square-alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -196,8 +198,12 @@ export function DesignKit() {
           <Icon icon={Search} size="lg" label="Search, 24" />
           <Icon icon={Check} size="lg" className="text-success" label="Done" />
           <Icon icon={ChevronRight} className="text-muted-foreground" label="Open" />
+          <Icon icon={SquareAlert} className="text-destructive" label="Alert" />
         </div>
-        <p className="text-sm text-muted-foreground">Lucide only. Sizes 16, 20, 24. A 2px stroke with square ends.</p>
+        <p className="text-sm text-muted-foreground">
+          Lucide only. Sizes 16, 20, 24. A 2px stroke with square ends. An alert is the mark in a square, and a done
+          state is a plain check.
+        </p>
       </Section>
 
       <Section title="Messages">
@@ -298,6 +304,17 @@ export function DesignKit() {
         </StateMessage>
         <p className="text-sm text-muted-foreground">
           &quot;Nothing to show&quot; and &quot;it failed&quot; never look the same. An error says what to do next.
+        </p>
+      </Section>
+
+      <Section title="Whole-screen states">
+        <div className="space-y-8 border p-5">
+          <OfflineState fill={false} onRetry={() => toast('Trying again')} />
+          <SessionEndedState fill={false} onSignIn={() => toast('The real screen opens Login')} />
+          <NoAccessState fill={false} onGoHome={() => toast('The real screen opens Home')} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Offline, session ended and no access. Each takes the place of a whole screen, and each has one action.
         </p>
       </Section>
 

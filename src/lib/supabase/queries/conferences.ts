@@ -9,6 +9,29 @@ export interface UpcomingAttendance {
   isLive: boolean
 }
 
+interface ConferenceDates {
+  id: string
+  name: string
+  start_date: string
+  end_date: string
+}
+
+/**
+ * The conference that starts first. Two conferences can start on the same
+ * day, so the end date, the name and the id decide after that. The result
+ * does not depend on the order of the rows from the database.
+ */
+export function pickMostImminent<T extends ConferenceDates>(conferences: T[]): T | null {
+  const sorted = [...conferences].sort(
+    (x, y) =>
+      x.start_date.localeCompare(y.start_date) ||
+      x.end_date.localeCompare(y.end_date) ||
+      x.name.localeCompare(y.name) ||
+      x.id.localeCompare(y.id),
+  )
+  return sorted[0] ?? null
+}
+
 /**
  * Fetch the current user's most-imminent published conference within
  * the next 30 days, or null if there isn't one.
@@ -51,10 +74,7 @@ export async function fetchUpcomingAttendance(): Promise<UpcomingAttendance | nu
     return null
   }
 
-  // The most imminent conference first.
-  const data = (rows ?? [])
-    .map((r) => r.conferences)
-    .sort((x, y) => x.start_date.localeCompare(y.start_date))[0]
+  const data = pickMostImminent((rows ?? []).map((r) => r.conferences))
   if (!data) return null
 
   const isLive = data.start_date <= todayIso && todayIso <= data.end_date

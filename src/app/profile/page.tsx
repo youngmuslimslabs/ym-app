@@ -93,8 +93,19 @@ export default function ProfilePage() {
   const saveBlocker = profileSaveBlocker(formData, originalData)
 
   // Wrapper for saveForm that throws on error (for FloatingSaveBar error handling)
+  // One save at a time, for the save bar, an entry Save and a Remove. Two saves
+  // together can write a row again after it was removed.
+  const entrySaving = useRef(false)
+
   const handleSave = async () => {
-    const result = await saveForm()
+    if (entrySaving.current) throw new Error('A save is in progress. Try again.')
+    entrySaving.current = true
+    let result: Awaited<ReturnType<typeof saveForm>>
+    try {
+      result = await saveForm()
+    } finally {
+      entrySaving.current = false
+    }
     if (!result.success) {
       try {
         posthog?.captureException(new Error(result.error ?? 'Profile save failed'), { context: 'profile_save' })
@@ -118,15 +129,15 @@ export default function ProfilePage() {
 
   // An entry Save writes the whole form. So it follows the same rule as the
   // save bar: a different entry with no main field or with wrong dates stops it.
-  // One save at a time.
-  const entrySaving = useRef(false)
   const handleEntrySave = async (): Promise<boolean> => {
-    if (entrySaving.current) return false
+    if (entrySaving.current) {
+      toast.error('A save is in progress. Try again.')
+      return false
+    }
     if (saveBlocker) {
       toast.error(saveBlocker)
       return false
     }
-    entrySaving.current = true
     try {
       await handleSave()
       toast.success('Saved')
@@ -134,14 +145,15 @@ export default function ProfilePage() {
     } catch (error) {
       toast.error(toUserMessage(error instanceof Error ? error.message : undefined, { action: 'save your profile' }))
       return false
-    } finally {
-      entrySaving.current = false
     }
   }
 
   // Remove on a saved entry: the member confirmed, so remove it and save at once.
   const handleEntryRemove = async (list: EntryListKey, id: string): Promise<boolean> => {
-    if (entrySaving.current) return false
+    if (entrySaving.current) {
+      toast.error('A save is in progress. Try again.')
+      return false
+    }
     const next = { ...formData, [list]: ((formData[list] ?? []) as { id: string }[]).filter((e) => e.id !== id) }
     const blocker = profileSaveBlocker(next, originalData)
     if (blocker) {

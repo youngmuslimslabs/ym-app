@@ -103,9 +103,17 @@ export function PersonalInfoSection({
         </div>
       ) : (
         <DetailRows>
-          <DetailRow label="Phone number" value={phoneNumber} />
-          <DetailRow label="Personal email" value={personalEmail} />
-          {googleEmail && <DetailRow label="YM email" value={googleEmail} />}
+          <DetailRow
+            label="Phone number"
+            value={phoneNumber}
+            href={phoneNumber ? `tel:${phoneNumber.replace(/[^+\d]/g, '')}` : undefined}
+          />
+          <DetailRow
+            label="Personal email"
+            value={personalEmail}
+            href={personalEmail ? `mailto:${personalEmail}` : undefined}
+          />
+          {googleEmail && <DetailRow label="YM email" value={googleEmail} href={`mailto:${googleEmail}`} />}
           <DetailRow label="Nationality" value={ethnicity} />
           <DetailRow label="Date of birth" value={dateOfBirth ? format(dateOfBirth, 'MMMM d, yyyy') : ''} />
         </DetailRows>

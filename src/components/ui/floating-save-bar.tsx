@@ -110,10 +110,12 @@ export function FloatingSaveBar({
   return (
     <div
       className={cn(
-        'z-50 animate-in fade-in slide-in-from-bottom-4 duration-200',
+        'z-50',
+        // The outer box only places the bar. The motion is on the inner box, so
+        // it does not fight the transform that centres the bar.
         presentation === 'footer'
           ? 'sticky bottom-0 w-full border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
-          : 'fixed bottom-6 left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)]',
+          : 'pointer-events-none fixed inset-x-0 bottom-6 flex justify-center px-4',
         className
       )}
     >
@@ -121,7 +123,7 @@ export function FloatingSaveBar({
         'flex items-center',
         presentation === 'footer'
           ? 'mx-auto min-h-11 max-w-2xl justify-between gap-3'
-          : 'gap-2 border border-foreground/15 bg-card py-2 pl-4 pr-2 shadow-[0_10px_30px_-6px_rgb(23_23_37/0.35)] sm:gap-3'
+          : 'save-bar-in pointer-events-auto max-w-full gap-2 border border-foreground/15 bg-card py-2 pl-4 pr-2 shadow-[0_10px_30px_-6px_rgb(23_23_37/0.35)] sm:gap-3'
       )}>
         {showSuccess ? (
           <>

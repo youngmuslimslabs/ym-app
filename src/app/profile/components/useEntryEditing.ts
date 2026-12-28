@@ -34,9 +34,9 @@ const focusById = (id: string) => {
  * The open and closed state of a list of profile entries (roles, projects,
  * schools), and the Save and Cancel of one entry.
  *
- * - A new entry opens when it is added.
- * - A new entry that is closed before it has its main field is removed, so an
- *   empty entry never stays in the list. An entry with its main field stays.
+ * - A new entry opens when it is added, and it stays open until the member
+ *   saves it or cancels it. It has no header to close, so it cannot go away
+ *   by accident.
  * - While a new entry is not saved, the Add button stays away.
  */
 export function useEntryEditing<T extends { id: string }>({
@@ -76,25 +76,12 @@ export function useEntryEditing<T extends { id: string }>({
   // then the entry shows a Save button that is on. Report only when the state
   // changes. The callback is read from a ref, so a page that passes a new
   // function on each render cannot start a loop.
-  const editing = Boolean(entrySave && openEntry && isDirty(openEntry))
+  const editing = Boolean(entrySave) && (entries.some((e) => isNew(e)) || Boolean(openEntry && isDirty(openEntry)))
   const onEditingChangeRef = useRef(onEditingChange)
   onEditingChangeRef.current = onEditingChange
   useEffect(() => {
     onEditingChangeRef.current?.(editing)
   }, [editing])
-
-  // A new entry that is left before it has its main field is removed, however
-  // it was closed (its header, Cancel, or a different entry that opened).
-  const lastExpanded = useRef<string | null>(null)
-  useEffect(() => {
-    const left = lastExpanded.current
-    lastExpanded.current = expandedId
-    if (!left || left === expandedId || !entrySave) return
-    const entry = entries.find((e) => e.id === left)
-    if (entry && !savedOf(left) && !hasMainField(entry)) entrySave.onRevert(left)
-    // Only a change of the open entry starts this check.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expandedId])
 
   const toggle = (id: string) => setExpandedId(expandedId === id ? null : id)
 
@@ -110,7 +97,9 @@ export function useEntryEditing<T extends { id: string }>({
     const fresh = isNew(entry)
     return {
       headerId: headerId(entry.id),
-      isExpanded: expandedId === entry.id,
+      // A new entry is open until Save or Cancel.
+      isExpanded: fresh || expandedId === entry.id,
+      locked: fresh,
       onToggle: () => toggle(entry.id),
       isNew: fresh,
       // A saved entry: Remove asks first, then removes and saves at once.

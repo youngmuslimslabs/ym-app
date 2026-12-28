@@ -56,12 +56,27 @@ export function formatDateInput(raw: string): string {
   if (clean.includes('/')) {
     const parts = clean.split('/').slice(0, 3)
     const last = parts.length - 1
-    const fixed = parts.map((p, i) => {
-      if (i === 2) return p.slice(0, 4)
+    const out: string[] = []
+    // Digits past the two of a month or a day go to the next part: after the
+    // slash that this function added, 03/14 then 2 becomes 03/14/2.
+    let carry = ''
+    for (let i = 0; i < 3; i++) {
+      if (i > last && !carry) break
+      let p = carry + (parts[i] ?? '')
+      carry = ''
+      if (i === 2) {
+        out.push(p.slice(0, 4))
+        break
+      }
       // A part that a slash follows is complete: one digit gets a zero in front.
-      return i < last && p.length === 1 ? `0${p}` : p.slice(0, 2)
-    })
-    return fixed.join('/')
+      if (i < last && p.length === 1) p = `0${p}`
+      if (p.length > 2) {
+        carry = p.slice(2)
+        p = p.slice(0, 2)
+      }
+      out.push(p)
+    }
+    return out.join('/')
   }
   const d = clean.slice(0, 8)
   if (d.length <= 2) return d

@@ -28,7 +28,6 @@ import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { PersonListItem } from '../types'
 
@@ -125,20 +124,11 @@ export function PeopleTable({
                 decorative
               />
               <div>
-                {person.isClaimed ? (
-                  <span className="font-medium">
-                    {person.firstName} {person.lastName}
-                  </span>
-                ) : (
-                  // The grey row says it. The words are for a mouse (tooltip)
-                  // and for a screen reader, so the table has no line wrap.
-                  <Tip label="Not joined yet">
-                    <span className="font-medium">
-                      {person.firstName} {person.lastName}
-                      <span className="sr-only">, not joined yet</span>
-                    </span>
-                  </Tip>
-                )}
+                <span className="font-medium">
+                  {person.firstName} {person.lastName}
+                </span>
+                {/* The grey row shows it. The words are for a screen reader only. */}
+                {!person.isClaimed && <span className="sr-only">, not joined yet</span>}
               </div>
             </div>
           )

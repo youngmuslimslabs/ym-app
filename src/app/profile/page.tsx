@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { usePostHog } from 'posthog-js/react'
@@ -69,6 +69,7 @@ export default function ProfilePage() {
 
   const {
     formData,
+    originalData,
     hasChanges,
     changeCount,
     updateField,
@@ -82,6 +83,7 @@ export default function ProfilePage() {
     addEducation,
     removeEducation,
     toggleSkill,
+    revertEntry,
     resetForm,
     saveForm,
     setInitialData,
@@ -103,6 +105,25 @@ export default function ProfilePage() {
       try {
         posthog?.capture('profile_saved', { change_count: changeCount })
       } catch { /* observability */ }
+    }
+  }
+
+  // A role, a project or a school saves from its own Save button. While one is
+  // open, the floating save bar stays away, so there is one Save in view.
+  const [openEditors, setOpenEditors] = useState({ roles: false, projects: false, education: false })
+  const entryOpen = openEditors.roles || openEditors.projects || openEditors.education
+  const onRolesEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, roles: v })), [])
+  const onProjectsEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, projects: v })), [])
+  const onEducationEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, education: v })), [])
+
+  const handleEntrySave = async (): Promise<boolean> => {
+    try {
+      await handleSave()
+      toast.success('Saved')
+      return true
+    } catch (error) {
+      toast.error(toUserMessage(error instanceof Error ? error.message : undefined, { action: 'save your profile' }))
+      return false
     }
   }
 
@@ -238,6 +259,8 @@ export default function ProfilePage() {
                   onUpdateRole={updateRole}
                   onAddRole={addRole}
                   onRemoveRole={removeRole}
+                  entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id) }}
+                  onEditingChange={onRolesEditing}
                 />
               </div>
 
@@ -247,6 +270,8 @@ export default function ProfilePage() {
                   onUpdateProject={updateProject}
                   onAddProject={addProject}
                   onRemoveProject={removeProject}
+                  entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id) }}
+                  onEditingChange={onProjectsEditing}
                 />
               </div>
 
@@ -256,6 +281,8 @@ export default function ProfilePage() {
                   onUpdateEducation={updateEducation}
                   onAddEducation={addEducation}
                   onRemoveEducation={removeEducation}
+                  entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id) }}
+                  onEditingChange={onEducationEditing}
                 />
               </div>
 
@@ -308,7 +335,7 @@ export default function ProfilePage() {
 
       {/* Floating Save Button */}
       <SaveButton
-        hasChanges={hasChanges}
+        hasChanges={hasChanges && !entryOpen}
         changeCount={changeCount}
         onSave={handleSave}
         blockedReason={saveBlocker ?? undefined}

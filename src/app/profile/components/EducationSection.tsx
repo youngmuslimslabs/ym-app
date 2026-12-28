@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { StateMessage } from '@/components/ui/state-message'
@@ -20,6 +20,7 @@ import { DetailRow, DetailRows } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import { educationHasSchool } from '@/lib/profile-completion'
+import { useEntryEditing, type EntrySave } from './useEntryEditing'
 import type { EducationEntry } from '@/contexts/OnboardingContext'
 
 // The universities list (~230 KB) is only needed to edit, so it's loaded on
@@ -97,6 +98,9 @@ interface EducationSectionProps {
   onUpdateEducation: (index: number, updates: Partial<EducationEntry>) => void
   onAddEducation: () => void
   onRemoveEducation: (index: number) => void
+  /** With it, each entry has its own Save and Cancel, and saves on its own. */
+  entrySave?: EntrySave<EducationEntry>
+  onEditingChange?: (editing: boolean) => void
 }
 
 export function EducationSection({
@@ -104,17 +108,17 @@ export function EducationSection({
   onUpdateEducation,
   onAddEducation,
   onRemoveEducation,
+  entrySave,
+  onEditingChange,
 }: EducationSectionProps) {
   const { isEditable } = useProfileMode()
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const { add, cardProps } = useEntryEditing({
+    entries: education,
+    isReady: educationHasSchool,
+    entrySave,
+    onEditingChange,
+  })
   const universities = useUniversityOptions(isEditable)
-
-  // Open a new entry so it is ready to fill, as roles and projects do.
-  const prevCount = useRef(education.length)
-  useEffect(() => {
-    if (education.length > prevCount.current) setExpandedId(education[education.length - 1].id)
-    prevCount.current = education.length
-  }, [education])
 
   const getSchoolValue = (edu: EducationEntry): ComboboxValue | undefined => {
     if (edu.schoolName) {
@@ -152,10 +156,12 @@ export function EducationSection({
       title="Education"
       description={isEditable ? "Your educational background" : "Educational background"}
       addLabel={isEditable ? "Add education" : undefined}
-      onAdd={isEditable ? onAddEducation : undefined}
+      onAdd={isEditable ? () => add(onAddEducation) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
-      {education.map((edu, index) => (
+      {education.map((edu, index) => {
+        const card = cardProps(edu)
+        return (
         <ExpandableCard
           key={edu.id}
           id={edu.id}
@@ -163,9 +169,9 @@ export function EducationSection({
           subtitle={getEducationSubtitle(edu)}
           badge={educationHasSchool(edu) ? getEducationBadge(edu) : undefined}
           status={isEditable && !educationHasSchool(edu) ? 'Not filled in' : undefined}
-          isExpanded={expandedId === edu.id}
-          onToggle={() => setExpandedId(expandedId === edu.id ? null : edu.id)}
-          onDelete={isEditable ? () => onRemoveEducation(index) : undefined}
+          {...card}
+          saveLabel="Save school"
+          onDelete={isEditable && !card.isNew ? () => onRemoveEducation(index) : undefined}
         >
           {isEditable ? (
             <div className="space-y-5">
@@ -239,7 +245,8 @@ export function EducationSection({
             </DetailRows>
           )}
         </ExpandableCard>
-      ))}
+        )
+      })}
     </ExpandableCardList>
   )
 }

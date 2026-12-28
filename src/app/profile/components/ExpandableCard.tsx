@@ -19,6 +19,14 @@ interface ExpandableCardProps {
   isExpanded: boolean
   onToggle: () => void
   onDelete?: () => void
+  /** Saves this entry. With it, the entry has its own Save and Cancel buttons. */
+  onSave?: () => void
+  onCancel?: () => void
+  saveLabel?: string
+  canSave?: boolean
+  isSaving?: boolean
+  /** Not a prop of the card: `useEntryEditing` returns it, and it stops here. */
+  isNew?: boolean
   children: ReactNode
   className?: string
 }
@@ -35,6 +43,11 @@ export function ExpandableCard({
   isExpanded,
   onToggle,
   onDelete,
+  onSave,
+  onCancel,
+  saveLabel = 'Save',
+  canSave = true,
+  isSaving = false,
   children,
   className,
 }: ExpandableCardProps) {
@@ -107,19 +120,34 @@ export function ExpandableCard({
           <div className="space-y-4 px-3 pb-6 pt-2">
             {children}
 
-            {onDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onDelete()
-                }}
-                className="-ml-3 px-3 text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 />
-                Remove
-              </Button>
+            {(onSave || onDelete) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {onSave && (
+                  <Button type="button" onClick={onSave} disabled={!canSave || isSaving}>
+                    {isSaving ? 'Saving' : saveLabel}
+                  </Button>
+                )}
+                {onCancel && (
+                  <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+                    Cancel
+                  </Button>
+                )}
+                {onDelete && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={isSaving}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDelete()
+                    }}
+                    className={cn('px-3 text-destructive hover:bg-destructive/10', onSave ? 'ml-auto' : '-ml-3')}
+                  >
+                    <Trash2 />
+                    Remove
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         </div>

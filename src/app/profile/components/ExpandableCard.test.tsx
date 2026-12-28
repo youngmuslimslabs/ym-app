@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { DetailRow, DetailRows } from './DetailRows'
@@ -86,5 +86,29 @@ describe('DetailRow', () => {
       </DetailRows>,
     )
     expect(screen.getByText('Nationality').nextElementSibling).toHaveTextContent('—')
+  })
+
+  it('has its own Save and Cancel when it saves on its own, and Save is off until it can save', () => {
+    const onSave = vi.fn()
+    const onCancel = vi.fn()
+    const { rerender } = render(
+      <ul>
+        <ExpandableCard id="a" title="New role" isExpanded onToggle={() => {}} onSave={onSave} onCancel={onCancel} saveLabel="Save role" canSave={false}>
+          <p>Fields</p>
+        </ExpandableCard>
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: 'Save role' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    rerender(
+      <ul>
+        <ExpandableCard id="a" title="Amir" isExpanded onToggle={() => {}} onSave={onSave} onCancel={onCancel} saveLabel="Save role" canSave>
+          <p>Fields</p>
+        </ExpandableCard>
+      </ul>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save role' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 })

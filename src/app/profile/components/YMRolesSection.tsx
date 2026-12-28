@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { PageSection } from '@/components/layout/page-header'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,6 +25,7 @@ import type { YMRoleEntry } from '@/contexts/OnboardingContext'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
 import { fetchRoleTypes } from '@/lib/supabase/queries/roles'
 import { roleValid, isSystemRole } from '@/lib/profile-completion'
+import { useEntryEditing, type EntrySave } from './useEntryEditing'
 
 function getRoleTitle(role: YMRoleEntry, roleOptions: ComboboxOption[]): string {
   if (role.roleTypeName) {
@@ -68,6 +69,9 @@ interface YMRolesSectionProps {
   onRemoveRole: (index: number) => void
   /** When true, reveal the required-field error on any entry missing its role. */
   showErrors?: boolean
+  /** With it, each entry has its own Save and Cancel, and saves on its own. */
+  entrySave?: EntrySave<YMRoleEntry>
+  onEditingChange?: (editing: boolean) => void
 }
 
 export function YMRolesSection({
@@ -76,9 +80,16 @@ export function YMRolesSection({
   onAddRole,
   onRemoveRole,
   showErrors = false,
+  entrySave,
+  onEditingChange,
 }: YMRolesSectionProps) {
   const { isEditable } = useProfileMode()
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const { setExpandedId, add, cardProps } = useEntryEditing({
+    entries: roles,
+    isReady: roleValid,
+    entrySave,
+    onEditingChange,
+  })
 
   // When errors are revealed, open the first incomplete entry so the error is
   // visible (and, as entries get fixed, jump to the next one).
@@ -86,14 +97,8 @@ export function YMRolesSection({
     if (!showErrors) return
     const firstInvalid = roles.find((r) => !roleValid(r))
     if (firstInvalid) setExpandedId(firstInvalid.id)
-  }, [showErrors, roles])
+  }, [showErrors, roles, setExpandedId])
 
-  // Expand a newly-added entry so it's ready to fill (not collapsed).
-  const prevCount = useRef(roles.length)
-  useEffect(() => {
-    if (roles.length > prevCount.current) setExpandedId(roles[roles.length - 1].id)
-    prevCount.current = roles.length
-  }, [roles])
   const [optionsLoaded, setOptionsLoaded] = useState(!isEditable)
   const [roleOptions, setRoleOptions] = useState<ComboboxOption[]>([])
   const [amirOptions, setAmirOptions] = useState<ComboboxOption[]>([])
@@ -199,11 +204,12 @@ export function YMRolesSection({
       title="YM roles"
       description={isEditable ? "Your positions and responsibilities in the organization" : "Positions and responsibilities in the organization"}
       addLabel={isEditable ? "Add another role" : undefined}
-      onAdd={isEditable ? onAddRole : undefined}
+      onAdd={isEditable ? () => add(onAddRole) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
       {visibleRoles.map(({ role, index }) => {
         const canEdit = isEditable
+        const card = cardProps(role)
 
         return (
         <ExpandableCard
@@ -213,9 +219,13 @@ export function YMRolesSection({
           subtitle={getRoleSubtitle(role)}
           badge={role.isCurrent ? 'Current' : undefined}
           status={canEdit && !isSystemRole(role) && !roleValid(role) ? 'Not filled in' : undefined}
-          isExpanded={expandedId === role.id}
-          onToggle={() => setExpandedId(expandedId === role.id ? null : role.id)}
-          onDelete={canEdit && (visibleRoles.length > 1 || !roleValid(role)) ? () => onRemoveRole(index) : undefined}
+          {...(canEdit && !isSystemRole(role) ? card : { isExpanded: card.isExpanded, onToggle: card.onToggle })}
+          saveLabel="Save role"
+          onDelete={
+            canEdit && !card.isNew && (visibleRoles.length > 1 || !roleValid(role))
+              ? () => onRemoveRole(index)
+              : undefined
+          }
         >
           {canEdit ? (
             <div className="space-y-5">

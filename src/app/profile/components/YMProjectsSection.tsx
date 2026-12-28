@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { StateMessage } from '@/components/ui/state-message'
@@ -23,6 +23,7 @@ import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMProjectEntry } from '@/contexts/OnboardingContext'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
 import { projectValid, projectNeedsStart, projectHasType } from '@/lib/profile-completion'
+import { useEntryEditing, type EntrySave } from './useEntryEditing'
 
 // Project types (can be expanded)
 // Values MUST match the DB `valid_project_type` check constraint on
@@ -84,6 +85,9 @@ interface YMProjectsSectionProps {
   onRemoveProject: (index: number) => void
   /** When true, reveal the required-field error on any entry missing its type. */
   showErrors?: boolean
+  /** With it, each entry has its own Save and Cancel, and saves on its own. */
+  entrySave?: EntrySave<YMProjectEntry>
+  onEditingChange?: (editing: boolean) => void
 }
 
 export function YMProjectsSection({
@@ -92,23 +96,24 @@ export function YMProjectsSection({
   onAddProject,
   onRemoveProject,
   showErrors = false,
+  entrySave,
+  onEditingChange,
 }: YMProjectsSectionProps) {
   const { isEditable } = useProfileMode()
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const { setExpandedId, add, cardProps } = useEntryEditing({
+    entries: projects,
+    isReady: projectHasType,
+    entrySave,
+    onEditingChange,
+  })
 
   // When errors are revealed, open the first incomplete entry so the error shows.
   useEffect(() => {
     if (!showErrors) return
     const firstInvalid = projects.find((p) => !projectValid(p))
     if (firstInvalid) setExpandedId(firstInvalid.id)
-  }, [showErrors, projects])
+  }, [showErrors, projects, setExpandedId])
 
-  // Expand a newly-added entry so it's ready to fill (not collapsed).
-  const prevCount = useRef(projects.length)
-  useEffect(() => {
-    if (projects.length > prevCount.current) setExpandedId(projects[projects.length - 1].id)
-    prevCount.current = projects.length
-  }, [projects])
   const [amirOptions, setAmirOptions] = useState<ComboboxOption[]>([])
 
   // Only fetch dropdown options in edit mode — read-only uses pre-resolved names from the query
@@ -187,7 +192,7 @@ export function YMProjectsSection({
       title="YM projects"
       description={isEditable ? "Projects and initiatives you've contributed to" : "Projects and initiatives contributed to"}
       addLabel={isEditable ? "Add another project" : undefined}
-      onAdd={isEditable ? onAddProject : undefined}
+      onAdd={isEditable ? () => add(onAddProject) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
       {projects.map((project, index) => (
@@ -198,8 +203,8 @@ export function YMProjectsSection({
           subtitle={getProjectSubtitle(project)}
           badge={project.isCurrent ? 'Current' : undefined}
           status={isEditable && !projectHasType(project) ? 'Not filled in' : undefined}
-          isExpanded={expandedId === project.id}
-          onToggle={() => setExpandedId(expandedId === project.id ? null : project.id)}
+          {...cardProps(project)}
+          saveLabel="Save project"
           onDelete={isEditable ? () => onRemoveProject(index) : undefined}
         >
           {isEditable ? (

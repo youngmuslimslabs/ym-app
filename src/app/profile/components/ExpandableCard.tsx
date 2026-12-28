@@ -14,6 +14,8 @@ interface ExpandableCardProps {
   title: string
   subtitle?: string
   badge?: string
+  /** A state that needs the member, such as "Not filled in". */
+  status?: string
   isExpanded: boolean
   onToggle: () => void
   onDelete?: () => void
@@ -29,6 +31,7 @@ export function ExpandableCard({
   title,
   subtitle,
   badge,
+  status,
   isExpanded,
   onToggle,
   onDelete,
@@ -38,7 +41,14 @@ export function ExpandableCard({
   const panelId = useId()
 
   return (
-    <li className={className}>
+    <li
+      className={cn(
+        // The open entry has a Royal bar and a tint, so it is clear which one is in work.
+        'border-l-[3px] transition-colors duration-200',
+        isExpanded ? 'border-l-primary bg-foreground/[0.03]' : 'border-l-transparent',
+        className,
+      )}
+    >
       <h3>
         <button
           type="button"
@@ -46,17 +56,24 @@ export function ExpandableCard({
           aria-expanded={isExpanded}
           aria-controls={panelId}
           className={cn(
-            'flex min-h-14 w-full items-center gap-3 px-1 py-3 text-left transition-colors duration-200',
+            'flex min-h-14 w-full items-center gap-3 px-3 py-3 text-left transition-colors duration-200',
             'hover:bg-foreground/[0.04] active:bg-foreground/[0.07]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           )}
         >
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
-              <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{title}</span>
+              <span className={cn('min-w-0 [overflow-wrap:anywhere]', isExpanded ? 'font-semibold' : 'font-medium')}>
+                {title}
+              </span>
               {badge && (
                 <Badge variant="secondary" className="shrink-0">
                   {badge}
+                </Badge>
+              )}
+              {status && (
+                <Badge variant="outline" className="shrink-0">
+                  {status}
                 </Badge>
               )}
             </span>
@@ -87,7 +104,7 @@ export function ExpandableCard({
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-4 px-1 pb-6 pt-2">
+          <div className="space-y-4 px-3 pb-6 pt-2">
             {children}
 
             {onDelete && (

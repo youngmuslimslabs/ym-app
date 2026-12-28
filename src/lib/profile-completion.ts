@@ -98,6 +98,33 @@ export function isProjectEmpty(p: YMProjectEntry): boolean {
   return !p.projectType && !p.projectTypeCustom && !p.role && !p.amirUserId && !p.amirCustomName &&
     !p.startMonth && !p.startYear && !p.endMonth && !p.endYear && !p.description
 }
+/** An entry that has its main field: a role type, a project type, a school.
+ * An entry without it cannot be saved: the member fills it in or removes it. */
+export function projectHasType(p: YMProjectEntry): boolean {
+  return Boolean(p.projectType || p.projectTypeCustom)
+}
+export function educationHasSchool(e: EducationEntry): boolean {
+  return Boolean(e.schoolName || e.schoolCustom?.trim())
+}
+
+/** The reason the profile form cannot be saved now, or null when it can. */
+export function profileSaveBlocker(data: {
+  ymRoles?: YMRoleEntry[]
+  ymProjects?: YMProjectEntry[]
+  education?: EducationEntry[]
+}): string | null {
+  if ((data.ymRoles ?? []).some((r) => !isSystemRole(r) && !roleValid(r))) {
+    return 'Select a role for the new entry, or remove it.'
+  }
+  if ((data.ymProjects ?? []).some((p) => !projectHasType(p))) {
+    return 'Select a project type for the new entry, or remove it.'
+  }
+  if ((data.education ?? []).some((e) => !educationHasSchool(e))) {
+    return 'Select a school for the new entry, or remove it.'
+  }
+  return null
+}
+
 function eduEntryValid(e: EducationEntry): boolean {
   return Boolean(
     (e.schoolName || e.schoolCustom) &&

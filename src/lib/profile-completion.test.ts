@@ -9,6 +9,7 @@ import {
   projectValid,
   isRoleEmpty,
   isProjectEmpty,
+  profileSaveBlocker,
   isSystemRole,
   writableRoles,
 } from './profile-completion'
@@ -177,5 +178,16 @@ describe('part2Progress — hub/strip count only the four Part-2 sections', () =
       new Set(['projects']),
     )
     expect(part2Progress(c)).toEqual({ resolved: 4, total: 4, percent: 100 })
+  })
+
+  it('profileSaveBlocker stops a save while an entry has no role, project type or school', () => {
+    expect(profileSaveBlocker({})).toBeNull()
+    expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false }] })).toMatch(/role/)
+    expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false, roleTypeId: 'amir' }] })).toBeNull()
+    expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false }] })).toMatch(/project type/)
+    // A saved project with a type and no start date does not stop a save.
+    expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false, projectType: 'retreat' }] })).toBeNull()
+    expect(profileSaveBlocker({ education: [{ id: 'e' }] })).toMatch(/school/)
+    expect(profileSaveBlocker({ education: [{ id: 'e', schoolCustom: 'Rice University' }] })).toBeNull()
   })
 })

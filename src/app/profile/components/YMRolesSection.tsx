@@ -37,7 +37,7 @@ function getRoleTitle(role: YMRoleEntry, roleOptions: ComboboxOption[]): string 
   if (role.roleTypeCustom) {
     return role.roleTypeCustom
   }
-  return 'New Role'
+  return 'New role'
 }
 
 function getRoleSubtitle(role: YMRoleEntry): string {
@@ -212,9 +212,10 @@ export function YMRolesSection({
           title={getRoleTitle(role, roleOptions)}
           subtitle={getRoleSubtitle(role)}
           badge={role.isCurrent ? 'Current' : undefined}
+          status={canEdit && !isSystemRole(role) && !roleValid(role) ? 'Not filled in' : undefined}
           isExpanded={expandedId === role.id}
           onToggle={() => setExpandedId(expandedId === role.id ? null : role.id)}
-          onDelete={canEdit && visibleRoles.length > 1 ? () => onRemoveRole(index) : undefined}
+          onDelete={canEdit && (visibleRoles.length > 1 || !roleValid(role)) ? () => onRemoveRole(index) : undefined}
         >
           {canEdit ? (
             <div className="space-y-5">

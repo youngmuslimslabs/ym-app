@@ -23,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { FEEDBACK_URL } from '@/lib/feedback'
 import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { toUserMessage } from '@/lib/errors/userMessage'
+import { profileSaveBlocker } from '@/lib/profile-completion'
 import { useProfileForm, type ProfileFormState } from './hooks/useProfileForm'
 import { useProfileData } from './hooks/useProfileData'
 import { PersonalInfoSection } from './components/PersonalInfoSection'
@@ -86,6 +87,9 @@ export default function ProfilePage() {
     setInitialData,
   } = useProfileForm(EMPTY_PROFILE_DATA)
 
+  // An entry with no role, project type or school cannot be saved.
+  const saveBlocker = profileSaveBlocker(formData)
+
   // Wrapper for saveForm that throws on error (for FloatingSaveBar error handling)
   const handleSave = async () => {
     const result = await saveForm()
@@ -123,6 +127,12 @@ export default function ProfilePage() {
   }
 
   const handleSaveAndLeave = async () => {
+    if (saveBlocker) {
+      setShowUnsavedModal(false)
+      setPendingNavigation(null)
+      toast.error(saveBlocker)
+      return
+    }
     const result = await saveForm()
     if (result.success) {
       try {
@@ -301,6 +311,7 @@ export default function ProfilePage() {
         hasChanges={hasChanges}
         changeCount={changeCount}
         onSave={handleSave}
+        blockedReason={saveBlocker ?? undefined}
       />
 
       {/* Unsaved Changes Modal */}

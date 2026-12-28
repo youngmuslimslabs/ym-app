@@ -22,7 +22,7 @@ import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMProjectEntry } from '@/contexts/OnboardingContext'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
-import { projectValid, projectNeedsStart } from '@/lib/profile-completion'
+import { projectValid, projectNeedsStart, projectHasType } from '@/lib/profile-completion'
 
 // Project types (can be expanded)
 // Values MUST match the DB `valid_project_type` check constraint on
@@ -49,7 +49,7 @@ function getProjectTitle(project: YMProjectEntry): string {
   if (project.projectTypeCustom) {
     return project.projectTypeCustom
   }
-  return 'New Project'
+  return 'New project'
 }
 
 function getProjectSubtitle(project: YMProjectEntry): string {
@@ -197,6 +197,7 @@ export function YMProjectsSection({
           title={getProjectTitle(project)}
           subtitle={getProjectSubtitle(project)}
           badge={project.isCurrent ? 'Current' : undefined}
+          status={isEditable && !projectHasType(project) ? 'Not filled in' : undefined}
           isExpanded={expandedId === project.id}
           onToggle={() => setExpandedId(expandedId === project.id ? null : project.id)}
           onDelete={isEditable ? () => onRemoveProject(index) : undefined}

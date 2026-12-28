@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { StateMessage } from '@/components/ui/state-message'
@@ -19,6 +19,7 @@ import {
 import { DetailRow, DetailRows } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
+import { educationHasSchool } from '@/lib/profile-completion'
 import type { EducationEntry } from '@/contexts/OnboardingContext'
 
 // The universities list (~230 KB) is only needed to edit, so it's loaded on
@@ -66,7 +67,7 @@ const GRADUATION_YEARS = Array.from({ length: currentYear + 6 - 1980 }, (_, i) =
 
 function getEducationTitle(edu: EducationEntry): string {
   const school = edu.schoolName || edu.schoolCustom
-  return school || 'New Education'
+  return school || 'New education'
 }
 
 function getEducationSubtitle(edu: EducationEntry): string {
@@ -107,6 +108,13 @@ export function EducationSection({
   const { isEditable } = useProfileMode()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const universities = useUniversityOptions(isEditable)
+
+  // Open a new entry so it is ready to fill, as roles and projects do.
+  const prevCount = useRef(education.length)
+  useEffect(() => {
+    if (education.length > prevCount.current) setExpandedId(education[education.length - 1].id)
+    prevCount.current = education.length
+  }, [education])
 
   const getSchoolValue = (edu: EducationEntry): ComboboxValue | undefined => {
     if (edu.schoolName) {
@@ -153,7 +161,8 @@ export function EducationSection({
           id={edu.id}
           title={getEducationTitle(edu)}
           subtitle={getEducationSubtitle(edu)}
-          badge={getEducationBadge(edu)}
+          badge={educationHasSchool(edu) ? getEducationBadge(edu) : undefined}
+          status={isEditable && !educationHasSchool(edu) ? 'Not filled in' : undefined}
           isExpanded={expandedId === edu.id}
           onToggle={() => setExpandedId(expandedId === edu.id ? null : edu.id)}
           onDelete={isEditable ? () => onRemoveEducation(index) : undefined}

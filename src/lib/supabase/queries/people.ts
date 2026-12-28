@@ -1,13 +1,19 @@
 import { createClient } from '@/lib/supabase/server'
 import { SYSTEM_ROLE_CATEGORY } from '@/lib/role-categories'
-import type { Database } from '@/types/database.types'
 
-// Type aliases for cleaner code
-type Tables = Database['public']['Tables']
-type RoleTypeRow = Tables['role_types']['Row']
-type NeighborNetRow = Tables['neighbor_nets']['Row']
-type SubregionRow = Tables['subregions']['Row']
-type RegionRow = Tables['regions']['Row']
+// The directory reads only these columns. `select('*')` sent each whole users
+// row (phone, date of birth, onboarding state) from the database on each visit.
+const USER_COLUMNS = 'id, first_name, last_name, email, avatar_url, skills, claimed_at'
+const ROLE_COLUMNS = 'id, user_id, role_type_custom, role_types ( id, name, category )'
+const MEMBERSHIP_COLUMNS =
+  'user_id, joined_at, neighbor_nets ( id, name, subregions ( id, name, regions ( id, name ) ) ), subregions ( id, name, regions ( id, name ) )'
+
+interface NamedRef {
+  id: string
+  name: string
+}
+type SubregionRef = NamedRef & { regions: NamedRef | null }
+type NeighborNetRef = NamedRef & { subregions: SubregionRef | null }
 
 export interface PersonListItem {
   id: string
@@ -41,19 +47,28 @@ export interface FilterCategories {
  * Page through a Supabase query with .range() so results aren't silently capped
  * at ~1000 rows (PostgREST db-max-rows). Returns everything fetched plus the
  * first error encountered (if any).
+ *
+ * `pagesAtOnce` pages load at the same time. Set it to the number of pages the
+ * table usually has, so a full read is one round trip. A larger table only adds
+ * a round trip. A request for a page after the last row returns no rows. The
+ * query must have a stable order (for example by `id`).
  */
 async function fetchAllPaged<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  pagesAtOnce = 1,
 ): Promise<{ data: T[]; error: string | null }> {
   const PAGE = 1000
   const all: T[] = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1)
-    if (error) return { data: all, error: error.message }
-    all.push(...(data ?? []))
-    if (!data || data.length < PAGE) break
+  for (let from = 0; ; from += PAGE * pagesAtOnce) {
+    const batch = await Promise.all(
+      Array.from({ length: pagesAtOnce }, (_, i) => page(from + i * PAGE, from + (i + 1) * PAGE - 1)),
+    )
+    for (const { data, error } of batch) {
+      if (error) return { data: all, error: error.message }
+      all.push(...(data ?? []))
+      if (!data || data.length < PAGE) return { data: all, error: null }
+    }
   }
-  return { data: all, error: null }
 }
 
 /**
@@ -62,14 +77,47 @@ async function fetchAllPaged<T>(
 export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
   const supabase = await createClient()
 
-  // Page through so the directory isn't silently truncated at 1000 members.
-  const { data: users, error: usersError } = await fetchAllPaged((from, to) =>
-    supabase
-      .from('users')
-      .select('*')
-      .order('claimed_at', { ascending: false, nullsFirst: false })
-      .range(from, to),
-  )
+  // Users, roles and memberships do not depend on each other, so they load at
+  // the same time. Each is paged, so the directory isn't silently truncated at
+  // 1000 members. We do not filter roles and memberships by user id: with 1800+
+  // ids the request URL is too long, and the directory needs every row anyway.
+  // `id` in the order keeps the pages stable when `claimed_at` is the same.
+  // The directory has between 1000 and 2000 members, so two pages at one time
+  // read all of them in one round trip. An exact count to find the number of
+  // pages was measured: it costs more than the second request.
+  const [
+    { data: users, error: usersError },
+    { data: roleAssignments, error: rolesError },
+    { data: memberships, error: membershipsError },
+  ] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      supabase
+        .from('users')
+        .select(USER_COLUMNS)
+        .order('claimed_at', { ascending: false, nullsFirst: false })
+        .order('id')
+        .range(from, to),
+      2,
+    ),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from('role_assignments')
+        .select(ROLE_COLUMNS)
+        .eq('is_active', true)
+        // Oldest first, so the first role of a member stays the one shown.
+        .order('created_at')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from('memberships')
+        .select(MEMBERSHIP_COLUMNS)
+        .eq('status', 'active')
+        .order('id')
+        .range(from, to),
+    ),
+  ])
 
   if (usersError) {
     console.error('Error fetching users:', usersError)
@@ -80,31 +128,6 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     return []
   }
 
-  // Fetch ALL active roles + memberships (paged), then join client-side. We drop
-  // the per-user .in() filter — with 1800+ ids it exceeds the request URL limit,
-  // and we want every user's rows for the directory anyway.
-  const [
-    { data: roleAssignments, error: rolesError },
-    { data: memberships, error: membershipsError },
-  ] = await Promise.all([
-    fetchAllPaged((from, to) =>
-      supabase
-        .from('role_assignments')
-        .select(`*, role_types (*)`)
-        .eq('is_active', true)
-        .range(from, to),
-    ),
-    fetchAllPaged((from, to) =>
-      supabase
-        .from('memberships')
-        .select(
-          `*, neighbor_nets ( *, subregions ( *, regions (*) ) ), subregions ( *, regions (*) )`,
-        )
-        .eq('status', 'active')
-        .range(from, to),
-    ),
-  ])
-
   if (rolesError) {
     console.error('Error fetching role assignments:', rolesError)
   }
@@ -112,22 +135,33 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     console.error('Error fetching memberships:', membershipsError)
   }
 
+  // Index by user, so the join is one pass and not a scan for each member.
+  // The first membership of a user wins, as before.
+  const membershipByUser = new Map<string, (typeof memberships)[number]>()
+  for (const m of memberships) {
+    if (!membershipByUser.has(m.user_id)) membershipByUser.set(m.user_id, m)
+  }
+  const rolesByUser = new Map<string, typeof roleAssignments>()
+  for (const ra of roleAssignments) {
+    const list = rolesByUser.get(ra.user_id)
+    if (list) list.push(ra)
+    else rolesByUser.set(ra.user_id, [ra])
+  }
+
   // Build the PersonListItem array
   return users.map((user) => {
-    const userMembership = memberships?.find((m) => m.user_id === user.id)
-    const userRoles = roleAssignments?.filter((ra) => ra.user_id === user.id) || []
+    const userMembership = membershipByUser.get(user.id)
+    const userRoles = rolesByUser.get(user.id) ?? []
 
     // Extract geographic info from membership
-    const nn = userMembership?.neighbor_nets as (NeighborNetRow & {
-      subregions: SubregionRow & { regions: RegionRow }
-    }) | null
+    const nn = userMembership?.neighbor_nets as unknown as NeighborNetRef | null | undefined
 
     const neighborNet = nn ? { id: nn.id, name: nn.name } : null
     // A member whose NeighborNet wasn't listed at onboarding is placed at the
     // subregion directly — fall back to that so they still show a location.
     const sr =
       nn?.subregions ??
-      (userMembership?.subregions as (SubregionRow & { regions: RegionRow }) | null | undefined)
+      (userMembership?.subregions as unknown as SubregionRef | null | undefined)
     const subregion = sr ? { id: sr.id, name: sr.name } : null
     const region = sr?.regions ? { id: sr.regions.id, name: sr.regions.name } : null
 
@@ -142,7 +176,7 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     // so they never show on cards, in the table or in search (#74).
     const roles = userRoles
       .map((ra) => {
-        const roleType = ra.role_types as RoleTypeRow | null
+        const roleType = ra.role_types as unknown as (NamedRef & { category: string | null }) | null
         return {
           id: roleType?.id || ra.id,
           name: roleType?.name || ra.role_type_custom || 'Unknown Role',
@@ -181,7 +215,12 @@ export async function fetchFilterCategories(): Promise<FilterCategories> {
     supabase.from('role_types').select('id, name').neq('category', SYSTEM_ROLE_CATEGORY).order('sort_order'),
     // Paged so the skills facet reflects every member, not just the first 1000.
     fetchAllPaged((from, to) =>
-      supabase.from('users').select('skills').not('onboarding_completed_at', 'is', null).range(from, to),
+      supabase
+        .from('users')
+        .select('skills')
+        .not('onboarding_completed_at', 'is', null)
+        .order('id')
+        .range(from, to),
     ),
   ])
 

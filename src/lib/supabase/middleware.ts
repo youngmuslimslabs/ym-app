@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPostHogServer } from '@/lib/posthog/server'
 import { logger } from '@/lib/posthog/logger'
 import { claimUserByEmail } from '@/lib/supabase/claim-user'
+import { unverifiedJwtSub } from '@/lib/supabase/session-sub'
 import { loginUrlFor, NEXT_PARAM, safeNextPath } from '@/lib/auth/next-path'
 
 export async function updateSession(request: NextRequest) {
@@ -36,12 +37,54 @@ export async function updateSession(request: NextRequest) {
 
         // IMPORTANT: Avoid writing any logic between createServerClient and
         // supabase.auth.getClaims(). A simple mistake could make it very hard to debug
-        // issues with users being randomly logged out.
+        // issues with users being randomly logged out. The only code between them
+        // reads the path and starts the onboarding lookup (see below).
+
+        const pathname = request.nextUrl.pathname
+        const isOnboardingRoute = pathname.startsWith('/onboarding')
+        const isPublicRoute = pathname.startsWith('/login') ||
+            pathname.startsWith('/auth') ||
+            pathname.startsWith('/legal-lol') ||
+            pathname.startsWith('/api/legal-lol') ||
+            pathname === '/'
+        const isProtectedRoute = !isPublicRoute && !isOnboardingRoute
+        const isApiRoute = pathname.startsWith('/api/')
+        // The onboarding lookup is a DB round-trip. Skip it for background link
+        // prefetches (the real navigation re-runs middleware and redirects) and
+        // for API routes, which authorize themselves and shouldn't be redirected
+        // to a page anyway.
+        const isPrefetch = request.headers.get('next-router-prefetch') === '1'
+        const needsOnboardingLookup =
+            !isPrefetch && !isApiRoute && (isProtectedRoute || isOnboardingRoute)
+
+        const readOnboarding = (authId: string) =>
+            supabase
+                .from('users')
+                .select('onboarding_completed_at')
+                .eq('auth_id', authId)
+                .maybeSingle()
+
+        // The auth check and the onboarding lookup are one round trip each. Start
+        // the lookup now, so the two run at the same time and not one after the
+        // other. getSession() is the first step of getClaims(): it reads the
+        // cookie and refreshes an expired token. The id from the cookie is not
+        // verified here. Supabase verifies the token on the lookup, RLS applies,
+        // and the result is used below only if getClaims() gives the same id.
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+        const sessionSub = unverifiedJwtSub(sessionData?.session?.access_token)
+        const earlyOnboarding = sessionSub && needsOnboardingLookup
+            ? Promise.resolve(readOnboarding(sessionSub)).catch(() => null)
+            : null
 
         // getClaims() refreshes the session like getUser() but, with asymmetric
         // JWT signing keys, verifies the token locally instead of a round-trip to
         // Supabase Auth on every request (it falls back to getUser() otherwise).
-        const { data: claimsData, error: getUserError } = await supabase.auth.getClaims()
+        // A session error (for example a refresh token that is no longer valid)
+        // is the error getClaims() gave before. Do not ask again: the session is
+        // removed after such an error, and a second call would report no error.
+        const { data: claimsData, error: getUserError } = sessionError
+            ? { data: null, error: sessionError }
+            : await supabase.auth.getClaims()
         const claims = claimsData?.claims
         const user = claims ? { id: claims.sub, email: claims.email } : null
 
@@ -146,26 +189,11 @@ export async function updateSession(request: NextRequest) {
         // Onboarding Check - bidirectional redirect logic:
         // 1. Incomplete users on protected routes → redirect to onboarding
         // 2. Completed users on onboarding → redirect to home
-        const isOnboardingRoute = request.nextUrl.pathname.startsWith('/onboarding')
-        const isPublicRoute = request.nextUrl.pathname.startsWith('/login') ||
-            request.nextUrl.pathname.startsWith('/auth') ||
-            request.nextUrl.pathname.startsWith('/legal-lol') ||
-            request.nextUrl.pathname.startsWith('/api/legal-lol') ||
-            request.nextUrl.pathname === '/'
-        const isProtectedRoute = !isPublicRoute && !isOnboardingRoute
-        // The onboarding lookup is a DB round-trip. Skip it for background link
-        // prefetches (the real navigation re-runs middleware and redirects) and
-        // for API routes, which authorize themselves and shouldn't be redirected
-        // to a page anyway.
-        const isPrefetch = request.headers.get('next-router-prefetch') === '1'
-        const isApiRoute = request.nextUrl.pathname.startsWith('/api/')
-
-        if (user && !isPrefetch && !isApiRoute && (isProtectedRoute || isOnboardingRoute)) {
-            let { data: userData, error: queryError } = await supabase
-                .from('users')
-                .select('onboarding_completed_at')
-                .eq('auth_id', user.id)
-                .maybeSingle()
+        if (user && needsOnboardingLookup) {
+            // Use the lookup that started before the auth check, if it was for
+            // this user. If not, do the lookup now.
+            const early = earlyOnboarding && sessionSub === user.id ? await earlyOnboarding : null
+            let { data: userData, error: queryError } = early ?? await readOnboarding(user.id)
 
             // Self-heal: an authenticated (domain-validated) user with no linked
             // row means their pre-provisioned users row was never claimed by the
@@ -180,11 +208,7 @@ export async function updateSession(request: NextRequest) {
                 try {
                     const { claimed } = await claimUserByEmail(user.id, user.email)
                     if (claimed) {
-                        const reread = await supabase
-                            .from('users')
-                            .select('onboarding_completed_at')
-                            .eq('auth_id', user.id)
-                            .maybeSingle()
+                        const reread = await readOnboarding(user.id)
                         userData = reread.data
                         queryError = reread.error
                     }

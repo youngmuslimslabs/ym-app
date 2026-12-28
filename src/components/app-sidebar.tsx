@@ -142,8 +142,10 @@ export function AppSidebar() {
 
   // A link of the menu. A page with unsaved changes asks the member first.
   const handleNavClick = (e: React.MouseEvent<HTMLElement>) => {
+    // A click that opens a new tab keeps this page, so there is nothing to guard.
+    const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute?.('href')
-    if (href && !canNavigate(href.replace(/\/$/, '') || '/')) e.preventDefault()
+    if (href && !newTab && !canNavigate(href.replace(/\/$/, '') || '/')) e.preventDefault()
     // Close mobile sidebar when navigating
     if (isMobile) {
       setOpenMobile(false)
@@ -407,7 +409,9 @@ export function AppSidebar() {
           {!isMobile && (
             /* Desktop: the member's own row, with a menu that opens upward. */
             <SidebarMenuItem>
-              <DropdownMenu>
+              {/* Not modal: the Log out question opens from this menu. A modal menu
+                  can leave the page with no pointer events after the question closes. */}
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"

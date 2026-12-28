@@ -66,7 +66,8 @@ export function BottomNav() {
               href={item.href}
               // A page with unsaved changes asks the member first.
               onClick={(e) => {
-                if (!active && !canNavigate(item.href)) e.preventDefault()
+                const newTab = e.metaKey || e.ctrlKey || e.shiftKey
+                if (!active && !newTab && !canNavigate(item.href)) e.preventDefault()
               }}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}

@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
- * The loading shape of the profile page: the back arrow, the member, then
+ * The loading shape of the profile page: the member, then
  * five sections. It has the shape of the content that is coming.
  */
 export function ProfilePageSkeleton() {
@@ -9,8 +9,7 @@ export function ProfilePageSkeleton() {
     <div role="status" aria-label="Loading your profile">
       <header className="px-5 pt-6 md:px-8 md:pt-8">
         <div className="mx-auto max-w-2xl">
-          <div className="mt-2 size-11" />
-          <div className="mt-2 flex items-center gap-4">
+          <div className="flex items-center gap-4">
             <Skeleton className="size-12 shrink-0 rounded-full" />
             <div className="space-y-2">
               <Skeleton className="h-8 w-44" />

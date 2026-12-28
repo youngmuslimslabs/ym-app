@@ -10,6 +10,8 @@ interface UsePersonProfileReturn {
   personData: ProfileFormState | null
   isLoading: boolean
   error: string | null
+  /** True when the member does not exist. False when the load failed. */
+  notFound: boolean
   refetch: () => Promise<void>
 }
 
@@ -21,16 +23,19 @@ export function usePersonProfile(userId: string): UsePersonProfileReturn {
   const [personData, setPersonData] = useState<ProfileFormState | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [notFound, setNotFound] = useState(false)
 
   const fetchProfile = useCallback(async () => {
     if (!userId) {
       setError("We couldn't find that profile.")
+      setNotFound(true)
       setIsLoading(false)
       return
     }
 
     setIsLoading(true)
     setError(null)
+    setNotFound(false)
 
     const { data, error: fetchError } = await fetchUserProfileById(userId)
 
@@ -43,6 +48,7 @@ export function usePersonProfile(userId: string): UsePersonProfileReturn {
       } catch { /* observability */ }
       setError(toUserMessage(fetchError, { action: 'load this profile' }))
       setPersonData(null)
+      setNotFound(fetchError === 'Profile not found')
     } else {
       setPersonData(data)
     }
@@ -58,6 +64,7 @@ export function usePersonProfile(userId: string): UsePersonProfileReturn {
     personData,
     isLoading,
     error,
+    notFound,
     refetch: fetchProfile,
   }
 }

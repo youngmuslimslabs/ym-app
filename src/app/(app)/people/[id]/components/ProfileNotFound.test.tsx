@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 describe('ProfileNotFound', () => {
   it('shows a "Not Found" header rather than a bare "Error"', () => {
     render(<ProfileNotFound />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Not Found')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Profile not found')
     expect(screen.queryByText('Error')).not.toBeInTheDocument()
   })
 })

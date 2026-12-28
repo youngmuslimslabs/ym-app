@@ -6,6 +6,7 @@ interface SaveButtonProps {
   hasChanges: boolean
   changeCount: number
   onSave: () => Promise<void>
+  blockedReason?: string
   className?: string
 }
 
@@ -17,6 +18,7 @@ export function SaveButton({
   hasChanges,
   changeCount,
   onSave,
+  blockedReason,
   className,
 }: SaveButtonProps) {
   return (
@@ -24,6 +26,7 @@ export function SaveButton({
       hasChanges={hasChanges}
       changeCount={changeCount}
       onSave={onSave}
+      blockedReason={blockedReason}
       className={className}
     />
   )

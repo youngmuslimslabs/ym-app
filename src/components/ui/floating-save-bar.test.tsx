@@ -69,4 +69,12 @@ describe('save recovery', () => {
     rerender(<FloatingSaveBar hasChanges={false} onSave={onSave} />)
     expect(screen.getByRole('status')).toHaveTextContent('Changes saved!')
   })
+
+  it('shows the reason and turns Save off when the form cannot be saved yet', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined)
+    render(<FloatingSaveBar hasChanges changeCount={1} onSave={onSave} blockedReason="Select a role for the new entry, or remove it." />)
+    expect(screen.getByRole('status')).toHaveTextContent('Select a role for the new entry, or remove it.')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(onSave).not.toHaveBeenCalled()
+  })
 })

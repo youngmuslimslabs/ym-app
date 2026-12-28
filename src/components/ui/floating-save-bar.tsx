@@ -22,6 +22,8 @@ interface FloatingSaveBarProps {
   errorMessage?: string
   /** Duration to show a successful save confirmation in ms (default: 2000) */
   successDuration?: number
+  /** When set, the form cannot be saved yet. The bar shows this text and Save is off. */
+  blockedReason?: string
   /** Full-width form footer or the existing floating presentation. */
   presentation?: 'floating' | 'footer'
   /** Additional class names */
@@ -57,6 +59,7 @@ export function FloatingSaveBar({
   errorMessage = "Couldn't save",
   successDuration = 2000,
   presentation = 'floating',
+  blockedReason,
   className,
 }: FloatingSaveBarProps) {
   const [isSaving, setIsSaving] = useState(false)
@@ -77,7 +80,7 @@ export function FloatingSaveBar({
   }, [])
 
   const handleSave = async () => {
-    if (savingRef.current) return
+    if (savingRef.current || blockedReason) return
     savingRef.current = true
     if (successTimer.current) clearTimeout(successTimer.current)
     setShowSuccess(false)
@@ -118,7 +121,7 @@ export function FloatingSaveBar({
         'flex items-center',
         presentation === 'footer'
           ? 'mx-auto min-h-11 max-w-2xl justify-between gap-3'
-          : 'gap-2 border-[1.5px] border-foreground bg-background px-3 py-2 sm:gap-3 sm:px-4'
+          : 'gap-2 border border-foreground/15 bg-card py-2 pl-4 pr-2 shadow-[0_10px_30px_-6px_rgb(23_23_37/0.35)] sm:gap-3'
       )}>
         {showSuccess ? (
           <>
@@ -145,12 +148,19 @@ export function FloatingSaveBar({
           </>
         ) : (
           <>
-            <span role="status" className={cn('text-sm text-muted-foreground', floating ? 'whitespace-nowrap' : 'min-w-0 flex-1')}>
-              {isSaving ? 'Saving changes…' : changeText}
+            <span
+              role="status"
+              className={cn(
+                'text-sm',
+                blockedReason ? 'font-medium text-foreground' : 'text-muted-foreground',
+                floating ? (blockedReason ? 'min-w-0' : 'whitespace-nowrap') : 'min-w-0 flex-1',
+              )}
+            >
+              {isSaving ? 'Saving changes…' : blockedReason ?? changeText}
             </span>
             <Button
               onClick={handleSave}
-              disabled={isSaving}
+              disabled={isSaving || Boolean(blockedReason)}
               size="sm"
               aria-label={isSaving ? 'Saving…' : saveLabel}
               className={cn('shrink-0', floating ? 'min-h-11 px-3 sm:px-4' : 'min-h-11 px-4')}

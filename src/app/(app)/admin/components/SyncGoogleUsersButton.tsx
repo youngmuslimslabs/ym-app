@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { usePostHog } from 'posthog-js/react'
-import { RefreshCw, UserPlus, UserCheck, Minus, AlertCircle } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 
 interface SyncResult {
   created: number
@@ -32,71 +33,50 @@ export function SyncGoogleUsersButton() {
       const data = await res.json() as SyncResult & { error?: string }
       if (!res.ok) {
         const message = res.status === 409
-          ? 'A sync is already running — try again in a moment'
-          : (data.error ?? 'Sync failed')
+          ? 'A sync is in progress. Try again in a moment.'
+          : (data.error ?? 'The sync failed.')
         setState({ status: 'error', message })
         toast.error(message)
         return
       }
       setState({ status: 'done', result: data })
       if (data.errors > 0) {
-        toast.error(`Sync finished with ${data.errors} error(s) — see details below`)
+        toast.error(data.errors === 1 ? 'The sync finished with 1 error.' : `The sync finished with ${data.errors} errors.`)
       } else {
-        toast.success(`Sync complete — ${data.created} added, ${data.updated} updated`)
+        toast.success(`Synced: ${data.created} added, ${data.updated} updated`)
       }
     } catch {
-      setState({ status: 'error', message: 'Network error — sync did not complete' })
-      toast.error('Network error — sync did not complete')
+      setState({ status: 'error', message: 'Network error. The sync did not finish.' })
+      toast.error('Network error. The sync did not finish.')
     }
   }
 
   const syncing = state.status === 'syncing'
-
   return (
-    <div className="flex flex-col items-end gap-3">
+    <div className="space-y-3">
       <Button variant="outline" onClick={handleSync} disabled={syncing}>
-        <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
-        Sync Google Users
+        <Icon icon={RefreshCw} size="sm" className={syncing ? 'animate-spin' : undefined} />
+        {syncing ? 'Syncing' : 'Sync Google users'}
       </Button>
-
-      {state.status === 'syncing' && (
-        <p className="text-xs text-muted-foreground animate-pulse">
-          Fetching users from Google Workspace…
-        </p>
-      )}
-
-      {state.status === 'done' && (
-        <div className="flex items-center gap-3 text-xs">
-          <span className="flex items-center gap-1 text-primary font-medium">
-            <UserPlus className="w-3.5 h-3.5" />
-            {state.result.created} added
-          </span>
-          <span className="flex items-center gap-1 text-foreground font-medium">
-            <UserCheck className="w-3.5 h-3.5" />
-            {state.result.updated} updated
-          </span>
-          <span className="flex items-center gap-1 text-muted-foreground">
-            <Minus className="w-3.5 h-3.5" />
-            {state.result.skipped} unchanged
-          </span>
-          {state.result.errors > 0 && (
-            <span className="flex items-center gap-1 text-destructive font-medium">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {state.result.errors} errors
-            </span>
-          )}
-          <span className="text-muted-foreground">
-            of {state.result.total}
-          </span>
-        </div>
-      )}
-
-      {state.status === 'error' && (
-        <p className="flex items-center gap-1 text-xs text-destructive">
-          <AlertCircle className="w-3.5 h-3.5" />
-          {state.message}
-        </p>
-      )}
+      <div role="status" aria-live="polite" className="text-sm">
+        {state.status === 'syncing' && (
+          <p className="text-muted-foreground">Getting the accounts from Google Workspace.</p>
+        )}
+        {state.status === 'done' && (
+          <>
+            <p>
+              <span className="font-medium">{state.result.created} added</span>, {state.result.updated} updated,{' '}
+              {state.result.skipped} not changed, of {state.result.total}.
+            </p>
+            {state.result.errors > 0 && (
+              <p className="mt-1 font-medium text-destructive">
+                {state.result.errors === 1 ? '1 account had an error.' : `${state.result.errors} accounts had an error.`}
+              </p>
+            )}
+          </>
+        )}
+        {state.status === 'error' && <p className="font-medium text-destructive">{state.message}</p>}
+      </div>
     </div>
   )
 }

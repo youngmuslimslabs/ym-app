@@ -1,10 +1,12 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+
+import { PageSection } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 interface ExpandableCardProps {
@@ -19,6 +21,10 @@ interface ExpandableCardProps {
   className?: string
 }
 
+/**
+ * One entry of a profile list (a role, a project, a school). It is a row that
+ * opens in place: the lines of the list come from `ExpandableCardList`.
+ */
 export function ExpandableCard({
   title,
   subtitle,
@@ -29,79 +35,79 @@ export function ExpandableCard({
   children,
   className,
 }: ExpandableCardProps) {
+  const panelId = useId()
+
   return (
-    <Card
-      className={cn(
-        'overflow-hidden transition-all duration-200 ease-out',
-        isExpanded ? 'ring-2 ring-primary/20 shadow-lg' : 'hover:shadow-md',
-        className
-      )}
-    >
-      {/* Header - always visible */}
-      <button
-        type="button"
-        onClick={onToggle}
-        className={cn(
-          'w-full flex items-center gap-4 p-4 text-left transition-colors',
-          'hover:bg-accent/50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring'
-        )}
-      >
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-medium text-foreground truncate">{title}</h3>
-            {badge && (
-              <Badge variant="secondary" className="shrink-0">
-                {badge}
-              </Badge>
-            )}
-          </div>
-          {subtitle && (
-            <p className="mt-0.5 text-sm text-muted-foreground truncate">{subtitle}</p>
-          )}
-        </div>
-
-        <ChevronDown
+    <li className={className}>
+      <h3>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-controls={panelId}
           className={cn(
-            'h-5 w-5 text-muted-foreground transition-transform duration-200 shrink-0',
-            isExpanded && 'rotate-180'
+            'flex min-h-14 w-full items-center gap-3 px-1 py-3 text-left transition-colors duration-200',
+            'hover:bg-foreground/[0.04] active:bg-foreground/[0.07]',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           )}
-        />
-      </button>
+        >
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{title}</span>
+              {badge && (
+                <Badge variant="secondary" className="shrink-0">
+                  {badge}
+                </Badge>
+              )}
+            </span>
+            {subtitle && (
+              <span className="block text-sm font-normal text-muted-foreground [overflow-wrap:anywhere]">
+                {subtitle}
+              </span>
+            )}
+          </span>
 
-      {/* Expandable content */}
+          <Icon
+            icon={ChevronDown}
+            className={cn(
+              'text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
+              isExpanded && 'rotate-180',
+            )}
+          />
+        </button>
+      </h3>
+
+      {/* The content. `inert` keeps a closed entry out of the tab order. */}
       <div
+        id={panelId}
+        inert={!isExpanded}
         className={cn(
-          'grid transition-all duration-200 ease-out',
-          isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+          'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+          isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
         )}
       >
         <div className="overflow-hidden">
-          <CardContent className="pt-0 pb-4 border-t">
-            <div className="pt-4 space-y-4">
-              {children}
+          <div className="space-y-4 px-1 pb-6 pt-2">
+            {children}
 
-              {onDelete && (
-                <div className="pt-2 flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onDelete()
-                    }}
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Remove
-                  </Button>
-                </div>
-              )}
-            </div>
-          </CardContent>
+            {onDelete && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onDelete()
+                }}
+                className="-ml-3 px-3 text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 />
+                Remove
+              </Button>
+            )}
+          </div>
         </div>
       </div>
-    </Card>
+    </li>
   )
 }
 
@@ -127,35 +133,21 @@ export function ExpandableCardList({
   const hasChildren = Array.isArray(children) ? children.length > 0 : !!children
 
   return (
-    <section className={cn('space-y-5', className)}>
-      {title && (
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">{title}</h2>
-          {description && (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          )}
-        </div>
-      )}
-
+    <PageSection title={title} description={description} className={className}>
       {!hasChildren && emptyState ? (
         emptyState
       ) : (
-        <div className="space-y-3">
-          {children}
+        <>
+          {hasChildren && <ul className="divide-y border-y">{children}</ul>}
 
           {onAdd && addLabel && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onAdd}
-              className="w-full border-dashed hover:border-solid hover:border-primary hover:bg-primary/5"
-            >
-              <Plus className="h-4 w-4 mr-2" />
+            <Button type="button" variant="outline" onClick={onAdd} className="w-full sm:w-auto">
+              <Plus />
               {addLabel}
             </Button>
           )}
-        </div>
+        </>
       )}
-    </section>
+    </PageSection>
   )
 }

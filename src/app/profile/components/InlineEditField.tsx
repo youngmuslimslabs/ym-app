@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/popover'
 import { Calendar } from '@/components/ui/calendar'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 
@@ -187,18 +188,18 @@ export function InlineEditField(props: InlineEditFieldProps) {
 
   if (disabled) {
     return (
-      <div className={cn('flex flex-col gap-1.5', className)}>
+      <div className={cn('flex min-w-0 flex-col gap-2', className)}>
         <Label className="text-muted-foreground">{label}</Label>
-        <div className="flex items-center gap-2 py-2 px-3 bg-muted/50 rounded-md border border-input">
-          {icon && <span className="text-muted-foreground">{icon}</span>}
-          <span className="text-foreground">{displayValue}</span>
+        <div className="flex min-h-12 items-center gap-2 border-[1.5px] border-border bg-muted px-3.5 text-muted-foreground">
+          {icon && <span className="shrink-0">{icon}</span>}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{displayValue}</span>
         </div>
       </div>
     )
   }
 
   return (
-    <div ref={containerRef} className={cn('flex flex-col gap-1.5', className)}>
+    <div ref={containerRef} className={cn('flex min-w-0 flex-col gap-2', className)}>
       <Label htmlFor={fieldId}>{label}</Label>
 
       {!isEditing ? (
@@ -209,17 +210,17 @@ export function InlineEditField(props: InlineEditFieldProps) {
             setIsEditing(true)
           }}
           className={cn(
-            'group w-full flex items-center gap-2 py-2 px-3 rounded-md border transition-all duration-200 text-left',
-            'border-input hover:border-ring hover:bg-accent/50',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'flex h-12 w-full items-center gap-2 border-[1.5px] border-input px-3.5 text-left transition-colors duration-200',
+            'hover:bg-foreground/[0.04]',
+            'focus-visible:border-primary focus-visible:shadow-[inset_0_0_0_1.5px_oklch(var(--primary))] focus-visible:outline-none',
             isEmpty && 'text-muted-foreground'
           )}
         >
-          {icon && <span className="text-muted-foreground shrink-0">{icon}</span>}
-          <span className="flex-1 truncate">
+          {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
+          <span className="min-w-0 flex-1 truncate">
             {isEmpty ? (props.type === 'select' ? props.placeholder : 'Click to add') : displayValue}
           </span>
-          <Pencil className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+          <Icon icon={Pencil} size="sm" className="text-muted-foreground" />
         </button>
       ) : (
         <div className="space-y-1">
@@ -243,7 +244,8 @@ export function InlineEditField(props: InlineEditFieldProps) {
                 onKeyDown={handleKeyDown}
                 onBlur={handleBlur}
                 placeholder={props.placeholder}
-                className={cn(icon && 'pl-10', hasError && 'border-destructive focus-visible:ring-destructive')}
+                aria-invalid={hasError || undefined}
+                className={cn(icon && 'pl-10')}
               />
             </div>
           ) : props.type === 'select' ? (
@@ -301,7 +303,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
             </Popover>
           ) : null}
           {hasError && (props.type === 'text' || props.type === 'email' || props.type === 'tel') && props.errorMessage && (
-            <p className="text-sm text-destructive">{props.errorMessage}</p>
+            <p className="text-sm font-semibold text-destructive">{props.errorMessage}</p>
           )}
         </div>
       )}

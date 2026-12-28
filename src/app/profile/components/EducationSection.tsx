@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { GraduationCap } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { StateMessage } from '@/components/ui/state-message'
 import {
   Select,
   SelectContent,
@@ -16,6 +16,7 @@ import {
   type ComboboxOption,
   type ComboboxValue,
 } from '@/components/searchable-combobox'
+import { DetailRow, DetailRows } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { EducationEntry } from '@/contexts/OnboardingContext'
@@ -136,12 +137,7 @@ export function EducationSection({
     return degree?.label ?? degreeType
   }
 
-  const emptyState = (
-    <div className="flex flex-col items-center justify-center py-8 text-center rounded-lg border border-dashed">
-      <GraduationCap className="h-10 w-10 text-muted-foreground/50 mb-3" />
-      <p className="text-sm text-muted-foreground">No education added yet</p>
-    </div>
-  )
+  const emptyState = <StateMessage title="No education added yet" />
 
   return (
     <ExpandableCardList
@@ -163,9 +159,9 @@ export function EducationSection({
           onDelete={isEditable ? () => onRemoveEducation(index) : undefined}
         >
           {isEditable ? (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label>School Name</Label>
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label>School name</Label>
                 <SearchableCombobox
                   options={universities}
                   value={getSchoolValue(edu)}
@@ -177,8 +173,8 @@ export function EducationSection({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Degree Type</Label>
+              <div className="space-y-2">
+                <Label>Degree type</Label>
                 <Select
                   value={edu.degreeType}
                   onValueChange={(value) => onUpdateEducation(index, { degreeType: value })}
@@ -196,8 +192,8 @@ export function EducationSection({
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Field of Study</Label>
+              <div className="space-y-2">
+                <Label>Field of study</Label>
                 <Input
                   value={edu.fieldOfStudy ?? ''}
                   onChange={(e) => onUpdateEducation(index, { fieldOfStudy: e.target.value })}
@@ -205,8 +201,8 @@ export function EducationSection({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Graduation Year (or expected)</Label>
+              <div className="space-y-2">
+                <Label>Graduation year (or expected)</Label>
                 <Select
                   value={edu.graduationYear?.toString()}
                   onValueChange={(value) =>
@@ -227,20 +223,11 @@ export function EducationSection({
               </div>
             </div>
           ) : (
-            <div className="space-y-3 text-sm">
-              <div>
-                <span className="font-medium text-muted-foreground">Degree:</span>
-                <span className="ml-2 text-foreground">{edu.degreeType ? getDegreeLabel(edu.degreeType) : '—'}</span>
-              </div>
-              <div>
-                <span className="font-medium text-muted-foreground">Field of Study:</span>
-                <span className="ml-2 text-foreground">{edu.fieldOfStudy || '—'}</span>
-              </div>
-              <div>
-                <span className="font-medium text-muted-foreground">Graduation Year:</span>
-                <span className="ml-2 text-foreground">{edu.graduationYear || '—'}</span>
-              </div>
-            </div>
+            <DetailRows className="border-y-0">
+              <DetailRow label="Degree" value={edu.degreeType ? getDegreeLabel(edu.degreeType) : ''} />
+              <DetailRow label="Field of study" value={edu.fieldOfStudy} />
+              <DetailRow label="Graduation year" value={edu.graduationYear} />
+            </DetailRows>
           )}
         </ExpandableCard>
       ))}

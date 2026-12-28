@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Briefcase } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { StateMessage } from '@/components/ui/state-message'
 import { TagChipSelector } from '@/components/tag-chip-selector'
 import {
   CONTRIBUTION_TAGS,
@@ -17,6 +17,7 @@ import {
   type ComboboxValue,
 } from '@/components/searchable-combobox'
 import { DateRangeInput } from '@/components/date-range-input'
+import { DetailRow, DetailRows } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMProjectEntry } from '@/contexts/OnboardingContext'
@@ -179,16 +180,11 @@ export function YMProjectsSection({
     return '—'
   }
 
-  const emptyState = (
-    <div className="flex flex-col items-center justify-center py-8 text-center rounded-lg border border-dashed">
-      <Briefcase className="h-10 w-10 text-muted-foreground/50 mb-3" />
-      <p className="text-sm text-muted-foreground">No projects added yet</p>
-    </div>
-  )
+  const emptyState = <StateMessage title="No projects added yet" />
 
   return (
     <ExpandableCardList
-      title="YM Projects"
+      title="YM projects"
       description={isEditable ? "Projects and initiatives you've contributed to" : "Projects and initiatives contributed to"}
       addLabel={isEditable ? "Add another project" : undefined}
       onAdd={isEditable ? onAddProject : undefined}
@@ -206,10 +202,10 @@ export function YMProjectsSection({
           onDelete={isEditable ? () => onRemoveProject(index) : undefined}
         >
           {isEditable ? (
-            <div className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-5">
+            <div className="space-y-2">
               <Label>
-                Project Type <span className="text-destructive">*</span>
+                Project type <span className="text-destructive">*</span>
               </Label>
               <SearchableCombobox
                 options={PROJECT_TYPES}
@@ -220,12 +216,12 @@ export function YMProjectsSection({
                 allowCustom
               />
               {showErrors && !(project.projectType || project.projectTypeCustom) && (
-                <p className="text-sm text-destructive">Select a project type to continue.</p>
+                <p className="text-sm font-semibold text-destructive">Select a project type to continue.</p>
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Your Role</Label>
+            <div className="space-y-2">
+              <Label>Your role</Label>
               <Input
                 value={project.role ?? ''}
                 onChange={(e) => onUpdateProject(index, { role: e.target.value })}
@@ -233,8 +229,8 @@ export function YMProjectsSection({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Project Lead / Amir</Label>
+            <div className="space-y-2">
+              <Label>Project lead or amir</Label>
               <SearchableCombobox
                 options={amirOptions}
                 value={getAmirComboboxValue(project)}
@@ -245,9 +241,9 @@ export function YMProjectsSection({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>
-                Date Range <span className="text-destructive">*</span>
+                Date range <span className="text-destructive">*</span>
               </Label>
               <DateRangeInput
                 startMonth={project.startMonth}
@@ -259,11 +255,11 @@ export function YMProjectsSection({
                 currentLabel="This project is ongoing"
               />
               {showErrors && projectNeedsStart(project) && (
-                <p className="text-sm text-destructive">Add a start date to continue.</p>
+                <p className="text-sm font-semibold text-destructive">Add a start date to continue.</p>
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>What did you focus on? (optional)</Label>
               <TagChipSelector
                 options={CONTRIBUTION_TAGS}
@@ -278,22 +274,11 @@ export function YMProjectsSection({
             </div>
           </div>
           ) : (
-            <div className="space-y-3 text-sm">
-              <div>
-                <span className="font-medium text-muted-foreground">Role:</span>
-                <span className="ml-2 text-foreground">{project.role || '—'}</span>
-              </div>
-              <div>
-                <span className="font-medium text-muted-foreground">Project Lead:</span>
-                <span className="ml-2 text-foreground">{getAmirDisplay(project)}</span>
-              </div>
-              {project.description && (
-                <div>
-                  <span className="font-medium text-muted-foreground">Description:</span>
-                  <p className="mt-1 text-foreground whitespace-pre-wrap">{project.description}</p>
-                </div>
-              )}
-            </div>
+            <DetailRows className="border-y-0">
+              <DetailRow label="Role" value={project.role} />
+              <DetailRow label="Project lead" value={getAmirDisplay(project)} />
+              {project.description && <DetailRow label="Description" value={project.description} />}
+            </DetailRows>
           )}
         </ExpandableCard>
       ))}

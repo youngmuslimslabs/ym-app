@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { UserX, Loader2 } from 'lucide-react'
+import { PageSection } from '@/components/layout/page-header'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StateMessage } from '@/components/ui/state-message'
 import { TagChipSelector } from '@/components/tag-chip-selector'
 import {
   CONTRIBUTION_TAGS,
@@ -16,6 +18,7 @@ import {
   type ComboboxValue,
 } from '@/components/searchable-combobox'
 import { DateRangeInput } from '@/components/date-range-input'
+import { DetailRow, DetailRows } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMRoleEntry } from '@/contexts/OnboardingContext'
@@ -178,32 +181,22 @@ export function YMRolesSection({
     .map((role, index) => ({ role, index }))
     .filter(({ role }) => !isSystemRole(role))
 
-  const emptyState = (
-    <div className="flex flex-col items-center justify-center py-8 text-center rounded-lg border border-dashed">
-      <UserX className="h-10 w-10 text-muted-foreground/50 mb-3" />
-      <p className="text-sm text-muted-foreground">No roles added yet</p>
-    </div>
-  )
+  const emptyState = <StateMessage title="No roles added yet" />
 
   if (!optionsLoaded) {
     return (
-      <section className="space-y-5">
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">YM Roles</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your positions and responsibilities in the organization
-          </p>
+      <PageSection title="YM roles" description="Your positions and responsibilities in the organization">
+        <div className="space-y-3 border-y py-4" role="status" aria-label="Loading your roles">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-4 w-32" />
         </div>
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
-      </section>
+      </PageSection>
     )
   }
 
   return (
     <ExpandableCardList
-      title="YM Roles"
+      title="YM roles"
       description={isEditable ? "Your positions and responsibilities in the organization" : "Positions and responsibilities in the organization"}
       addLabel={isEditable ? "Add another role" : undefined}
       onAdd={isEditable ? onAddRole : undefined}
@@ -224,8 +217,8 @@ export function YMRolesSection({
           onDelete={canEdit && visibleRoles.length > 1 ? () => onRemoveRole(index) : undefined}
         >
           {canEdit ? (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
+            <div className="space-y-5">
+              <div className="space-y-2">
                 <Label>
                   Role <span className="text-destructive">*</span>
                 </Label>
@@ -238,12 +231,12 @@ export function YMRolesSection({
                   allowCustom
                 />
                 {showErrors && !roleValid(role) && (
-                  <p className="text-sm text-destructive">Select a role to continue.</p>
+                  <p className="text-sm font-semibold text-destructive">Select a role to continue.</p>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Amir / Manager</Label>
+              <div className="space-y-2">
+                <Label>Amir or manager</Label>
                 <SearchableCombobox
                   options={amirOptions}
                   value={getAmirComboboxValue(role)}
@@ -254,8 +247,8 @@ export function YMRolesSection({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Date Range</Label>
+              <div className="space-y-2">
+                <Label>Date range</Label>
                 <DateRangeInput
                   startMonth={role.startMonth}
                   startYear={role.startYear}
@@ -267,7 +260,7 @@ export function YMRolesSection({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>What did you focus on? (optional)</Label>
                 <TagChipSelector
                   options={CONTRIBUTION_TAGS}
@@ -282,18 +275,10 @@ export function YMRolesSection({
               </div>
             </div>
           ) : (
-            <div className="space-y-3 text-sm">
-              <div>
-                <span className="font-medium text-muted-foreground">Amir / Manager:</span>
-                <span className="ml-2 text-foreground">{getAmirDisplay(role)}</span>
-              </div>
-              {role.description && (
-                <div>
-                  <span className="font-medium text-muted-foreground">Description:</span>
-                  <p className="mt-1 text-foreground whitespace-pre-wrap">{role.description}</p>
-                </div>
-              )}
-            </div>
+            <DetailRows className="border-y-0">
+              <DetailRow label="Amir or manager" value={getAmirDisplay(role)} />
+              {role.description && <DetailRow label="Description" value={role.description} />}
+            </DetailRows>
           )}
         </ExpandableCard>
         )

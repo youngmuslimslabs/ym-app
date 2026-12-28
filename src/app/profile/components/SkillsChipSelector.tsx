@@ -1,11 +1,10 @@
 'use client'
 
-import { Sparkles } from 'lucide-react'
-
+import { PageSection } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
+import { StateMessage } from '@/components/ui/state-message'
 import { TagChipSelector } from '@/components/tag-chip-selector'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
-import { cn } from '@/lib/utils'
 
 // Concrete, resume-grade skills spanning what YM's cabinet departments
 // (Marketing, HR, Operations, Special Projects, Fundraising, Finance, IT,
@@ -84,44 +83,36 @@ export function SkillsChipSelector({
   const selectionCount = selectedSkills.length
 
   return (
-    <section className={cn('space-y-5', className)}>
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight text-foreground">Skills</h2>
-          {isEditable && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Select as many as are applicable — or add your own.
-            </p>
-          )}
-        </div>
-        {isEditable && (
-          <Badge variant={selectionCount > 0 ? 'default' : 'secondary'} className="shrink-0">
-            {selectionCount} selected
-          </Badge>
-        )}
-      </div>
-
+    <PageSection
+      title="Skills"
+      description={isEditable ? 'Select all that apply, or add your own.' : undefined}
+      className={className}
+    >
       {isEditable ? (
-        <TagChipSelector
-          options={SKILLS.map((skill) => ({ value: skill.id, label: skill.label }))}
-          selected={selectedSkills}
-          onToggle={onToggle}
-          allowCustom
-        />
+        <>
+          <p className="text-sm font-medium" aria-live="polite">
+            {selectionCount} selected
+          </p>
+          <TagChipSelector
+            options={SKILLS.map((skill) => ({ value: skill.id, label: skill.label }))}
+            selected={selectedSkills}
+            onToggle={onToggle}
+            allowCustom
+          />
+        </>
       ) : selectionCount === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center rounded-lg border border-dashed">
-          <Sparkles className="h-10 w-10 text-muted-foreground/50 mb-3" />
-          <p className="text-sm text-muted-foreground">No skills added yet</p>
-        </div>
+        <StateMessage title="No skills added yet" />
       ) : (
-        <div className="flex flex-wrap gap-3">
+        <ul className="flex flex-wrap gap-2">
           {selectedSkills.map((id) => (
-            <Badge key={id} variant="default" className="px-3 py-1.5 text-sm">
-              {SKILL_LABEL.get(id) ?? id}
-            </Badge>
+            <li key={id}>
+              <Badge variant="outline" className="px-3 py-1.5 text-sm font-medium">
+                {SKILL_LABEL.get(id) ?? id}
+              </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </section>
+    </PageSection>
   )
 }

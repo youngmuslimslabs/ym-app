@@ -66,7 +66,7 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
                   filled ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Star className="h-8 w-8" fill={filled ? 'currentColor' : 'none'} />
+                <Star className={cn('h-8 w-8', rating >= n && 'choice-pop')} fill={filled ? 'currentColor' : 'none'} />
               </button>
             )
           })}

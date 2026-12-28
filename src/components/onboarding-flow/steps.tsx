@@ -187,7 +187,7 @@ export function ChoiceStep({ label, options, onSelect, value, help, searchNoun =
               )}
             >
               <span className="[overflow-wrap:anywhere]">{option.label}</span>
-              {checked && <Icon icon={Check} className="shrink-0" />}
+              {checked && <Icon icon={Check} className="choice-pop shrink-0" />}
             </button>
           )
         })}

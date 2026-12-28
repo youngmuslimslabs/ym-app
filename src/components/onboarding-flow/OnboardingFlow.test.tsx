@@ -26,7 +26,7 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     await pick(user, 'Houston')
     expect(screen.getByText('And your NeighborNet?')).toBeInTheDocument()
     await pick(user, 'Katy')
-    expect(screen.getByText('Welcome to Young Muslims.')).toBeInTheDocument()
+    expect(screen.getByText('Welcome to Young Muslims')).toBeInTheDocument()
     expect(screen.getByText('Katy')).toBeInTheDocument()
     expect(screen.queryByText(/role/i)).not.toBeInTheDocument()
 
@@ -47,10 +47,10 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     const onComplete = vi.fn()
     render(<OnboardingFlow onComplete={onComplete} />)
     await pick(user, 'None of these')
-    expect(screen.getByText('Welcome to Young Muslims.')).toBeInTheDocument()
+    expect(screen.getByText('Welcome to Young Muslims')).toBeInTheDocument()
     // Nothing was placed, so there is no placement summary.
     expect(screen.queryByText('NeighborNet')).not.toBeInTheDocument()
-    expect(screen.queryByText('Subregion')).not.toBeInTheDocument()
+    expect(screen.queryByText('subregion')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /enter the app/i }))
     expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ subregion: OTHER_VALUE }))
   })
@@ -70,7 +70,7 @@ describe('OnboardingFlow (Part 1 wiring)', () => {
     render(<OnboardingFlow />)
     await pick(user, 'Houston')
     await pick(user, 'None of these')
-    expect(screen.getByText('Subregion')).toBeInTheDocument()
+    expect(screen.getByText('subregion')).toBeInTheDocument()
     expect(screen.getByText('Houston')).toBeInTheDocument()
   })
 

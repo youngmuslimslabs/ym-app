@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 
 import { YMWordmark } from '@/components/brand/ym-logo'
+import { HeaderShapes } from '@/components/layout/header-shapes'
 import { Icon } from '@/components/ui/icon'
 
 import { EnterAppButton } from './EnterAppButton'
@@ -111,28 +112,49 @@ export function OnboardingFlow({
         (o) => o.value === val('neighbornet'),
       )?.label
       const placeLabel = nnLabel ?? subregions.find((o) => o.value === val('subregion'))?.label
-      content = (
-        <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-4">
-            <h1 className="font-display text-[26px] leading-[1.5] text-balance">Welcome to Young Muslims.</h1>
-            <p className="text-muted-foreground">
-              That&rsquo;s all we need for now. You can add more to your profile when you are ready.
-            </p>
-          </div>
-
-          {placeLabel && (
-            <dl className="border-y">
-              <div className="flex min-h-14 items-center justify-between gap-3 px-1 py-3">
-                <dt className="text-muted-foreground">{nnLabel ? 'NeighborNet' : 'Subregion'}</dt>
-                <dd className="text-right font-semibold">{placeLabel}</dd>
+      // The welcome is a doorway, as Login is: dark, with the brand shapes.
+      return (
+        <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-foreground px-5 pb-10 pt-safe text-background">
+          <HeaderShapes shade="always" />
+          <div className="relative mx-auto flex w-full max-w-lg flex-1 flex-col">
+            <div className="flex h-14 items-center">
+              {showBack ? (
+                <button
+                  type="button"
+                  onClick={flow.back}
+                  aria-label="Back"
+                  className="-ml-3 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background"
+                >
+                  <Icon icon={ChevronLeft} size="lg" />
+                </button>
+              ) : (
+                <YMWordmark className="h-4 w-auto" />
+              )}
+            </div>
+            <div className="flex flex-1 flex-col justify-end gap-5 pb-2">
+              <h1 className="doorway-rise-1 max-w-[14ch] font-display text-[26px] uppercase leading-[1.45]">
+                Welcome to Young Muslims
+              </h1>
+              <p className="doorway-rise-2 text-background/80">
+                {placeLabel ? (
+                  <>
+                    <span className="font-semibold text-background">{placeLabel}</span>
+                    {nnLabel ? ' NeighborNet' : ' subregion'}
+                  </>
+                ) : (
+                  'You can add more to your profile when you are ready.'
+                )}
+              </p>
+              <div className="doorway-rise-3 pt-3">
+                <EnterAppButton
+                  onEnter={() => onComplete?.(flow.answers)}
+                  className="bg-background text-foreground hover:bg-background/90 active:bg-background/80"
+                />
               </div>
-            </dl>
-          )}
-
-          <EnterAppButton onEnter={() => onComplete?.(flow.answers)} />
+            </div>
+          </div>
         </div>
       )
-      break
     }
   }
 

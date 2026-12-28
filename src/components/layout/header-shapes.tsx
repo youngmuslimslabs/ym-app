@@ -35,7 +35,12 @@ const SHAPES = [
   },
 ] as const
 
-export function HeaderShapes() {
+interface HeaderShapesProps {
+  /** Where the dark shade behind the text shows. `always`: text goes across the shapes at each width. */
+  shade?: 'phone' | 'always'
+}
+
+export function HeaderShapes({ shade = 'phone' }: HeaderShapesProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   // Off the screen, the animations stop.
@@ -105,7 +110,12 @@ export function HeaderShapes() {
       <div className="hs-grain" />
       {/* On a phone the text goes across the header, over the shapes. This
           shade keeps the text at 4.5 to 1 or more. Desktop text is clear of them. */}
-      <div className="absolute inset-0 bg-gradient-to-r from-foreground/85 via-foreground/70 via-70% to-transparent md:hidden" />
+      <div
+        className={cn(
+          'absolute inset-0 bg-gradient-to-r from-foreground/85 via-foreground/70 via-70% to-transparent',
+          shade === 'phone' && 'md:hidden',
+        )}
+      />
     </div>
   )
 }

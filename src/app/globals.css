@@ -164,6 +164,24 @@
   .hs-drift { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
 }
 
+/* Loading shape: a soft light moves across it, in place of a pulse. */
+@keyframes skeletonShine { to { transform: translateX(100%); } }
+.skeleton-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, oklch(var(--background) / 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeletonShine 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+/* A small pop for a thing that the member just chose: a star, a check mark. */
+@keyframes choicePop { from { transform: scale(0.6); } }
+.choice-pop { animation: choicePop 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shine::after { animation: none; }
+  .choice-pop { animation: none; }
+}
+
 /* Messages (Sonner): on a phone, above the bottom bar. The bar is 64px high. */
 @media (max-width: 767px) {
   [data-sonner-toaster] {

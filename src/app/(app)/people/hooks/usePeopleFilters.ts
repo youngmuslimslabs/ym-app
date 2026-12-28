@@ -6,6 +6,7 @@ import Fuse, { type IFuseOptions } from 'fuse.js'
 import posthog from 'posthog-js'
 import { replaceSearchParams } from '@/lib/replace-search-params'
 import type { PersonListItem, PeopleFilters } from '../types'
+import { PAGE_SIZE } from '../constants'
 
 const FUSE_OPTIONS: IFuseOptions<PersonListItem> = {
   threshold: 0.3,
@@ -88,7 +89,7 @@ function writeFiltersToParams(
 
 const URL_DEBOUNCE_MS = 300
 
-export const PAGE_SIZE = 20
+export { PAGE_SIZE }
 
 interface UsePeopleFiltersReturn {
   filters: PeopleFilters

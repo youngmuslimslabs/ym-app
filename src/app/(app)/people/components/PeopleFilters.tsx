@@ -17,8 +17,11 @@ type CategoryId = keyof Omit<PeopleFiltersType, 'search' | 'yearsInYM'>
 interface PeopleFiltersProps {
   filters: PeopleFiltersType
   filterCategories: FilterCategory[]
-  /** How many people the filters give now. Shown on the button that closes the panel. */
-  resultCount: number
+  /**
+   * How many people the filters give now. Shown on the button that closes the
+   * panel. Not set while the full list loads.
+   */
+  resultCount?: number
   onFilterChange: (category: CategoryId, values: string[]) => void
   onClearAll: () => void
 }
@@ -102,7 +105,11 @@ export function PeopleFilters({
 
           <div className="flex flex-col gap-2 pt-4">
             <Button onClick={() => setOpen(false)}>
-              {resultCount === 1 ? 'Show 1 person' : `Show ${resultCount} people`}
+              {resultCount === undefined
+                ? 'Show people'
+                : resultCount === 1
+                  ? 'Show 1 person'
+                  : `Show ${resultCount} people`}
             </Button>
             {activeCount > 0 && (
               <Button variant="outline" onClick={onClearAll}>

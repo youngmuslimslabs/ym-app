@@ -1,12 +1,14 @@
-import { getPeoplePageData } from './data'
+import { getPeoplePageStream } from './data'
+import { PAGE_SIZE } from './constants'
 import { PeoplePageClient } from './PeoplePageClient'
 
 export default async function PeoplePage() {
-  const { people, filterCategories } = await getPeoplePageData()
+  const { firstPeople, allPeople, filterCategories } = await getPeoplePageStream(PAGE_SIZE)
 
   return (
     <PeoplePageClient
-      initialPeople={people}
+      initialPeople={firstPeople}
+      allPeople={allPeople}
       filterCategories={filterCategories}
     />
   )

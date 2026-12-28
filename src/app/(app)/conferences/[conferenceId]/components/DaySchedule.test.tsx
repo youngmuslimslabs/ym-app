@@ -32,12 +32,12 @@ const SESSIONS = [
 // Saturday Afternoon is next.
 const SAT_MIDDAY = new Date('2025-06-28T16:30:00Z')
 
-const renderSchedule = (now: Date) =>
+const renderSchedule = (now: Date, mine: string[] = []) =>
   render(
     <DaySchedule
       sessions={SESSIONS}
       signupCounts={{}}
-      mySignupSessionIds={new Set()}
+      mySignupSessionIds={new Set(mine)}
       myCheckInSessionIds={new Set()}
       myFeedback={{}}
       timezone={TZ}
@@ -46,53 +46,83 @@ const renderSchedule = (now: Date) =>
     />,
   )
 
-describe('DaySchedule moves with time (#68)', () => {
+describe('DaySchedule day tabs (the schedule moves with time, #68)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn()
   })
 
-  it('collapses a day that has fully ended, and opens it on tap', async () => {
+  it('opens the first day that is not over, and a tap on a tab shows that day', async () => {
     const user = userEvent.setup()
     renderSchedule(SAT_MIDDAY)
     expect(screen.queryByText('Friday Opening')).not.toBeInTheDocument()
     expect(screen.getByText('Saturday Afternoon')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Saturday, June 28' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Saturday, June 28' })).toHaveTextContent('Sat 28')
 
-    const friday = screen.getByRole('button', { name: /Friday, June 27/ })
-    expect(friday).toHaveAttribute('aria-expanded', 'false')
-    expect(friday).toHaveTextContent('2 sessions, ended')
-    await user.click(friday)
+    await user.click(screen.getByRole('tab', { name: 'Friday, June 27' }))
     expect(screen.getByText('Friday Opening')).toBeInTheDocument()
+    expect(screen.queryByText('Saturday Afternoon')).not.toBeInTheDocument()
   })
 
   it("keeps a day open while its last session's check-in grace window is still open", () => {
     // Saturday's last session ends 20:00Z; 30 minutes later check-in is still open.
     renderSchedule(new Date('2025-06-28T20:30:00Z'))
     expect(screen.getByText('Saturday Afternoon')).toBeInTheDocument()
-    // An open day has no collapse toggle (that only appears once it's ended).
-    expect(screen.queryByRole('button', { name: /Saturday, June 28/ })).not.toBeInTheDocument()
   })
 
-  it('collapses the day once the grace window has closed', () => {
-    // 61 minutes after the last session ends.
-    renderSchedule(new Date('2025-06-28T21:01:00Z'))
-    expect(screen.queryByText('Saturday Afternoon')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Saturday, June 28/ })).toHaveAttribute('aria-expanded', 'false')
+  it('opens the first day after the conference', () => {
+    renderSchedule(new Date('2025-07-01T12:00:00Z'))
+    expect(screen.getByText('Friday Opening')).toBeInTheDocument()
   })
 
-  it('labels the current day "Today"', () => {
-    renderSchedule(SAT_MIDDAY)
-    expect(screen.getByRole('heading', { name: /Today, Saturday, June 28/ })).toBeInTheDocument()
-  })
-
-  it('shows every day open before the conference starts', () => {
+  it('opens the first day before the conference', () => {
     renderSchedule(new Date('2025-06-20T12:00:00Z'))
     expect(screen.getByText('Friday Opening')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Friday, June 27/ })).not.toBeInTheDocument()
+  })
+
+  it('has no tabs for a conference of one day', () => {
+    render(
+      <DaySchedule
+        sessions={SESSIONS.slice(0, 1)}
+        signupCounts={{}}
+        mySignupSessionIds={new Set()}
+        myCheckInSessionIds={new Set()}
+        myFeedback={{}}
+        timezone={TZ}
+        now={SAT_MIDDAY}
+        onSelectSession={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.getByText('Friday Opening')).toBeInTheDocument()
   })
 
   it('jumps to the block that is on now or next', () => {
     renderSchedule(SAT_MIDDAY)
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('DaySchedule "Show my sessions only"', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  it('shows only the sessions of the member, from sign-up data', async () => {
+    const user = userEvent.setup()
+    renderSchedule(SAT_MIDDAY, ['s2'])
+    await user.click(screen.getByRole('checkbox', { name: 'Show my sessions only' }))
+    expect(screen.getByText('Saturday Afternoon')).toBeInTheDocument()
+    expect(screen.queryByText('Saturday Morning')).not.toBeInTheDocument()
+  })
+
+  it('says so when the member has no session on the day, with a way back', async () => {
+    const user = userEvent.setup()
+    renderSchedule(SAT_MIDDAY)
+    await user.click(screen.getByRole('checkbox', { name: 'Show my sessions only' }))
+    expect(screen.getByText('You have no sessions on this day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show all sessions' }))
+    expect(screen.getByText('Saturday Afternoon')).toBeInTheDocument()
   })
 })
 

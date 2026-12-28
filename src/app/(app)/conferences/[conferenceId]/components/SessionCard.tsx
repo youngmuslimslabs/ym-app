@@ -1,10 +1,8 @@
 'use client'
 
-import { useRef } from 'react'
-import { Check, Clock, Coffee, MapPin, Star } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
-import { useIsClamped } from '@/hooks/use-is-clamped'
 import { canSignUp, getSessionState } from '../lib/checkInWindow'
 import type { Session } from '../types'
 
@@ -18,21 +16,33 @@ interface Props {
   onSelect: () => void
 }
 
-export function SessionCard({
-  session,
-  signedUp,
-  checkedIn,
-  feedback,
-  seatCount,
-  now,
-  onSelect,
-}: Props) {
+type Tone = 'action' | 'good' | 'quiet'
+
+interface RowLabel {
+  text: string
+  tone: Tone
+  check?: boolean
+}
+
+const TONE_CLASS: Record<Tone, string> = {
+  action: 'text-primary',
+  good: 'text-success',
+  quiet: 'text-muted-foreground',
+}
+
+/**
+ * One row of the schedule. The label at the end says the one thing the member
+ * can do, or where the member stands: "Sign up", "You're in", "Check in",
+ * "Checked in", "Rate it", "You rated 4/5", "Missed check-in", "Full", "Ended".
+ * A tap opens the session, in each state.
+ */
+export function SessionCard({ session, signedUp, checkedIn, feedback, seatCount, now, onSelect }: Props) {
   if (session.is_break) {
     return <BreakCard session={session} />
   }
 
-  // Share the exact state machine the detail sheet uses, so a card badge and the
-  // sheet body can never disagree about the same session.
+  // The same state machine as the session sheet, so a row and the sheet can
+  // never disagree about the same session.
   const { slot, window: w } = getSessionState({
     startAt: session.start_at,
     endAt: session.end_at,
@@ -43,123 +53,70 @@ export function SessionCard({
     now,
   })
   const { inProgress, ended } = w
-  const upcoming = !inProgress && !ended
-  // Chrome rule: a card stays visually ACTIVE while it still wants an action
-  // from the attendee — an open check-in (in-session or grace tail) or an
-  // unanswered feedback prompt. It only dims once it has nothing left to ask
-  // (feedback submitted, check-in missed, or a session they never joined).
-  const pendingCheckIn = slot.kind === 'check-in'
-  const wantsAction = pendingCheckIn || (slot.kind === 'feedback' && !feedback)
+  const wantsAction = slot.kind === 'check-in' || (slot.kind === 'feedback' && !feedback)
 
   const capacity = session.capacity
   const full = capacity != null && seatCount >= capacity && !signedUp
-  // RSVP stays open through the grace tail (same window as check-in), so a
-  // never-signed-up card remains joinable — clickable and undimmed — until
-  // sign-up closes at end + grace. Same rule the sheet footer uses.
+  // Sign-up stays open through the grace tail, the same window as check-in.
   const joinable = canSignUp(w, { isBreak: false, signedUp, full })
 
-  // Row look. A row that is on now, or that still wants an action, gets a
-  // Jade tint. A finished row (ended, nothing left to do or join) is dimmed.
-  const rowClass = cn(
-    'relative flex w-full items-start gap-4 px-1 py-4 text-left transition-colors duration-150',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-    (inProgress || wantsAction) && 'bg-success/[0.08]',
-    joinable && 'cursor-pointer hover:bg-foreground/[0.04]',
-    full && 'opacity-60 cursor-not-allowed',
-    ended && !wantsAction && !joinable && 'opacity-70'
-  )
+  const label: RowLabel = feedback
+    ? { text: `You rated ${feedback.rating}/5`, tone: 'quiet' }
+    : slot.kind === 'feedback'
+      ? { text: 'Rate it', tone: 'action' }
+      : slot.kind === 'check-in'
+        ? { text: 'Check in', tone: 'good' }
+        : checkedIn
+          ? { text: 'Checked in', tone: 'good', check: true }
+          : slot.kind === 'missed'
+            ? { text: 'Missed check-in', tone: 'quiet' }
+            : signedUp
+              ? { text: "You're in", tone: 'good', check: true }
+              : joinable
+                ? { text: 'Sign up', tone: 'action' }
+                : full && w.signUpOpen
+                  ? { text: 'Full', tone: 'quiet' }
+                  : { text: 'Ended', tone: 'quiet' }
+
+  const finished = ended && !wantsAction && !joinable
+  const where = [session.room, session.speaker].filter(Boolean).join(', ')
 
   return (
     <button
       type="button"
-      onClick={full ? undefined : onSelect}
-      disabled={full}
-      className={rowClass}
-      aria-label={`${session.title} — ${signedUp ? 'signed up' : full ? 'full' : joinable ? 'available' : 'ended'}`}
+      onClick={onSelect}
+      className={cn(
+        'flex min-h-16 w-full items-start gap-3 px-1 py-3.5 text-left transition-colors duration-150',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        inProgress || wantsAction ? 'bg-success/10 hover:bg-success/[0.14]' : 'hover:bg-foreground/[0.04]',
+        (finished || label.text === 'Full') && 'text-muted-foreground',
+      )}
+      aria-label={`${session.title}, ${label.text}`}
     >
       <div className="min-w-0 flex-1">
         <h3 className="font-semibold [overflow-wrap:anywhere]">{session.title}</h3>
-        {session.speaker && <p className="text-sm text-muted-foreground">{session.speaker}</p>}
-
-        {session.description && upcoming && <ClampedDescription description={session.description} />}
-
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          {session.room && (
-            <span className="inline-flex items-center gap-1.5">
-              <Icon icon={MapPin} size="sm" />
-              {session.room}
-            </span>
-          )}
-          {checkedIn && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-success">
-              <Icon icon={Check} size="sm" />
-              Checked in
-            </span>
-          )}
-          {slot.kind === 'check-in' && slot.grace && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-success">
-              <Icon icon={Clock} size="sm" />
-              Check in now
-            </span>
-          )}
-          {slot.kind === 'missed' && <span>You didn&apos;t check in</span>}
-          {slot.kind === 'feedback' && !feedback && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-primary underline underline-offset-4">
-              <Icon icon={Star} size="sm" />
-              Leave feedback
-            </span>
-          )}
-          {feedback && (
-            <span className="inline-flex items-center gap-1">
-              You rated
-              <span className="font-semibold tabular-nums text-foreground">{feedback.rating}/5</span>
-            </span>
-          )}
-        </div>
+        {where && <p className="text-sm text-muted-foreground">{where}</p>}
       </div>
-
-      {/* Status at the end of the row. One line each, so they never overlap. */}
-      <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
-        {signedUp && (!ended || pendingCheckIn) && (
-          <span className="inline-flex items-center gap-1 font-semibold text-success">
-            <Icon icon={Check} size="sm" />
-            Signed up
-          </span>
+      <span
+        className={cn(
+          'mt-0.5 inline-flex max-w-[46%] shrink-0 items-center gap-1 text-right text-sm font-semibold',
+          TONE_CLASS[label.tone],
         )}
-        {full && <span className="font-semibold text-destructive">Full</span>}
-        {inProgress && <span className="font-semibold text-success">Happening now</span>}
-        {/* Explicit finished state (#68). Skipped while check-in is still open
-            in the grace tail, where "Check in now" is the message that matters. */}
-        {ended && !pendingCheckIn && <span className="text-muted-foreground">Ended</span>}
-      </div>
+      >
+        {label.check && <Icon icon={Check} size="sm" />}
+        {label.text}
+      </span>
     </button>
-  )
-}
-
-// Extracted so the ref/state don't bloat SessionCard's render path for
-// sessions without descriptions (breaks, ended sessions).
-function ClampedDescription({ description }: { description: string }) {
-  const ref = useRef<HTMLParagraphElement>(null)
-  const clamped = useIsClamped(ref, [description])
-
-  return (
-    <div className="relative mt-1">
-      <p ref={ref} className="line-clamp-2 text-sm leading-relaxed text-foreground/80">
-        {description}
-      </p>
-      {clamped && <span className="sr-only">Open the session to read more.</span>}
-    </div>
   )
 }
 
 function BreakCard({ session }: { session: Session }) {
   return (
-    <div className="flex items-center gap-3 px-1 py-3 text-muted-foreground">
-      <Icon icon={Coffee} />
-      <div>
-        <h3 className="text-sm font-semibold">{session.title}</h3>
-        {session.room && <p className="text-sm">{session.room}</p>}
-      </div>
+    <div className="flex min-h-16 flex-col justify-center px-1 py-3.5">
+      <h3 className="font-semibold">{session.title}</h3>
+      <p className="text-sm text-muted-foreground">
+        {session.room ? `${session.room}. No sign-up needed` : 'No sign-up needed'}
+      </p>
     </div>
   )
 }

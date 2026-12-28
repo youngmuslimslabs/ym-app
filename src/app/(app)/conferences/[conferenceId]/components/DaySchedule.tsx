@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
-import { Icon } from '@/components/ui/icon'
+import { Checkbox } from '@/components/ui/checkbox'
 import { StateMessage } from '@/components/ui/state-message'
-import { cn } from '@/lib/utils'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SessionCard } from './SessionCard'
 import { GRACE_MS } from '../lib/checkInWindow'
 import type { Session } from '../types'
@@ -23,6 +22,7 @@ interface Props {
 export interface DayGroup {
   dayKey: string // YYYY-MM-DD in conference timezone (used for ordering / sticky headers)
   dayLabel: string // "Saturday, April 25"
+  tabLabel: string // "Sat 25"
   blocks: TimeBlock[]
 }
 
@@ -40,22 +40,23 @@ export function DaySchedule(props: Props) {
     [props.sessions, props.timezone]
   )
   const nowMs = props.now.getTime()
-  const todayKey = useMemo(
-    () => dayKeyFormatter(props.timezone).format(props.now),
-    [props.timezone, props.now]
-  )
 
-  // The schedule follows the clock (#68). A day whose sessions have all ended
-  // starts collapsed so today is what you see; tapping its header opens it.
-  // A day only counts as over once check-in has closed too (end + grace), so the
-  // card people are checking in to doesn't fold away. Explicit toggles win over
-  // the default.
-  const [expandedOverride, setExpandedOverride] = useState<Record<string, boolean>>({})
-  const dayEnded = (day: DayGroup) => day.blocks.every((b) => b.endMs + GRACE_MS <= nowMs)
-  const isExpanded = (day: DayGroup) => expandedOverride[day.dayKey] ?? !dayEnded(day)
+  // The schedule follows the clock (#68). Until the member picks a day, the
+  // open day is the first one that is not over. A day is over only when
+  // check-in has closed too (end + grace). After the conference: the first day.
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
+  const defaultDay = (
+    days.find((day) => day.blocks.some((b) => b.endMs + GRACE_MS > nowMs)) ?? days[0]
+  )?.dayKey
+  const activeKey = pickedDay && days.some((d) => d.dayKey === pickedDay) ? pickedDay : defaultDay
+  const activeDay = days.find((d) => d.dayKey === activeKey)
+
+  const [mineOnly, setMineOnly] = useState(false)
+  const isMine = (id: string) =>
+    props.mySignupSessionIds.has(id) || props.myCheckInSessionIds.has(id) || id in props.myFeedback
 
   // Once, on arrival: if the conference is under way, jump to the block that's
-  // on now (or next up), not the top of the first day.
+  // on now (or next up), not the top of the day.
   const scrolledToNow = useRef(false)
   useEffect(() => {
     if (scrolledToNow.current) return
@@ -64,7 +65,7 @@ export function DaySchedule(props: Props) {
     if (current) document.getElementById(current)?.scrollIntoView({ block: 'start' })
   }, [days, nowMs])
 
-  if (days.length === 0) {
+  if (days.length === 0 || !activeDay || !activeKey) {
     return (
       <div className="px-5 md:px-8">
         <StateMessage title="No sessions yet">The schedule shows here when the organisers add it.</StateMessage>
@@ -72,81 +73,72 @@ export function DaySchedule(props: Props) {
     )
   }
 
-  return (
-    <div className="pb-16">
-      {days.map((day) => {
-        const ended = dayEnded(day)
-        const expanded = isExpanded(day)
-        const sessionCount = day.blocks.reduce(
-          (n, b) => n + b.sessions.filter((s) => !s.is_break).length,
-          0
-        )
-        const heading = (
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight">
-            {day.dayKey === todayKey && 'Today, '}
-            {day.dayLabel}
-          </h2>
-        )
-        return (
-          <section key={day.dayKey}>
-            <div className="sticky top-0 z-10 border-b bg-background">
-              {ended ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedOverride((prev) => ({ ...prev, [day.dayKey]: !expanded }))
-                  }
-                  aria-expanded={expanded}
-                  className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-8"
-                >
-                  {heading}
-                  <span className="ml-auto text-sm text-muted-foreground">
-                    {sessionCount} {sessionCount === 1 ? 'session' : 'sessions'}, ended
-                  </span>
-                  <Icon
-                    icon={ChevronDown}
-                    className={cn('text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')}
-                  />
-                </button>
-              ) : (
-                <div className="flex min-h-14 items-center px-5 py-3 md:px-8">{heading}</div>
-              )}
-            </div>
+  const blocks = activeDay.blocks
+    .map((block) => ({
+      ...block,
+      sessions: mineOnly ? block.sessions.filter((s) => !s.is_break && isMine(s.id)) : block.sessions,
+    }))
+    .filter((block) => block.sessions.length > 0)
 
-            {expanded && (
-              <div className="space-y-6 px-5 pb-4 pt-5 md:px-8">
-                {day.blocks.map((block) => (
-                  <div
-                    key={`${day.dayKey}-${block.startMs}-${block.endMs}`}
-                    id={blockDomId(block)}
-                    // Clears the sticky day header when jumped to.
-                    className="scroll-mt-16"
-                  >
-                    <p className="mb-1 text-sm font-semibold tabular-nums text-muted-foreground">
-                      {block.startLabel} to {block.endLabel}
-                    </p>
-                    <div className="divide-y border-y">
-                      {block.sessions.map((session) => (
-                        <SessionCard
-                          key={session.id}
-                          session={session}
-                          signedUp={props.mySignupSessionIds.has(session.id)}
-                          checkedIn={props.myCheckInSessionIds.has(session.id)}
-                          feedback={props.myFeedback[session.id]}
-                          seatCount={props.signupCounts[session.id] ?? 0}
-                          now={props.now}
-                          onSelect={() => props.onSelectSession(session.id)}
-                        />
-                      ))}
-                    </div>
-                  </div>
+  return (
+    <Tabs value={activeKey} onValueChange={setPickedDay} className="pb-16">
+      {/* Sticky: the days and the filter stay in reach on a long day. */}
+      <div className="sticky top-0 z-10 bg-background px-5 md:px-8">
+        {days.length > 1 && (
+          <TabsList aria-label="Day">
+            {days.map((day) => (
+              <TabsTrigger key={day.dayKey} value={day.dayKey} aria-label={day.dayLabel}>
+                {day.tabLabel}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b text-sm">
+          <Checkbox checked={mineOnly} onCheckedChange={(next) => setMineOnly(next === true)} />
+          Show my sessions only
+        </label>
+      </div>
+
+      <TabsContent value={activeKey} className="mt-0 px-5 md:px-8">
+        <h2 className="sr-only">{activeDay.dayLabel}</h2>
+        {blocks.length === 0 ? (
+          <StateMessage
+            title="You have no sessions on this day"
+            action={{ label: 'Show all sessions', onClick: () => setMineOnly(false) }}
+            className="mt-5"
+          >
+            Sessions that you sign up for show here.
+          </StateMessage>
+        ) : (
+          blocks.map((block) => (
+            <div
+              key={`${activeDay.dayKey}-${block.startMs}-${block.endMs}`}
+              id={blockDomId(block)}
+              // Clears the sticky days and filter when jumped to.
+              className="scroll-mt-28"
+            >
+              <p className="pb-1 pt-[18px] text-sm font-semibold tabular-nums">
+                {block.startLabel} to {block.endLabel}
+              </p>
+              <div className="divide-y border-b">
+                {block.sessions.map((session) => (
+                  <SessionCard
+                    key={session.id}
+                    session={session}
+                    signedUp={props.mySignupSessionIds.has(session.id)}
+                    checkedIn={props.myCheckInSessionIds.has(session.id)}
+                    feedback={props.myFeedback[session.id]}
+                    seatCount={props.signupCounts[session.id] ?? 0}
+                    now={props.now}
+                    onSelect={() => props.onSelectSession(session.id)}
+                  />
                 ))}
               </div>
-            )}
-          </section>
-        )
-      })}
-    </div>
+            </div>
+          ))
+        )}
+      </TabsContent>
+    </Tabs>
   )
 }
 
@@ -188,6 +180,8 @@ export function groupSessions(sessions: Session[], timezone: string): DayGroup[]
     month: 'long',
     day: 'numeric',
   })
+  const tabWeekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' })
+  const tabDayFmt = new Intl.DateTimeFormat('en-US', { timeZone: timezone, day: 'numeric' })
   const timeFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,
     hour: 'numeric',
@@ -224,6 +218,7 @@ export function groupSessions(sessions: Session[], timezone: string): DayGroup[]
       return {
         dayKey,
         dayLabel: dayLabelFmt.format(labelDate),
+        tabLabel: `${tabWeekdayFmt.format(labelDate)} ${tabDayFmt.format(labelDate)}`,
         blocks: Array.from(blockMap.values()).sort((a, b) => a.startMs - b.startMs),
       }
     })

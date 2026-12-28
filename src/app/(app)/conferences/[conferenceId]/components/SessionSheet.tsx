@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, MapPin } from 'lucide-react'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useBottomSheetDragToDismiss } from '@/hooks/use-bottom-sheet-drag'
+import { useLastNonNull } from '@/hooks/use-last-non-null'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import {
   Dialog,
@@ -31,6 +32,10 @@ interface Props {
   feedback: { rating: number; comment: string | null } | null
   seatCount: number
   checkInError: string | null
+  /** Why the last sign-up did not work. Shown above the button. */
+  signupError?: string | null
+  /** The result of the last action: the sheet shows it in place of the session. */
+  outcome?: SessionOutcome | null
   pending: boolean
   now: Date
   onClose: () => void
@@ -44,6 +49,11 @@ interface Props {
   ) => Promise<void>
 }
 
+export interface SessionOutcome {
+  title: string
+  text: string
+}
+
 export function SessionSheet({
   open,
   session,
@@ -53,6 +63,8 @@ export function SessionSheet({
   feedback,
   seatCount,
   checkInError,
+  signupError = null,
+  outcome = null,
   pending,
   now,
   onClose,
@@ -62,6 +74,20 @@ export function SessionSheet({
   onSubmitFeedback,
 }: Props) {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
+  // The result keeps its place while the sheet closes, and takes the same
+  // space as the session that was open.
+  const lastOutcome = useLastNonNull(outcome)
+  const done = open ? outcome : lastOutcome
+  const contentRef = useRef<HTMLDivElement>(null)
+  const heightRef = useRef(0)
+  const rememberHeight = () => {
+    heightRef.current = contentRef.current?.offsetHeight ?? 0
+  }
+  const doneButtonRef = useRef<HTMLButtonElement>(null)
+  const hasOutcome = outcome != null
+  useEffect(() => {
+    if (hasOutcome) doneButtonRef.current?.focus({ preventScroll: true })
+  }, [hasOutcome])
   // Once the check-in form is shown for an open session, keep it mounted even if
   // a background `now` tick pushes past the grace window mid-entry — otherwise
   // the slot would flip to 'missed', unmounting CheckInDialog and discarding a
@@ -136,105 +162,166 @@ export function SessionSheet({
       <SheetContent
         ref={isMobile ? sheetRef : undefined}
         side={side}
-        className={cn('flex flex-col p-0', isMobile ? 'h-auto max-h-[90vh]' : 'w-full sm:max-w-md')}
-      >
-        {isMobile && (
-          // The drag area, with a visible handle.
-          <div className="flex h-6 shrink-0 touch-none items-center justify-center" {...dragHandleProps} aria-hidden="true">
-            <div className="h-1 w-10 rounded-full bg-border" />
-          </div>
+        className={cn(
+          'flex flex-col p-0',
+          isMobile ? 'h-auto max-h-[90vh]' : 'w-full sm:max-w-md',
+          // The result state is Jade, with the wave and the close button to match.
+          '[&>svg]:transition-[fill] [&>svg]:duration-300',
+          done && 'bg-success text-success-foreground [&>button]:text-success-foreground [&>svg]:fill-success',
         )}
-        <SheetHeader className="space-y-2 px-5 pb-5 pt-5 text-left">
-          <p className="font-semibold text-muted-foreground">
-            {dateLabel}, {timeRangeLabel}
-          </p>
-          <SheetTitle className="text-2xl font-bold leading-tight tracking-tight">{session.title}</SheetTitle>
-          {session.speaker && <p className="text-muted-foreground">{session.speaker}</p>}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            {session.room && (
-              <span className="inline-flex items-center gap-1.5">
-                <Icon icon={MapPin} size="sm" />
-                {session.room}
-              </span>
-            )}
-            <span className={cn(inProgress && 'font-semibold text-success')}>
-              {ended ? (w.inGrace ? 'Ended, check-in open' : 'Ended') : inProgress ? 'In progress' : 'Upcoming'}
-            </span>
-            {full && <span className="font-semibold text-destructive">Full</span>}
-            {showFeedback && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-success">
-                <Icon icon={Check} size="sm" />
-                Checked in
-              </span>
-            )}
+      >
+        {done ? (
+          <div
+            className="session-done flex flex-1 flex-col justify-center px-5 pb-6 pt-10"
+            style={{ minHeight: heightRef.current || undefined }}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="square"
+              className="size-6"
+            >
+              <path className="check-draw" d="M20 6 9 17l-5-5" />
+            </svg>
+            {/* The sheet needs a title for screen readers in each state. */}
+            <SheetTitle className="mb-2.5 mt-2 font-display text-2xl font-normal uppercase leading-snug">
+              {done.title}
+            </SheetTitle>
+            <p className="mb-6 leading-snug">{done.text}</p>
+            <Button
+              ref={doneButtonRef}
+              size="lg"
+              className="w-full justify-start bg-background text-success hover:bg-background/90 active:bg-background/80"
+              onClick={onClose}
+            >
+              Back to the schedule
+            </Button>
           </div>
-        </SheetHeader>
-
-        <div className={cn('flex-1 space-y-6 overflow-y-auto px-5 pb-5', full && 'opacity-60')}>
-          {session.description ? (
-            <p className="leading-relaxed text-foreground/80">{session.description}</p>
-          ) : (
-            !hasBodySlot && <p className="text-muted-foreground">No description.</p>
-          )}
-
-          {showMissedNotice && (
-            <div className="border-l-[3px] border-border pl-4">
-              <h3 className="font-semibold">You didn&apos;t check in</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                A rating is open only to members who checked in.
-              </p>
+        ) : (
+          <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">
+          {isMobile && (
+            // The drag area, with a visible handle.
+            <div className="flex h-6 shrink-0 touch-none items-center justify-center" {...dragHandleProps} aria-hidden="true">
+              <div className="h-1 w-10 rounded-full bg-border" />
             </div>
           )}
+          <SheetHeader className="space-y-2 px-5 pb-5 pt-5 text-left">
+            <p className="font-semibold text-muted-foreground">
+              {dateLabel}, {timeRangeLabel}
+            </p>
+            <SheetTitle className="text-2xl font-bold leading-tight tracking-tight">{session.title}</SheetTitle>
+            {session.speaker && <p className="text-muted-foreground">{session.speaker}</p>}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              {session.room && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon icon={MapPin} size="sm" />
+                  {session.room}
+                </span>
+              )}
+              <span className={cn(inProgress && 'font-semibold text-success')}>
+                {ended ? (w.inGrace ? 'Ended, check-in open' : 'Ended') : inProgress ? 'In progress' : 'Upcoming'}
+              </span>
+              {full && <span className="font-semibold text-destructive">Full</span>}
+              {showFeedback && (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+                  <Icon icon={Check} size="sm" />
+                  Checked in
+                </span>
+              )}
+            </div>
+          </SheetHeader>
 
-          {(showCheckInForm || showCheckedInWaiting) && (
-            <CheckInDialog
-              alreadyCheckedIn={showCheckedInWaiting}
-              inGracePeriod={inGracePeriod}
-              pending={pending}
-              error={checkInError}
-              onSubmit={(code) => onCheckIn(session.id, code)}
-            />
-          )}
+          <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-5">
+            {session.description ? (
+              <p className="leading-relaxed text-foreground/80">{session.description}</p>
+            ) : (
+              !hasBodySlot && <p className="text-muted-foreground">No description.</p>
+            )}
 
-          {showFeedback && (
-            <FeedbackForm
-              existing={feedback}
-              pending={pending}
-              onSubmit={(rating, comment) =>
-                onSubmitFeedback(session.id, rating, comment)
-              }
-            />
-          )}
-        </div>
+            {showMissedNotice && (
+              <p className="border-l-[3px] border-border pl-4 text-muted-foreground">
+                You signed up, but you did not check in. Check-in closed 60 minutes after the session ended. You cannot
+                rate this session.
+              </p>
+            )}
 
-        <div className="flex shrink-0 flex-col gap-2 px-5 pb-5 pt-2">
-          {isBreak ? (
-            <Button variant="outline" size="lg" className="w-full justify-start" onClick={onClose}>
-              Close
-            </Button>
-          ) : removable ? (
-            <Button
-              variant="link-destructive"
-              className="self-start px-0"
-              disabled={pending}
-              onClick={() => setConfirmRemoveOpen(true)}
-            >
-              Remove RSVP
-            </Button>
-          ) : signedUp ? null : joinable ? (
-            <Button size="lg" className="w-full justify-start" disabled={pending} onClick={() => onSignup(session.id)}>
-              {pending ? 'Signing you up' : 'Sign up'}
-            </Button>
-          ) : !w.signUpOpen ? (
-            <Button variant="outline" size="lg" className="w-full justify-start" disabled>
-              Session has ended
-            </Button>
-          ) : (
-            <Button variant="outline" size="lg" className="w-full justify-start" disabled>
-              Session full
-            </Button>
-          )}
-        </div>
+            {(showCheckInForm || showCheckedInWaiting) && (
+              <CheckInDialog
+                alreadyCheckedIn={showCheckedInWaiting}
+                inGracePeriod={inGracePeriod}
+                pending={pending}
+                error={checkInError}
+                onSubmit={(code) => {
+                  rememberHeight()
+                  return onCheckIn(session.id, code)
+                }}
+              />
+            )}
+
+            {showFeedback && (
+              <FeedbackForm
+                existing={feedback}
+                pending={pending}
+                onSubmit={(rating, comment) =>
+                  onSubmitFeedback(session.id, rating, comment)
+                }
+              />
+            )}
+          </div>
+
+          <div className="flex shrink-0 flex-col gap-3 px-5 pb-5 pt-2">
+            {isBreak ? (
+              <p className="text-muted-foreground">No sign-up needed. All attendees are welcome.</p>
+            ) : removable ? (
+              <>
+                {slot.kind === 'none' && (
+                  <p className="inline-flex items-center gap-1.5 font-semibold text-success">
+                    <Icon icon={Check} size="sm" />
+                    You&apos;re in
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full justify-start"
+                  disabled={pending}
+                  // Limited seats: the member cannot be sure to get the seat back,
+                  // so the app asks first. Without a limit, Undo is enough.
+                  onClick={() => (capacity != null ? setConfirmRemoveOpen(true) : onCancel(session.id))}
+                >
+                  {pending ? 'Leaving' : 'Leave this session'}
+                </Button>
+              </>
+            ) : signedUp ? null : joinable ? (
+              <>
+                {signupError && (
+                  <p role="alert" className="font-semibold text-destructive">
+                    {signupError}
+                  </p>
+                )}
+                <Button
+                  size="lg"
+                  className="w-full justify-start"
+                  disabled={pending}
+                  onClick={() => {
+                    rememberHeight()
+                    void onSignup(session.id)
+                  }}
+                >
+                  {pending ? 'Signing you up' : signupError ? 'Try again' : 'Sign me up'}
+                </Button>
+              </>
+            ) : !w.signUpOpen ? (
+              <p className="text-muted-foreground">Sign-up is closed for this session.</p>
+            ) : (
+              <p className="text-muted-foreground">Full. All seats are taken.</p>
+            )}
+          </div>
+          </div>
+        )}
       </SheetContent>
 
       <Dialog
@@ -243,22 +330,16 @@ export function SessionSheet({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove your RSVP?</DialogTitle>
+            <DialogTitle>Leave this session?</DialogTitle>
             <DialogDescription>
-              You&apos;ll lose your spot for{' '}
-              <span className="font-medium text-foreground">{session.title}</span>
-              {capacity != null
-                ? '. If the session fills up before you re-RSVP, you may not get a seat back.'
-                : '.'}
+              Seats are limited for{' '}
+              <span className="font-semibold text-foreground">{session.title}</span>. If the session fills up, you
+              cannot get your seat back.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={pending}
-              onClick={() => setConfirmRemoveOpen(false)}
-            >
-              Keep RSVP
+            <Button variant="outline" disabled={pending} onClick={() => setConfirmRemoveOpen(false)}>
+              Stay in the session
             </Button>
             <Button
               variant="destructive"
@@ -268,7 +349,7 @@ export function SessionSheet({
                 setConfirmRemoveOpen(false)
               }}
             >
-              {pending ? 'Removing' : 'Remove RSVP'}
+              {pending ? 'Leaving' : 'Leave the session'}
             </Button>
           </DialogFooter>
         </DialogContent>

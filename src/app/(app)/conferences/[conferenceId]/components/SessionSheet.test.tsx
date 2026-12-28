@@ -70,12 +70,12 @@ describe('SessionSheet check-in sticky latch', () => {
     // The form (and the typed code) survive; the "missed check-in" notice does
     // not preempt it.
     expect(screen.getByPlaceholderText('Enter code')).toHaveValue('ABCD')
-    expect(screen.queryByText(/didn't check in/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/did not check in/i)).not.toBeInTheDocument()
   })
 
   it('shows the missed notice when the sheet is first opened after the window closed', () => {
     render(<SessionSheet {...baseProps} now={new Date('2025-06-27T16:20:00Z')} />)
-    expect(screen.getByText(/didn't check in/i)).toBeInTheDocument()
+    expect(screen.getByText(/did not check in/i)).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Enter code')).not.toBeInTheDocument()
   })
 
@@ -89,7 +89,7 @@ describe('SessionSheet check-in sticky latch', () => {
     rerender(<SessionSheet {...baseProps} open={false} now={new Date('2025-06-27T15:07:00Z')} />)
     rerender(<SessionSheet {...baseProps} open now={new Date('2025-06-27T16:20:00Z')} />)
 
-    expect(screen.getByText(/didn't check in/i)).toBeInTheDocument()
+    expect(screen.getByText(/did not check in/i)).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Enter code')).not.toBeInTheDocument()
   })
 
@@ -110,8 +110,8 @@ describe('SessionSheet RSVP during the grace tail', () => {
         now={new Date('2025-06-27T15:07:00Z')}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled()
-    expect(screen.queryByText('Session has ended')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign me up' })).toBeEnabled()
+    expect(screen.queryByText('Sign-up is closed for this session.')).not.toBeInTheDocument()
   })
 
   it('not signed up, past grace → disabled "Session has ended"', () => {
@@ -122,8 +122,8 @@ describe('SessionSheet RSVP during the grace tail', () => {
         now={new Date('2025-06-27T16:20:00Z')}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Session has ended' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()
+    expect(screen.getByText('Sign-up is closed for this session.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign me up' })).not.toBeInTheDocument()
   })
 
   it('not signed up + full, grace tail → "Session full", never "Sign up"', () => {
@@ -136,8 +136,8 @@ describe('SessionSheet RSVP during the grace tail', () => {
         now={new Date('2025-06-27T15:07:00Z')}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Session full' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()
+    expect(screen.getByText('Full. All seats are taken.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign me up' })).not.toBeInTheDocument()
   })
 
   it('status pill reads "Ended, check-in open" during the grace tail, "Ended" after it', () => {
@@ -154,25 +154,72 @@ describe('SessionSheet RSVP during the grace tail', () => {
 })
 
 describe('SessionSheet Remove RSVP window (mirrors sign-up)', () => {
-  it('signed up, not checked in, grace tail → offers "Remove RSVP"', () => {
+  it('signed up, not checked in, grace tail → offers "Leave this session"', () => {
     render(<SessionSheet {...baseProps} now={new Date('2025-06-27T15:07:00Z')} />)
-    expect(screen.getByRole('button', { name: 'Remove RSVP' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Leave this session' })).toBeEnabled()
   })
 
-  it('signed up, session in progress → no "Remove RSVP"', () => {
+  it('signed up, session in progress → no "Leave this session"', () => {
     render(<SessionSheet {...baseProps} now={new Date('2025-06-27T14:30:00Z')} />)
-    expect(screen.queryByRole('button', { name: 'Remove RSVP' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave this session' })).not.toBeInTheDocument()
   })
 
-  it('checked in during the grace tail → no "Remove RSVP" (feedback owns the sheet)', () => {
+  it('checked in during the grace tail → no "Leave this session" (feedback owns the sheet)', () => {
     render(
       <SessionSheet {...baseProps} checkedIn now={new Date('2025-06-27T15:07:00Z')} />,
     )
-    expect(screen.queryByRole('button', { name: 'Remove RSVP' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave this session' })).not.toBeInTheDocument()
   })
 
-  it('signed up, past grace → no "Remove RSVP"', () => {
+  it('signed up, past grace → no "Leave this session"', () => {
     render(<SessionSheet {...baseProps} now={new Date('2025-06-27T16:20:00Z')} />)
-    expect(screen.queryByRole('button', { name: 'Remove RSVP' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave this session' })).not.toBeInTheDocument()
+  })
+})
+
+describe('SessionSheet result and leave', () => {
+  const upcoming = new Date('2025-06-27T10:00:00Z')
+
+  it('shows the result in place of the session, with one way back', async () => {
+    const onClose = vi.fn()
+    render(
+      <SessionSheet
+        {...baseProps}
+        onClose={onClose}
+        now={upcoming}
+        outcome={{ title: "You're in", text: 'Check in with the code when the session starts.' }}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: "You're in" })).toBeInTheDocument()
+    expect(screen.queryByText('Keynote')).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Back to the schedule' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('shows why a sign-up did not work, and offers "Try again"', () => {
+    render(<SessionSheet {...baseProps} signedUp={false} now={upcoming} signupError="The session is full." />)
+    expect(screen.getByRole('alert')).toHaveTextContent('The session is full.')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  })
+
+  it('leaves at once when the session has no seat limit', async () => {
+    const onCancel = vi.fn().mockResolvedValue(undefined)
+    render(<SessionSheet {...baseProps} onCancel={onCancel} now={upcoming} />)
+    expect(screen.getByText("You're in")).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Leave this session' }))
+    expect(onCancel).toHaveBeenCalledWith('s1')
+  })
+
+  it('asks first when seats are limited', async () => {
+    const onCancel = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(
+      <SessionSheet {...baseProps} session={{ ...session, capacity: 5 }} seatCount={2} onCancel={onCancel} now={upcoming} />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Leave this session' }))
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(screen.getByText('Leave this session?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Leave the session' }))
+    expect(onCancel).toHaveBeenCalledWith('s1')
   })
 })

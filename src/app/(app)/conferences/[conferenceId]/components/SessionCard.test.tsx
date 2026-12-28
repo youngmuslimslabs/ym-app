@@ -33,126 +33,105 @@ const renderCard = (over: Partial<Parameters<typeof SessionCard>[0]>) =>
     />,
   )
 
-describe('SessionCard grace period', () => {
-  it('during the grace tail, prompts "Check in now" (not the missed notice)', () => {
-    renderCard({ now: new Date('2025-06-27T15:07:00Z') })
-    expect(screen.getByText('Check in now')).toBeInTheDocument()
-    expect(screen.queryByText("You didn't check in")).not.toBeInTheDocument()
-  })
-
-  it('once the grace window closes, shows "You didn\'t check in"', () => {
-    renderCard({ now: new Date('2025-06-27T16:30:00Z') })
-    expect(screen.getByText("You didn't check in")).toBeInTheDocument()
-    expect(screen.queryByText('Check in now')).not.toBeInTheDocument()
-  })
-
-  it('during the session (before end), shows neither grace nor missed text', () => {
+describe('SessionCard label', () => {
+  it('during the session, signed up → "Check in"', () => {
     renderCard({ now: new Date('2025-06-27T14:30:00Z') })
-    expect(screen.queryByText('Check in now')).not.toBeInTheDocument()
-    expect(screen.queryByText("You didn't check in")).not.toBeInTheDocument()
+    expect(screen.getByText('Check in')).toBeInTheDocument()
   })
 
-  it('a checked-in attendee sees the "Checked in" badge, never the grace prompt', () => {
-    renderCard({ checkedIn: true, now: new Date('2025-06-27T15:07:00Z') })
+  it('during the grace tail → still "Check in", not the missed label', () => {
+    renderCard({ now: new Date('2025-06-27T15:07:00Z') })
+    expect(screen.getByText('Check in')).toBeInTheDocument()
+    expect(screen.queryByText('Missed check-in')).not.toBeInTheDocument()
+  })
+
+  it('once the grace window closes → "Missed check-in"', () => {
+    renderCard({ now: new Date('2025-06-27T16:30:00Z') })
+    expect(screen.getByText('Missed check-in')).toBeInTheDocument()
+    expect(screen.queryByText('Check in')).not.toBeInTheDocument()
+  })
+
+  it('checked in, session on → "Checked in"', () => {
+    renderCard({ checkedIn: true, now: new Date('2025-06-27T14:30:00Z') })
     expect(screen.getByText('Checked in')).toBeInTheDocument()
-    expect(screen.queryByText('Check in now')).not.toBeInTheDocument()
   })
 
-  it('checked in + ended + no feedback yet → "Leave feedback"', () => {
+  it('checked in + ended + no rating → "Rate it"', () => {
     renderCard({ checkedIn: true, now: new Date('2025-06-27T16:30:00Z') })
-    expect(screen.getByText('Leave feedback')).toBeInTheDocument()
+    expect(screen.getByText('Rate it')).toBeInTheDocument()
   })
 
-  it('renders the submitted rating once feedback exists', () => {
-    renderCard({
-      checkedIn: true,
-      feedback: { rating: 4, comment: null },
-      now: new Date('2025-06-27T16:30:00Z'),
-    })
-    expect(screen.getByText('4/5')).toBeInTheDocument()
-    expect(screen.queryByText('Leave feedback')).not.toBeInTheDocument()
+  it('shows the rating once it exists', () => {
+    renderCard({ checkedIn: true, feedback: { rating: 4, comment: null }, now: new Date('2025-06-27T16:30:00Z') })
+    expect(screen.getByText('You rated 4/5')).toBeInTheDocument()
+    expect(screen.queryByText('Rate it')).not.toBeInTheDocument()
+  })
+
+  it('signed up, before the session → "You\'re in"', () => {
+    renderCard({ now: new Date('2025-06-27T10:00:00Z') })
+    expect(screen.getByText("You're in")).toBeInTheDocument()
+  })
+
+  it('not signed up, before the session → "Sign up"', () => {
+    renderCard({ signedUp: false, now: new Date('2025-06-27T10:00:00Z') })
+    expect(screen.getByText('Sign up')).toBeInTheDocument()
+  })
+
+  it('not signed up, past grace → "Ended"', () => {
+    renderCard({ signedUp: false, now: new Date('2025-06-27T16:30:00Z') })
+    expect(screen.getByText('Ended')).toBeInTheDocument()
+  })
+
+  it('shows the room and the speaker on one line', () => {
+    renderCard({})
+    expect(screen.getByText('Main Hall, Speaker')).toBeInTheDocument()
   })
 })
 
-describe('SessionCard chrome (bright while an action is wanted)', () => {
+describe('SessionCard look and tap', () => {
   const card = () => screen.getByRole('button')
 
-  it('grace tail, not checked in → keeps "Signed up" badge, stays bright', () => {
+  it('has the Jade tint while it wants an action', () => {
     renderCard({ now: new Date('2025-06-27T15:07:00Z') })
-    expect(screen.getByText('Signed up')).toBeInTheDocument()
     expect(card().className).toContain('bg-success')
-    expect(card().className).not.toContain('opacity-70')
   })
 
-  it('checked in + ended + feedback pending → not dimmed', () => {
-    renderCard({ checkedIn: true, now: new Date('2025-06-27T16:30:00Z') })
-    expect(screen.getByText('Leave feedback')).toBeInTheDocument()
-    expect(card().className).not.toContain('opacity-70')
+  it('has no tint after the rating', () => {
+    renderCard({ checkedIn: true, feedback: { rating: 4, comment: null }, now: new Date('2025-06-27T16:30:00Z') })
+    expect(card().className).not.toContain('bg-success/10')
+    expect(card().className).toContain('text-muted-foreground')
   })
 
-  it('feedback submitted → dims (nothing left to ask)', () => {
-    renderCard({
-      checkedIn: true,
-      feedback: { rating: 4, comment: null },
-      now: new Date('2025-06-27T16:30:00Z'),
-    })
-    expect(card().className).toContain('opacity-70')
-  })
-
-  it('missed check-in past grace → dims and badge is gone', () => {
-    renderCard({ now: new Date('2025-06-27T16:30:00Z') })
-    expect(card().className).toContain('opacity-70')
-    expect(screen.queryByText('Signed up')).not.toBeInTheDocument()
-  })
-
-  it('not signed up, grace tail → stays joinable (clickable, not dimmed)', () => {
+  it('names the session and its state for a screen reader', () => {
     renderCard({ signedUp: false, now: new Date('2025-06-27T15:07:00Z') })
-    expect(card().className).toContain('cursor-pointer')
-    expect(card().className).not.toContain('opacity-70')
-    expect(card()).toHaveAccessibleName('Opening Keynote — available')
+    expect(card()).toHaveAccessibleName('Opening Keynote, Sign up')
   })
 
-  it('not signed up, past grace → dimmed, loses the join affordance, announces "ended"', async () => {
+  it('a full session shows "Full" and still opens', async () => {
     const onSelect = vi.fn()
-    renderCard({ signedUp: false, now: new Date('2025-06-27T16:30:00Z'), onSelect })
-    expect(card().className).toContain('opacity-70')
-    expect(card().className).not.toContain('cursor-pointer')
-    expect(card()).toHaveAccessibleName('Opening Keynote — ended')
-    // Still opens the sheet for details — the dead end is communicated there.
-    const user = userEvent.setup()
-    await user.click(card())
-    expect(onSelect).toHaveBeenCalled()
-  })
-
-  it('not signed up + full, grace tail → dimmed and never joinable', () => {
     renderCard({
       session: { ...session, capacity: 1 },
       seatCount: 1,
       signedUp: false,
-      now: new Date('2025-06-27T15:07:00Z'),
+      now: new Date('2025-06-27T10:00:00Z'),
+      onSelect,
     })
-    // tailwind-merge keeps the later opacity-70 (ended dim) over full's
-    // opacity-60 — either way the card must read as dimmed, not joinable.
-    expect(card().className).toContain('opacity-70')
-    expect(card().className).toContain('cursor-not-allowed')
-    expect(card().className).not.toContain('cursor-pointer')
-    expect(card()).toHaveAccessibleName('Opening Keynote — full')
-  })
-})
-
-describe('SessionCard ended state (#68)', () => {
-  it('says "Ended" once the session and its check-in window are over', () => {
-    renderCard({ now: new Date('2025-06-27T16:30:00Z') })
-    expect(screen.getByText('Ended')).toBeInTheDocument()
+    expect(screen.getByText('Full')).toBeInTheDocument()
+    expect(card()).toBeEnabled()
+    await userEvent.setup().click(card())
+    expect(onSelect).toHaveBeenCalled()
   })
 
-  it('does not say "Ended" while check-in is still open in the grace tail', () => {
-    renderCard({ now: new Date('2025-06-27T15:07:00Z') })
-    expect(screen.queryByText('Ended')).not.toBeInTheDocument()
+  it('an ended session still opens', async () => {
+    const onSelect = vi.fn()
+    renderCard({ signedUp: false, now: new Date('2025-06-27T16:30:00Z'), onSelect })
+    await userEvent.setup().click(card())
+    expect(onSelect).toHaveBeenCalled()
   })
 
-  it('does not say "Ended" for a session that is on now', () => {
-    renderCard({ now: new Date('2025-06-27T14:30:00Z') })
-    expect(screen.queryByText('Ended')).not.toBeInTheDocument()
+  it('a break is not a button and says that no sign-up is needed', () => {
+    renderCard({ session: { ...session, is_break: true, title: 'Lunch', room: null } })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('No sign-up needed')).toBeInTheDocument()
   })
 })

@@ -123,7 +123,7 @@ export function FloatingSaveBar({
         'flex items-center',
         presentation === 'footer'
           ? 'mx-auto min-h-11 max-w-2xl justify-between gap-3'
-          : 'save-bar-in pointer-events-auto max-w-full gap-2 border border-foreground/15 bg-card py-2 pl-4 pr-2 shadow-[0_10px_30px_-6px_rgb(23_23_37/0.35)] sm:gap-3'
+          : 'save-bar-in pointer-events-auto max-w-full gap-2 border border-foreground/15 bg-card py-2 pl-4 pr-2 shadow-[0_10px_30px_-6px_oklch(var(--foreground)/0.35)] sm:gap-3'
       )}>
         {showSuccess ? (
           <>

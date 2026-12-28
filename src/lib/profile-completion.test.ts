@@ -190,8 +190,12 @@ describe('part2Progress — hub/strip count only the four Part-2 sections', () =
     expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false }] })).toMatch(/role/)
     expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false, roleTypeId: 'amir' }] })).toBeNull()
     expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false }] })).toMatch(/project has no type/)
-    // A project with a type and no start date does not stop a save.
-    expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false, projectType: 'retreat' }] })).toBeNull()
+    // A changed project needs a start date, as its own Save button does.
+    const noStart = { id: 'p', isCurrent: false, projectType: 'retreat' }
+    expect(profileSaveBlocker({ ymProjects: [noStart] })).toMatch(/no start date/)
+    expect(profileSaveBlocker({ ymProjects: [{ ...noStart, startMonth: 3, startYear: 2020 }] })).toBeNull()
+    // An old project with no start date that did not change does not stop a save.
+    expect(profileSaveBlocker({ ymProjects: [noStart] }, { ymProjects: [noStart] })).toBeNull()
     expect(profileSaveBlocker({ education: [{ id: 'e' }] })).toMatch(/school/)
     expect(profileSaveBlocker({ education: [{ id: 'e', schoolCustom: 'Rice University' }] })).toBeNull()
     // Old data that did not change never stops a save.

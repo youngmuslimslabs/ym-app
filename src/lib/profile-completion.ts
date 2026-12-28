@@ -173,6 +173,8 @@ export function profileSaveBlocker(
   if (roles.some((r) => !roleValid(r))) return 'A role has no role selected. Select one, or remove the entry.'
   if (projects.some((p) => !projectHasType(p))) return 'A project has no type. Select one, or remove the entry.'
   if (schools.some((e) => !educationHasSchool(e))) return 'A school entry has no school. Select one, or remove the entry.'
+  // The same rule as the Save button of a project: a type and a start date.
+  if (projects.some((p) => !p.startMonth && !p.startYear)) return 'A project has no start date. Add one, or cancel the entry.'
   if (roles.some((r) => dateRangeError(r))) return 'Correct the dates of the role that you changed.'
   if (projects.some((p) => dateRangeError(p))) return 'Correct the dates of the project that you changed.'
   return null

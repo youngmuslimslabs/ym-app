@@ -145,7 +145,8 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
             {showTable ? (
               <PeopleTable people={filteredPeople} />
             ) : (
-              <>
+              // A list of the full width of a wide screen is hard to read.
+              <div className="max-w-3xl">
                 <RowList>
                   {visiblePeople.map((person) => (
                     <PersonRow key={person.id} person={person} />
@@ -155,7 +156,7 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
                   nextCount={hasMore ? Math.min(PAGE_SIZE, filteredPeople.length - visiblePeople.length) : 0}
                   onLoadMore={loadMore}
                 />
-              </>
+              </div>
             )}
           </>
         )}

@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { skillLabel } from '@/app/profile/components/SkillsChipSelector'
 import { MemberAvatar } from '@/components/member-avatar'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
@@ -170,7 +171,7 @@ export function PeopleTable({
         header: 'Skills',
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
-            {row.original.skills.slice(0, 3).join(', ') || '—'}
+            {row.original.skills.slice(0, 3).map(skillLabel).join(', ') || '—'}
           </span>
         ),
         enableSorting: false,

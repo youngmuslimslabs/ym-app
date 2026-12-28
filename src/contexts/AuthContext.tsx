@@ -115,9 +115,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     document.addEventListener('visibilitychange', checkOnReturn)
 
+    // Back after a log out can bring this page from the browser's page cache,
+    // frozen on "Logging out". Load it again, so the server decides.
+    const reloadFromCache = (event: PageTransitionEvent) => {
+      if (event.persisted && signingOutRef.current) window.location.reload()
+    }
+    window.addEventListener('pageshow', reloadFromCache)
+
     return () => {
       subscription.unsubscribe()
       document.removeEventListener('visibilitychange', checkOnReturn)
+      window.removeEventListener('pageshow', reloadFromCache)
     }
   }, [posthog])
 
@@ -128,6 +136,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       result = await serverSignOut()
     } catch {
       result = { success: false, error: 'No answer from the server' }
+    }
+    if (!result.success) {
+      // A session that is already dead cannot reach the server action. If the
+      // browser reads no session, and that read had no error, the member is
+      // out: go to Login. An error (offline) is not proof, so it stays a failure.
+      const gone = await supabase.auth
+        .getSession()
+        .then(({ data, error }) => !error && !data.session)
+        .catch(() => false)
+      if (gone) result = { success: true }
     }
     if (!result.success) {
       // The session is still there. The caller tells the member.

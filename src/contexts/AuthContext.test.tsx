@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,7 +29,10 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }))
 vi.mock('@/app/auth/actions', () => ({ signOut: () => h.serverSignOut() }))
-vi.mock('@/lib/full-page-load', () => ({ fullPageLoad: (url: string) => h.fullPageLoad(url) }))
+vi.mock('@/lib/full-page-load', () => ({
+  fullPageLoad: (url: string) => h.fullPageLoad(url),
+  isLeavingPage: () => false,
+}))
 vi.mock('posthog-js/react', () => ({ usePostHog: () => null }))
 
 import { AuthProvider, useAuth } from './AuthContext'
@@ -37,10 +41,12 @@ const member = { user: { id: 'u1', email: 'member@youngmuslims.com' } }
 
 function Probe() {
   const { sessionEnded, loading, signOut } = useAuth()
+  const [failed, setFailed] = useState(false)
   return (
     <>
       <p>{loading ? 'loading' : sessionEnded ? 'ended' : 'ok'}</p>
-      <button onClick={() => void signOut().catch(() => {})}>Log out</button>
+      {failed && <p>log out failed</p>}
+      <button onClick={() => void signOut().catch(() => setFailed(true))}>Log out</button>
     </>
   )
 }
@@ -112,13 +118,34 @@ describe('AuthContext sessionEnded', () => {
     expect(screen.getByText('ok')).toBeInTheDocument()
   })
 
-  it('stays on the page when the server cannot end the session', async () => {
+  it('stays on the page when the server cannot end the session and the session is still there', async () => {
     h.session = member
     h.serverSignOut.mockResolvedValue({ success: false, error: 'Failed to fetch' })
     await mount()
     act(() => screen.getByRole('button', { name: 'Log out' }).click())
-    await waitFor(() => expect(h.serverSignOut).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByText('log out failed')).toBeInTheDocument())
     expect(h.fullPageLoad).not.toHaveBeenCalled()
+  })
+
+  it('stays on the page when the session cannot be read after a failed log out', async () => {
+    h.session = member
+    h.serverSignOut.mockRejectedValue(new Error('offline'))
+    await mount()
+    h.session = null
+    h.sessionError = { message: 'Failed to fetch' }
+    act(() => screen.getByRole('button', { name: 'Log out' }).click())
+    await waitFor(() => expect(screen.getByText('log out failed')).toBeInTheDocument())
+    expect(h.fullPageLoad).not.toHaveBeenCalled()
+  })
+
+  it('loads Login when the server action fails and the session is already gone', async () => {
+    h.session = member
+    // A dead session: the middleware turns the action call away.
+    h.serverSignOut.mockRejectedValue(new Error('redirected'))
+    await mount()
+    h.session = null
+    act(() => screen.getByRole('button', { name: 'Log out' }).click())
+    await waitFor(() => expect(h.fullPageLoad).toHaveBeenCalledWith('/login/'))
   })
 
   it('is true when the member returns to the tab and the session is gone', async () => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { isLeavingPage } from '@/lib/full-page-load'
 import { useEffect, useCallback } from 'react'
 import {
   Dialog,
@@ -68,7 +69,8 @@ export function UnsavedChangesModal({
 export function useUnsavedChangesWarning(hasChanges: boolean) {
   const handleBeforeUnload = useCallback(
     (e: BeforeUnloadEvent) => {
-      if (hasChanges) {
+      // A log out already ended the session: do not ask, the page must go.
+      if (hasChanges && !isLeavingPage()) {
         e.preventDefault()
         // Modern browsers ignore custom messages, but this is still needed
         e.returnValue = ''

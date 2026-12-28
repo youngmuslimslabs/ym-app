@@ -191,7 +191,10 @@ export async function updateSession(request: NextRequest) {
         // 2. Completed users on onboarding → redirect to home
         if (user && needsOnboardingLookup) {
             // Use the lookup that started before the auth check, if it was for
-            // this user. If not, do the lookup now.
+            // this user. If not, do the lookup now. The value is older by the
+            // time of one auth check (about 100 ms). Accepted: a member who
+            // completes onboarding in a different tab in that time gets the
+            // correct redirect on the next request.
             const early = earlyOnboarding && sessionSub === user.id ? await earlyOnboarding : null
             let { data: userData, error: queryError } = early ?? await readOnboarding(user.id)
 

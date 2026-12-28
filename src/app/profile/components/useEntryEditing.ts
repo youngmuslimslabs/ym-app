@@ -10,6 +10,8 @@ export interface EntrySave<T extends { id: string }> {
   onSave: () => Promise<boolean>
   /** Puts the saved values back, or removes an entry that was never saved. */
   onRevert: (id: string) => void
+  /** Removes a saved entry and saves at once. Resolves to true on success. */
+  onRemove?: (id: string) => Promise<boolean>
 }
 
 interface Options<T extends { id: string }> {
@@ -111,6 +113,16 @@ export function useEntryEditing<T extends { id: string }>({
       isExpanded: expandedId === entry.id,
       onToggle: () => toggle(entry.id),
       isNew: fresh,
+      // A saved entry: Remove asks first, then removes and saves at once.
+      ...(entrySave?.onRemove && !fresh
+        ? {
+            onRemoveSaved: async () => {
+              const ok = await entrySave.onRemove!(entry.id)
+              if (ok) focusById(addButtonId)
+              return ok
+            },
+          }
+        : {}),
       ...(entrySave
         ? {
             isSaving: savingId === entry.id,

@@ -209,6 +209,7 @@ export function YMProjectsSection({
           status={isEditable && !projectHasType(project) ? 'Not filled in' : undefined}
           {...card}
           saveLabel="Save project"
+          noun="project"
           saveHint={projectSaveHint(project)}
           onDelete={isEditable && !card.isNew ? () => onRemoveProject(index) : undefined}
         >

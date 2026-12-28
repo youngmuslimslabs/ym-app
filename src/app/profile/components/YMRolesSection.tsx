@@ -211,7 +211,10 @@ export function YMRolesSection({
     >
       {visibleRoles.map(({ role, index }) => {
         const canEdit = isEditable
-        const card = cardProps(role)
+        // A member keeps one role or more: the last valid role has no Remove.
+        const canRemove = visibleRoles.length > 1 || !roleValid(role)
+        const { onRemoveSaved, ...cardRest } = cardProps(role)
+        const card = { ...cardRest, ...(canRemove && onRemoveSaved ? { onRemoveSaved } : {}) }
 
         return (
         <ExpandableCard
@@ -223,9 +226,10 @@ export function YMRolesSection({
           status={canEdit && !isSystemRole(role) && !roleValid(role) ? 'Not filled in' : undefined}
           {...(canEdit && !isSystemRole(role) ? card : { headerId: card.headerId, isExpanded: card.isExpanded, onToggle: card.onToggle })}
           saveLabel="Save role"
+          noun="role"
           saveHint={roleSaveHint(role)}
           onDelete={
-            canEdit && !card.isNew && (visibleRoles.length > 1 || !roleValid(role))
+            canEdit && !card.isNew && canRemove
               ? () => onRemoveRole(index)
               : undefined
           }

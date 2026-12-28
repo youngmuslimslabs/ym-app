@@ -1,11 +1,19 @@
 'use client'
 
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 
 import { PageSection } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +29,10 @@ interface ExpandableCardProps {
   isExpanded: boolean
   onToggle: () => void
   onDelete?: () => void
+  /** Removes a saved entry and saves at once. With it, Remove asks first. */
+  onRemoveSaved?: () => Promise<boolean>
+  /** The kind of entry for the question: "role", "project", "school". */
+  noun?: string
   /** Saves this entry. With it, the entry has its own Save and Cancel buttons. */
   onSave?: () => void
   onCancel?: () => void
@@ -48,6 +60,8 @@ export function ExpandableCard({
   isExpanded,
   onToggle,
   onDelete,
+  onRemoveSaved,
+  noun = 'entry',
   onSave,
   onCancel,
   saveLabel = 'Save',
@@ -58,6 +72,9 @@ export function ExpandableCard({
   className,
 }: ExpandableCardProps) {
   const panelId = useId()
+  const [asking, setAsking] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const canRemove = Boolean(onDelete || onRemoveSaved)
 
   return (
     <li
@@ -127,7 +144,7 @@ export function ExpandableCard({
           <div className="space-y-4 px-3 pb-6 pt-2">
             {children}
 
-            {(onSave || onDelete) && (
+            {(onSave || canRemove) && (
               // Phone: Save and Cancel share one row, and Remove is on its own
               // line below. Desktop: one row, with Remove at the far end.
               <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -146,14 +163,15 @@ export function ExpandableCard({
                     )}
                   </div>
                 )}
-                {onDelete && (
+                {canRemove && (
                   <Button
                     type="button"
                     variant="ghost"
                     disabled={isSaving}
                     onClick={(e) => {
                       e.stopPropagation()
-                      onDelete()
+                      if (onRemoveSaved) setAsking(true)
+                      else onDelete?.()
                     }}
                     className="-ml-3 self-start px-3 text-destructive hover:bg-destructive/10 sm:ml-auto sm:self-auto"
                   >
@@ -166,6 +184,38 @@ export function ExpandableCard({
           </div>
         </div>
       </div>
+
+      {onRemoveSaved && (
+        <Dialog open={asking} onOpenChange={(open) => !removing && setAsking(open)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Remove this {noun}?</DialogTitle>
+              <DialogDescription>
+                {title} goes from your profile now. You cannot undo this.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={removing} onClick={() => setAsking(false)}>
+                Keep the {noun}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={removing}
+                onClick={async () => {
+                  setRemoving(true)
+                  const ok = await onRemoveSaved()
+                  setRemoving(false)
+                  // On failure the question stays open, and the page shows the reason.
+                  if (ok) setAsking(false)
+                }}
+              >
+                {removing ? 'Removing' : `Remove the ${noun}`}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </li>
   )
 }

@@ -24,7 +24,7 @@ import { FEEDBACK_URL } from '@/lib/feedback'
 import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import { profileSaveBlocker } from '@/lib/profile-completion'
-import { useProfileForm, type ProfileFormState } from './hooks/useProfileForm'
+import { useProfileForm, type EntryListKey, type ProfileFormState } from './hooks/useProfileForm'
 import { useProfileData } from './hooks/useProfileData'
 import { PersonalInfoSection } from './components/PersonalInfoSection'
 import { YMRolesSection } from './components/YMRolesSection'
@@ -134,6 +134,29 @@ export default function ProfilePage() {
     } catch (error) {
       toast.error(toUserMessage(error instanceof Error ? error.message : undefined, { action: 'save your profile' }))
       return false
+    } finally {
+      entrySaving.current = false
+    }
+  }
+
+  // Remove on a saved entry: the member confirmed, so remove it and save at once.
+  const handleEntryRemove = async (list: EntryListKey, id: string): Promise<boolean> => {
+    if (entrySaving.current) return false
+    const next = { ...formData, [list]: ((formData[list] ?? []) as { id: string }[]).filter((e) => e.id !== id) }
+    const blocker = profileSaveBlocker(next, originalData)
+    if (blocker) {
+      toast.error(blocker)
+      return false
+    }
+    entrySaving.current = true
+    try {
+      const result = await saveForm(next)
+      if (!result.success) {
+        toast.error(toUserMessage(result.error, { action: 'save your profile' }))
+        return false
+      }
+      toast.success('Removed')
+      return true
     } finally {
       entrySaving.current = false
     }
@@ -271,7 +294,7 @@ export default function ProfilePage() {
                   onUpdateRole={updateRole}
                   onAddRole={addRole}
                   onRemoveRole={removeRole}
-                  entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id) }}
+                  entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id), onRemove: (id) => handleEntryRemove('ymRoles', id) }}
                   onEditingChange={onRolesEditing}
                 />
               </div>
@@ -282,7 +305,7 @@ export default function ProfilePage() {
                   onUpdateProject={updateProject}
                   onAddProject={addProject}
                   onRemoveProject={removeProject}
-                  entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id) }}
+                  entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id), onRemove: (id) => handleEntryRemove('ymProjects', id) }}
                   onEditingChange={onProjectsEditing}
                 />
               </div>
@@ -293,7 +316,7 @@ export default function ProfilePage() {
                   onUpdateEducation={updateEducation}
                   onAddEducation={addEducation}
                   onRemoveEducation={removeEducation}
-                  entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id) }}
+                  entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id), onRemove: (id) => handleEntryRemove('education', id) }}
                   onEditingChange={onEducationEditing}
                 />
               </div>

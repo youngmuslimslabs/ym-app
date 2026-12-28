@@ -172,6 +172,7 @@ export function EducationSection({
           status={isEditable && !educationHasSchool(edu) ? 'Not filled in' : undefined}
           {...card}
           saveLabel="Save school"
+          noun="school"
           saveHint={educationHasSchool(edu) ? null : 'Select a school to save.'}
           onDelete={isEditable && !card.isNew ? () => onRemoveEducation(index) : undefined}
         >

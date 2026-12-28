@@ -111,4 +111,23 @@ describe('DetailRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save role' }))
     expect(onSave).toHaveBeenCalledTimes(1)
   })
+
+  it('asks before it removes a saved entry, and removes only on the answer', async () => {
+    const onRemoveSaved = vi.fn().mockResolvedValue(true)
+    render(
+      <ul>
+        <ExpandableCard id="a" title="Amir" noun="role" isExpanded onToggle={() => {}} onRemoveSaved={onRemoveSaved}>
+          <p>Fields</p>
+        </ExpandableCard>
+      </ul>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(onRemoveSaved).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Remove this role?')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep the role' }))
+    expect(onRemoveSaved).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the role' }))
+    await vi.waitFor(() => expect(onRemoveSaved).toHaveBeenCalledTimes(1))
+  })
 })

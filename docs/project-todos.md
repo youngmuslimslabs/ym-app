@@ -1,10 +1,10 @@
 # YM App — Product Roadmap
 
-## 2026-12-28 — Redesign: new brand look (PRs #134 to #142, and the Profile and Admin editor PR)
+## 2026-12-28 — Redesign: new brand look (PRs #134 to #143)
 
 The app moves to the brand kit look: Royal, Obsidian, Snow and Jade; Figtree and Boldonse; square controls; rows in place of cards; compact page headers; a four-icon phone bar. The rules are in `CLAUDE.md`, `docs/technical/brand-tokens.md` and the live `/design` page.
 
-**Merged to `main` on 2026-12-27:**
+**Merged to `main` on 2026-12-27 and 2026-12-28:**
 
 - ✅ **[DONE]** #134 Visual regression test in CI, for `/login` only. Verified: CI `e2e` job.
 - ✅ **[DONE]** #135 Brand tokens, fonts and the shared `Icon` component.
@@ -17,10 +17,10 @@ The app moves to the brand kit look: Royal, Obsidian, Snow and Jade; Figtree and
 
 All were verified with type check, lint and Vitest in CI. **None of the signed-in screens was checked in a browser with a real account.** That check is still open (see below).
 
-**Open PRs (owner merges):**
+**Merged to `main` on 2026-12-28:**
 
-- **[IN REVIEW]** #142 Login for phone and desktop, and the legal page. Reviewed. Waits for the owner.
-- **[IN REVIEW]** Profile sections, Admin conference editor, shared states, side menu (branch `claude/sweet-mayer-oeqevs`). In this PR:
+- ✅ **[DONE]** #142 Login for phone and desktop, and the legal page. Verified: CI, an independent review, and a real Google sign-in by the owner on a local build.
+- ✅ **[DONE]** #143 Profile sections, Admin conference editor, shared states, side menu. Verified: CI, two independent reviews, and the owner's look at a local build. In this PR:
   - Profile sections (personal information, roles, projects, education, skills) rebuilt as rows. They are shared with `/people/[id]` in read-only mode. A closed entry is now out of the tab order.
   - Admin conference editor rebuilt (schedule, session panel, attendees, feedback, comments, info form, create and delete dialogs).
   - Icons: a square alert icon (`SquareAlert`, the app's own, because Lucide has none), plain `Check` for done, no icon circles.
@@ -28,11 +28,14 @@ All were verified with type check, lint and Vitest in CI. **None of the signed-i
   - Side menu: a sliding Royal square on the current section. Phone menu sheet: no duplicate section list.
   - Verified: type check, lint, Vitest, an independent review of the diff, and screenshots of the Profile sections, side menu and phone sheet on a local preview page with sample data. **Not verified:** signed-in screens in a browser with a real account; the Admin conference editor in a browser.
 
+  - Profile edit rules, decided by the owner on 2026-12-28: each role, project and school has its own Save and Cancel; a new entry stays open until Save or Cancel; Remove asks first, then removes and saves at once; an end date before the start date is blocked; the date of birth is typed as MM/DD/YYYY; the save bar looks raised.
+
 **Still open for the redesign:**
 
 - **[BLOCKED on #123]** People, Person (`/people/[id]` page frame, not-found and skeleton), roles screens, onboarding step 3. They show role state, so they wait for #123 (verified roles), which waits on its author.
 - **[OPEN]** A signed-in browser check of all rebuilt screens at 375, 393, 430 and 1280px, as a member and as an admin.
 - **[OPEN]** `SyncGoogleUsersButton` and the people components still use old icons and sizes (out of scope until the People work).
+- **[OPEN]** The 14 questions for the owner in the text of #143 are not answered.
 - **[OPEN]** The `/profile` page is outside the app shell, so it does not show the offline line or the session-ended prompt.
 
 ## 2026-12-27 — Fixes and tests merged before the redesign (PRs #128 to #133)

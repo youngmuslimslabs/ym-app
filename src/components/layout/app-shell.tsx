@@ -1,14 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { MemberAvatar } from '@/components/member-avatar'
 import { AppSidebar } from '@/components/app-sidebar'
 import { YMWordmark } from '@/components/brand/ym-logo'
-import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
 import { NavigationGuardProvider } from '@/contexts/NavigationGuardContext'
 import { useOnline } from '@/hooks/use-online'
+import { cn } from '@/lib/utils'
 
 import { BottomNav } from './bottom-nav'
 import { SessionEndedDialog } from './screen-states'
@@ -20,33 +23,35 @@ interface AppShellProps {
 /**
  * The top row on a phone: the wordmark, and the member's own button.
  *
- * The button opens the menu with the profile, conferences, admin, feedback
- * and log out. The four main sections are in the bottom bar.
+ * The button goes to the profile page. That page has the member's
+ * conferences, Admin, feedback and log out. The four main sections are in the
+ * bottom bar. A phone has no side menu.
  */
 function PhoneTopRow() {
   const { user } = useAuth()
-  const { toggleSidebar } = useSidebar()
+  const pathname = usePathname()
   const name = user?.email?.split('@')[0]?.split('.')[0] ?? ''
+  const onProfile = pathname.replace(/\/$/, '') === '/profile'
 
   return (
     // pt-safe adds padding for the iOS notch in PWA standalone mode.
     <header className="flex shrink-0 items-end justify-between border-b px-5 pb-2 pt-safe md:hidden">
       <YMWordmark className="mb-3 h-4 w-auto" />
-      <button
-        type="button"
-        onClick={toggleSidebar}
-        aria-label="Open your menu"
+      <Link
+        href="/profile"
+        aria-label="Your profile"
+        aria-current={onProfile ? 'page' : undefined}
         className="flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MemberAvatar
           name={name}
           src={user?.user_metadata?.avatar_url}
           size="sm"
-          className="bg-primary text-primary-foreground"
+          className={cn('bg-primary text-primary-foreground', onProfile && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}
           decorative
           priority
         />
-      </button>
+      </Link>
     </header>
   )
 }

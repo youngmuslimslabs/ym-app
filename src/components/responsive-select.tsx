@@ -113,9 +113,10 @@ export function ResponsiveSelect({
                     isSelected && "bg-accent/50"
                   )}
                 >
-                  <Check
+                  <Icon
+                    icon={Check}
+                    size="sm"
                     className={cn(
-                      "h-4 w-4 shrink-0",
                       isSelected ? "opacity-100" : "opacity-0"
                     )}
                   />

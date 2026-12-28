@@ -106,7 +106,7 @@ export function toUserMessage(err: unknown, ctx?: UserMessageContext): string {
     return 'Your session expired. Sign in again to keep going.'
   }
   if (isNetworkFailure(e)) {
-    return "Couldn't reach our servers. Your changes are still here. Try again."
+    return "Couldn't reach our servers. Check your connection, then try again."
   }
   if (isPermissionFailure(e)) {
     return "You don't have access to do that. Reach out to an admin if that's not right."
@@ -117,7 +117,7 @@ export function toUserMessage(err: unknown, ctx?: UserMessageContext): string {
   if (isConstraintViolation(e)) {
     return ctx?.action
       ? `Couldn't ${ctx.action}. Some of the input doesn't fit. Check it, then try again.`
-      : "Some of the input doesn't fit. Double-check and try again."
+      : "Some of the input doesn't fit. Check it, then try again."
   }
   if (isNotFound(e)) {
     return ctx?.action

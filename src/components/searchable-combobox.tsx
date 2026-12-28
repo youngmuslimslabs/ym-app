@@ -175,9 +175,11 @@ export function SearchableCombobox({
               value={option.value}
               onSelect={handleSelect}
             >
-              <Check
+              <Icon
+                icon={Check}
+                size="sm"
                 className={cn(
-                  "mr-2 h-4 w-4",
+                  "mr-2",
                   value?.type === "existing" && value?.value === option.value
                     ? "opacity-100"
                     : "opacity-0"

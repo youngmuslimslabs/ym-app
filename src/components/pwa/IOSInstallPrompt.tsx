@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { X, Share, PlusSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -11,6 +12,10 @@ import { Icon } from "@/components/ui/icon";
 
 export function IOSInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
+  const pathname = usePathname();
+  // Not on the doorway screens: there it covers the sign-in button, and a
+  // member who is not in yet has no reason to install.
+  const doorway = /^\/(login|onboarding|legal-lol)(\/|$)/.test(pathname ?? "") || pathname === "/";
 
   useEffect(() => {
     // Only run on client
@@ -38,11 +43,11 @@ export function IOSInstallPrompt() {
     localStorage.setItem("ios-install-prompt-dismissed", "true");
   };
 
-  if (!showPrompt) return null;
+  if (!showPrompt || doorway) return null;
 
   return (
     // Above the bottom bar on a phone. An overlay, so it has the one overlay shadow.
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50 px-4 pb-3">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3 md:bottom-3">
       <div
         role="region"
         aria-label="Add the app to your Home Screen"
@@ -61,7 +66,7 @@ export function IOSInstallPrompt() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-10 shrink-0"
+          className="shrink-0"
           onClick={handleDismiss}
           aria-label="Close"
         >

@@ -239,7 +239,7 @@ export function ExpandableCard({
                     }}
                     className="-ml-3 self-start px-3 text-destructive hover:bg-destructive/10 sm:ml-auto sm:self-auto"
                   >
-                    <Trash2 />
+                    <Icon icon={Trash2} size="sm" />
                     Remove
                   </Button>
                 )}
@@ -324,7 +324,7 @@ export function ExpandableCardList({
 
           {onAdd && addLabel && (
             <Button id={addButtonId} type="button" variant="outline" onClick={onAdd} className="w-full sm:w-auto">
-              <Plus />
+              <Icon icon={Plus} size="sm" />
               {addLabel}
             </Button>
           )}

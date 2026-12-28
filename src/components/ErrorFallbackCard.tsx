@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 
 interface ErrorFallbackCardProps {
   /** Headline copy. */
@@ -48,7 +49,7 @@ export function ErrorFallbackCard({
 
         <div className="flex flex-col gap-2 pt-2 sm:flex-row">
           <Button onClick={onReset}>
-            <RefreshCw />
+            <Icon icon={RefreshCw} size="sm" />
             Try again
           </Button>
           <Button variant="outline" asChild>

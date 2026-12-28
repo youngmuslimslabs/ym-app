@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils'
 import type { PersonListItem } from '../types'
 
 // Column ids managed by this component. `hiddenColumns` accepts any of these.
-type DefaultColumnId = 'name' | 'roles' | 'region' | 'subregion' | 'skills'
+type DefaultColumnId = 'name' | 'roles' | 'region' | 'subregion' | 'neighborNet' | 'skills'
 
 export interface PeopleTableSelection {
   // Set of selected person ids — managed externally so "select all" can mean
@@ -65,9 +65,10 @@ interface PeopleTableProps {
  */
 const COLUMN_WIDTH: Record<string, string> = {
   select: 'w-12',
-  name: 'w-[28%]',
-  region: 'w-[13%]',
-  subregion: 'w-[17%]',
+  name: 'w-[24%]',
+  region: 'w-[11%]',
+  subregion: 'w-[14%]',
+  neighborNet: 'w-[15%]',
 }
 
 /** The header of a column that sorts. Same text as a plain header. */
@@ -164,6 +165,12 @@ export function PeopleTable({
         accessorFn: (row) => row.subregion?.name ?? '',
         header: ({ column }) => <SortHeader column={column} label="Subregion" />,
         cell: ({ row }) => row.original.subregion?.name ?? '—',
+      },
+      {
+        id: 'neighborNet',
+        accessorFn: (row) => row.neighborNet?.name ?? '',
+        header: ({ column }) => <SortHeader column={column} label="NeighborNet" />,
+        cell: ({ row }) => row.original.neighborNet?.name ?? '—',
       },
       {
         id: 'skills',

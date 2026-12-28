@@ -12,6 +12,7 @@ import { replaceSearchParams } from '@/lib/replace-search-params'
 import {
   PeopleSearch,
   PeopleFilters,
+  PersonCard,
   PersonRow,
   PeopleTable,
   ViewToggle,
@@ -145,18 +146,25 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
             {showTable ? (
               <PeopleTable people={filteredPeople} />
             ) : (
-              // A list of the full width of a wide screen is hard to read.
-              <div className="max-w-3xl">
-                <RowList>
-                  {visiblePeople.map((person) => (
-                    <PersonRow key={person.id} person={person} />
-                  ))}
-                </RowList>
+              <>
+                {isMobile ? (
+                  <RowList>
+                    {visiblePeople.map((person) => (
+                      <PersonRow key={person.id} person={person} />
+                    ))}
+                  </RowList>
+                ) : (
+                  <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                    {visiblePeople.map((person) => (
+                      <PersonCard key={person.id} person={person} />
+                    ))}
+                  </ul>
+                )}
                 <LoadMoreButton
                   nextCount={hasMore ? Math.min(PAGE_SIZE, filteredPeople.length - visiblePeople.length) : 0}
                   onLoadMore={loadMore}
                 />
-              </div>
+              </>
             )}
           </>
         )}

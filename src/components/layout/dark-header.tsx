@@ -15,7 +15,7 @@ interface DarkHeaderProps {
  */
 export function DarkHeader({ children, contentClassName }: DarkHeaderProps) {
   return (
-    <header className="relative overflow-hidden bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
+    <header className="relative isolate overflow-hidden bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
       <HeaderShapes />
       <div className={cn('relative', contentClassName)}>{children}</div>
     </header>

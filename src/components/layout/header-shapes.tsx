@@ -38,11 +38,21 @@ const SHAPES = [
 export function HeaderShapes() {
   const ref = useRef<HTMLDivElement>(null)
 
+  // Off the screen, the animations stop.
+  useEffect(() => {
+    const field = ref.current
+    if (!field) return
+    const observer = new IntersectionObserver(([entry]) => {
+      field.classList.toggle('hs-paused', !entry.isIntersecting)
+    })
+    observer.observe(field)
+    return () => observer.disconnect()
+  }, [])
+
   useEffect(() => {
     const field = ref.current
     if (!field) return
     const allowed = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
-    if (!allowed.matches) return
     const layers = [...field.querySelectorAll<HTMLElement>('[data-depth]')]
     let frame = 0
     let pointer: { x: number; y: number } | null = null
@@ -59,13 +69,20 @@ export function HeaderShapes() {
       }
     }
     const onMove = (event: PointerEvent) => {
+      // Read the setting each time: the member can change "reduce motion".
+      if (!allowed.matches || field.classList.contains('hs-paused')) return
       pointer = { x: event.clientX, y: event.clientY }
       // At most one time for each frame.
       if (!frame) frame = requestAnimationFrame(place)
     }
+    const onSetting = () => {
+      if (!allowed.matches) for (const layer of layers) layer.style.transform = ''
+    }
     window.addEventListener('pointermove', onMove, { passive: true })
+    allowed.addEventListener('change', onSetting)
     return () => {
       window.removeEventListener('pointermove', onMove)
+      allowed.removeEventListener('change', onSetting)
       cancelAnimationFrame(frame)
     }
   }, [])
@@ -86,6 +103,9 @@ export function HeaderShapes() {
         </div>
       ))}
       <div className="hs-grain" />
+      {/* On a phone the text goes across the header, over the shapes. This
+          shade keeps the text at 4.5 to 1 or more. Desktop text is clear of them. */}
+      <div className="absolute inset-0 bg-gradient-to-r from-foreground/85 via-foreground/70 via-70% to-transparent md:hidden" />
     </div>
   )
 }

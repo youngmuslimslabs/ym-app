@@ -114,7 +114,15 @@
 /* The shapes of the large dark header (Home, the conference schedule). Each
    shape is the brand blob with soft light inside. The motion values are the
    values of the Young Muslims website. See header-shapes.tsx. */
+:root {
+  /* From the Brothers palette of the brand kit. Only for the light in these shapes. */
+  --hs-sky: #4a90d9;
+  --hs-navy: #0f1c3d;
+  --hs-jade-light: #5fae84;
+}
 .hs-drift { position: absolute; }
+/* Off the screen, or in a hidden tab: no animation runs. */
+.hs-paused * { animation-play-state: paused !important; }
 .hs-float, .hs-enter, .hs-shape { position: absolute; inset: 0; }
 .hs-shape {
   overflow: hidden;
@@ -124,14 +132,14 @@
 }
 .hs-shape > i { position: absolute; border-radius: 50%; filter: blur(46px); }
 /* The light. Sky and the two deep tones are from the Brothers palette of the brand kit. */
-.hs-1 .hs-shape > i:nth-child(1) { background: #4a90d9; width: 70%; height: 70%; right: 6%; top: 18%; opacity: 0.9; }
+.hs-1 .hs-shape > i:nth-child(1) { background: var(--hs-sky); width: 70%; height: 70%; right: 6%; top: 18%; opacity: 0.9; }
 .hs-1 .hs-shape > i:nth-child(2) { background: oklch(var(--success)); width: 55%; height: 55%; left: -12%; bottom: 0; }
-.hs-1 .hs-shape > i:nth-child(3) { background: #0f1c3d; width: 45%; height: 45%; left: 30%; bottom: -6%; }
+.hs-1 .hs-shape > i:nth-child(3) { background: var(--hs-navy); width: 45%; height: 45%; left: 30%; bottom: -6%; }
 .hs-2 .hs-shape { background: oklch(var(--success)); transform: rotate(25deg); }
-.hs-2 .hs-shape > i:nth-child(1) { background: #5fae84; width: 70%; height: 70%; left: -10%; top: -10%; }
+.hs-2 .hs-shape > i:nth-child(1) { background: var(--hs-jade-light); width: 70%; height: 70%; left: -10%; top: -10%; }
 .hs-2 .hs-shape > i:nth-child(2) { background: oklch(var(--primary)); width: 65%; height: 65%; right: -12%; top: 20%; }
 .hs-3 .hs-shape { transform: rotate(-40deg); }
-.hs-3 .hs-shape > i:nth-child(1) { background: #4a90d9; width: 80%; height: 80%; right: -10%; bottom: -10%; opacity: 0.8; }
+.hs-3 .hs-shape > i:nth-child(1) { background: var(--hs-sky); width: 80%; height: 80%; right: -10%; bottom: -10%; opacity: 0.8; }
 .hs-3 .hs-shape > i:nth-child(2) { background: oklch(var(--success)); width: 60%; height: 60%; left: 10%; bottom: -20%; opacity: 0.8; }
 .hs-grain {
   position: absolute; inset: 0; opacity: 0.3; mix-blend-mode: overlay;

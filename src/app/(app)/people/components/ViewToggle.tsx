@@ -18,12 +18,12 @@ const OPTIONS = [
 ] as const
 
 /**
- * List or table, as two joined squares. The current one is filled, as the
- * current section is in the navigation.
+ * List or table, as two joined squares. Quiet: the current one has a light
+ * fill, because this is a setting and not an action.
  */
 export function ViewToggle({ view, onChange }: ViewToggleProps) {
   return (
-    <div role="group" aria-label="View" className="flex border border-foreground">
+    <div role="group" aria-label="View" className="flex border">
       {OPTIONS.map((option) => {
         const current = view === option.value
         return (
@@ -35,9 +35,9 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
             title={`${option.label} view`}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex size-10 items-center justify-center transition-colors duration-200',
+              'flex size-9 items-center justify-center transition-colors duration-200',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              current ? 'bg-primary text-primary-foreground' : 'hover:bg-foreground/[0.06]',
+              current ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
             )}
           >
             <Icon icon={option.icon} size="sm" />

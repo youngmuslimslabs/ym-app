@@ -25,7 +25,12 @@ export function CopyEmailsButton({ people }: CopyEmailsButtonProps) {
 
   const count = people.length
   return (
-    <Button variant="outline" onClick={handleCopy} className="shrink-0">
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={handleCopy}
+      className="shrink-0 font-medium text-muted-foreground hover:text-foreground"
+    >
       <Icon icon={copied ? Check : Copy} size="sm" />
       <span aria-live="polite">
         {copied ? (count === 1 ? '1 email copied' : `${count} emails copied`) : count === 1 ? 'Copy 1 email' : `Copy ${count} emails`}

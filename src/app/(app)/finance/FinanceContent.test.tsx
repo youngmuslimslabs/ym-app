@@ -58,6 +58,6 @@ describe('Finance', () => {
     expect(screen.queryByRole('heading', { name: 'Additional Forms' })).toBeNull()
     const group = screen.getByRole('heading', { name: 'Requests' }).closest('section') as HTMLElement
     expect(within(group).getByRole('button', { name: /Make a request/ })).toBeInTheDocument()
-    expect(within(group).getByRole('link', { name: /View My Finance Submissions/ })).toBeInTheDocument()
+    expect(within(group).getByRole('link', { name: /View my finance submissions/ })).toBeInTheDocument()
   })
 })

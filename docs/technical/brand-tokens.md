@@ -1,6 +1,6 @@
 # Brand tokens
 
-The colours, fonts and icon style of the app. The source is the Young Muslims brand kit. The values live in `src/app/globals.css` and `tailwind.config.ts`.
+The colours, fonts, icons and components of the app, by their names in the code. The portable guide, with the rules and the reasons, is `DESIGN.md` at the repo root. The source is the Young Muslims brand kit. The values live in `src/app/globals.css` and `tailwind.config.ts`.
 
 Use the Tailwind names in the right column. Never write a hex value or a Tailwind palette colour (`bg-blue-600`) in a component.
 
@@ -70,7 +70,7 @@ See them live at `/design` (signed-in members only). The page shows the real com
 
 - **Phone:** a top row with the wordmark and the member's own button, and a bottom bar with the four main sections (`BottomNav`). The bar has icons only, and each link has a name for screen readers. It hides while the member scrolls down or types, and it returns on a scroll up.
 - **Desktop:** a side menu that collapses to icons. A Royal square marks the current section, and it slides when the section changes, as in the phone bar.
-- **Phone menu sheet:** the member's own button opens it. It has the profile, feedback, log out, the member's conferences and the admin links. It does not repeat the four sections.
+- **Phone, the member's own button:** it opens the profile. On a phone the profile has a "Manage" group with the member's conferences and the admin links, and an "Account" group with feedback and log out. There is no side menu on a phone.
 - The four sections are one list, `PRIMARY_NAV` in `src/components/layout/nav-items.ts`. Add a section there, and both menus get it. Keep it to four on a phone.
 - **Brand marks:** `YMWordmark` and `YMMark` in `src/components/brand/ym-logo.tsx`. They take the current text colour. Set the height only.
 

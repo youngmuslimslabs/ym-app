@@ -13,6 +13,7 @@
 - Absolute imports ordered: React/Next → external → internal → types
 
 ## UI & Design System
+- **Read `DESIGN.md` (repo root) before UI work**, and use the `ym-design` skill. `DESIGN.md` is the look and the rules; it also serves one-off pages outside this repo.
 - **shadcn/ui first** — only create custom components if shadcn doesn't have it
 - **Icons: lucide-react only** — never `@radix-ui/react-icons` or `react-icons`. Show them with `<Icon icon={...} />` from `@/components/ui/icon` (sizes sm 16, md 20, lg 24; 2px stroke).
 - **Only design system colors** — never arbitrary colors (`bg-amber-500`, etc.)

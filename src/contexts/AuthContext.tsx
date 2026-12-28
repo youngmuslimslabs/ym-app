@@ -15,8 +15,8 @@ interface AuthContextType {
   /**
    * True when a signed-in member lost the session without asking to log out:
    * the session expired or was revoked, and the browser could not renew it.
-   * A log out in a different tab is NOT detected here, because log out runs
-   * on the server and the browser client gets no event for it.
+   * A log out in a different tab sends no event to this tab, because log out
+   * runs on the server. It is found when the member returns to this tab.
    */
   sessionEnded: boolean
   signOut: () => Promise<void>
@@ -99,7 +99,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!hadUserRef.current || signingOutRef.current) return
       supabase.auth
         .getSession()
-        .then(({ data: { session } }) => {
+        .then(({ data: { session }, error }) => {
+          // An error (offline, a failed token refresh) also gives no session.
+          // It is not proof of a log out, so do nothing.
+          if (error) return
           if (!session && hadUserRef.current && !signingOutRef.current) {
             setSessionEnded(true)
             setUser(null)

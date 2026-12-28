@@ -31,7 +31,10 @@ export function PersonCard({ person }: PersonCardProps) {
     <>
       <MemberAvatar name={name} src={person.avatarUrl} size="lg" decorative />
       <div className="mt-4 min-w-0">
-        <p className={cn('truncate text-lg font-semibold leading-snug', !person.isClaimed && 'text-muted-foreground')}>
+        <p
+          title={name}
+          className={cn('truncate text-lg font-semibold leading-snug', !person.isClaimed && 'text-muted-foreground')}
+        >
           {name}
         </p>
         {person.isClaimed ? (

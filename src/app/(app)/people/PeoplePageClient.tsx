@@ -147,19 +147,21 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
               <PeopleTable people={filteredPeople} />
             ) : (
               <>
-                {isMobile ? (
+                {/* Both are in the page, and CSS shows one. The width is not known
+                    on the server, so a choice in code would show cards on a phone
+                    for a moment. */}
+                <div className="md:hidden">
                   <RowList>
                     {visiblePeople.map((person) => (
                       <PersonRow key={person.id} person={person} />
                     ))}
                   </RowList>
-                ) : (
-                  <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-                    {visiblePeople.map((person) => (
-                      <PersonCard key={person.id} person={person} />
-                    ))}
-                  </ul>
-                )}
+                </div>
+                <ul className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3 xl:grid-cols-4">
+                  {visiblePeople.map((person) => (
+                    <PersonCard key={person.id} person={person} />
+                  ))}
+                </ul>
                 <LoadMoreButton
                   nextCount={hasMore ? Math.min(PAGE_SIZE, filteredPeople.length - visiblePeople.length) : 0}
                   onLoadMore={loadMore}

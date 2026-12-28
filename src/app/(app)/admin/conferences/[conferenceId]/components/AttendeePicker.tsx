@@ -245,12 +245,12 @@ export function AttendeePicker({
               someSelected: someFilteredSelected,
               onToggleAll: toggleAllFiltered,
             }}
-            hiddenColumns={['roles', 'skills']}
+            hiddenColumns={['roles', 'neighborNet', 'skills']}
           />
         ) : (
           <PeopleTable
             people={filteredPeople}
-            hiddenColumns={['roles', 'skills']}
+            hiddenColumns={['roles', 'neighborNet', 'skills']}
             trailingColumn={actionsColumn}
           />
         )}

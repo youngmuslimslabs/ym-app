@@ -11,7 +11,7 @@ describe('InlineEditField — text commit behavior', () => {
     render(<InlineEditField type="text" label="Nickname" value="" onChange={onChange} />)
 
     // Enter edit mode
-    await user.click(screen.getByRole('button', { name: /click to add/i }))
+    await user.click(screen.getByRole('button', { name: /^add /i }))
     await user.type(screen.getByRole('textbox'), 'Zed')
 
     // Move focus away with the keyboard — this is the case that used to drop the edit
@@ -25,7 +25,7 @@ describe('InlineEditField — text commit behavior', () => {
     const onChange = vi.fn()
     render(<InlineEditField type="text" label="Nickname" value="" onChange={onChange} />)
 
-    await user.click(screen.getByRole('button', { name: /click to add/i }))
+    await user.click(screen.getByRole('button', { name: /^add /i }))
     await user.type(screen.getByRole('textbox'), 'Ali{Enter}')
 
     expect(onChange).toHaveBeenCalledWith('Ali')
@@ -45,7 +45,7 @@ describe('InlineEditField — text commit behavior', () => {
       />
     )
 
-    await user.click(screen.getByRole('button', { name: /click to add/i }))
+    await user.click(screen.getByRole('button', { name: /^add /i }))
     await user.type(screen.getByRole('textbox'), 'Ze') // too short
     await user.tab()
 
@@ -57,7 +57,7 @@ describe('InlineEditField — text commit behavior', () => {
     const user = userEvent.setup()
     render(<InlineEditField type="text" label="Nickname" value="" onChange={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: /click to add/i }))
+    await user.click(screen.getByRole('button', { name: /^add /i }))
 
     // getByLabelText resolves only when <Label htmlFor> is wired to the input id
     expect(screen.getByLabelText('Nickname')).toBe(screen.getByRole('textbox'))

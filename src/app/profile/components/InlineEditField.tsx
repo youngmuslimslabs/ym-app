@@ -259,6 +259,8 @@ export function InlineEditField(props: InlineEditFieldProps) {
             skipBlurCommitRef.current = false
             setIsEditing(true)
           }}
+          // "Add" alone does not say what: the name for screen readers has the label.
+          aria-label={isEmpty && props.type !== 'select' ? `Add ${label.toLowerCase()}` : undefined}
           className={cn(
             'flex h-12 w-full items-center gap-2 border-[1.5px] border-input px-3.5 text-left transition-colors duration-200',
             'hover:bg-foreground/[0.04]',
@@ -268,7 +270,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
         >
           {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
           <span className="min-w-0 flex-1 truncate">
-            {isEmpty ? (props.type === 'select' ? props.placeholder : 'Click to add') : displayValue}
+            {isEmpty ? (props.type === 'select' ? props.placeholder : 'Add') : displayValue}
           </span>
           <Icon icon={Pencil} size="sm" className="text-muted-foreground" />
         </button>

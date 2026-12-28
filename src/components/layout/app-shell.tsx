@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 
 import { MemberAvatar } from '@/components/member-avatar'
 import { AppSidebar } from '@/components/app-sidebar'
@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useOnline } from '@/hooks/use-online'
 
 import { BottomNav } from './bottom-nav'
-import { SessionEndedState } from './screen-states'
+import { SessionEndedDialog } from './screen-states'
 
 interface AppShellProps {
   children: React.ReactNode
@@ -56,21 +56,18 @@ function PhoneTopRow() {
  * - Phone: a top row, and a bottom bar with the four main sections.
  * - Desktop: a side menu that collapses to icons. State is kept in a cookie.
  * - Offline: a line at the top says so. The page stays, because it can still be read.
- * - Session ended: the page gives way to a prompt to sign in again.
+ * - Session ended: a question over the page asks the member to sign in again.
+ *   The page stays mounted, so unsaved text is not lost.
  */
 export function AppShell({ children }: AppShellProps) {
   const { sessionEnded } = useAuth()
   const online = useOnline()
-  const pathname = usePathname()
+  const [promptOpen, setPromptOpen] = useState(false)
 
-  if (sessionEnded) {
-    return (
-      <SessionEndedState
-        // A full page load, so the server reads the new state of the session.
-        onSignIn={() => window.location.assign(`/login/?next=${encodeURIComponent(pathname)}`)}
-      />
-    )
-  }
+  // Ask again each time a session ends.
+  useEffect(() => {
+    if (sessionEnded) setPromptOpen(true)
+  }, [sessionEnded])
 
   return (
     <SidebarProvider>
@@ -91,6 +88,16 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       </SidebarInset>
       <BottomNav />
+      <SessionEndedDialog
+        open={sessionEnded && promptOpen}
+        onOpenChange={setPromptOpen}
+        // A full page load, so the server reads the new state of the session.
+        onSignIn={() =>
+          window.location.assign(
+            `/login/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
+          )
+        }
+      />
     </SidebarProvider>
   )
 }

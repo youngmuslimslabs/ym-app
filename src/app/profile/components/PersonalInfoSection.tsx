@@ -65,7 +65,7 @@ export function PersonalInfoSection({
             onChange={onPersonalEmailChange}
             placeholder="you@example.com"
             validator={isValidEmail}
-            errorMessage="Enter an email address with a name, @ and a domain."
+            errorMessage="Enter a valid email address, like you@example.com."
           />
 
           {googleEmail && (

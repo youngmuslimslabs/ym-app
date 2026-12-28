@@ -14,7 +14,9 @@ interface AuthContextType {
   loading: boolean
   /**
    * True when a signed-in member lost the session without asking to log out:
-   * the session expired, or they logged out in a different tab.
+   * the session expired or was revoked, and the browser could not renew it.
+   * A log out in a different tab is NOT detected here, because log out runs
+   * on the server and the browser client gets no event for it.
    */
   sessionEnded: boolean
   signOut: () => Promise<void>
@@ -99,7 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await serverSignOut()
     } catch (error) {
-      // The log out failed (a redirect also throws, and then the page is gone).
+      // A redirect from the server action also arrives here, after the server
+      // cleared the session. Clear the flag in both cases.
       signingOutRef.current = false
       throw error
     }

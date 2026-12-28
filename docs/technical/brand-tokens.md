@@ -83,10 +83,10 @@ See them live at `/design` (signed-in members only). The page shows the real com
 
 ## Whole-screen states
 
-`src/components/layout/screen-states.tsx`. Each takes the place of a whole screen, with left aligned text and one action.
+`src/components/layout/screen-states.tsx`. Left aligned text and one action.
 
 - **`OfflineState`:** the device has no connection. The route error screen shows it when the browser is offline. While a page is open, the app shell shows one line at the top, and the page stays.
-- **`SessionEndedState`:** the member lost the session without a log out (it expired, or they logged out in a different tab). The app shell shows it, and "Sign in again" returns the member to the same page after Login.
+- **`SessionEndedDialog`:** the session expired or was revoked, and the browser could not renew it. It is a question over the page, so unsaved text stays. "Sign in again" returns the member to the same page after Login. A log out in a different tab is not detected, because log out runs on the server.
 - **`NoAccessState`:** the member is signed in, but the screen is not for them. It is the `/no-access` page. Admin routes send a member who is not an admin there.
 
 ## Fonts

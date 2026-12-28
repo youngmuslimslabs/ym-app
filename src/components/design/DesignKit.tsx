@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { PageHeader, PageSection } from '@/components/layout/page-header'
-import { NoAccessState, OfflineState, SessionEndedState } from '@/components/layout/screen-states'
+import { NoAccessState, OfflineState, SessionEndedDialog } from '@/components/layout/screen-states'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
@@ -57,6 +57,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function DesignKit() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sessionOpen, setSessionOpen] = useState(false)
 
   return (
     <div className="mx-auto max-w-2xl space-y-10 px-5 py-8">
@@ -310,12 +311,25 @@ export function DesignKit() {
       <Section title="Whole-screen states">
         <div className="space-y-8 border p-5">
           <OfflineState fill={false} onRetry={() => toast('Trying again')} />
-          <SessionEndedState fill={false} onSignIn={() => toast('The real screen opens Login')} />
-          <NoAccessState fill={false} onGoHome={() => toast('The real screen opens Home')} />
+          <NoAccessState fill={false} />
         </div>
         <p className="text-sm text-muted-foreground">
-          Offline, session ended and no access. Each takes the place of a whole screen, and each has one action.
+          Offline and no access. Each takes the place of a whole screen, and each has one action.
         </p>
+        <Button variant="outline" onClick={() => setSessionOpen(true)}>
+          Open the session-ended question
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          A session that ended is a question over the page, so unsaved text stays.
+        </p>
+        <SessionEndedDialog
+          open={sessionOpen}
+          onOpenChange={setSessionOpen}
+          onSignIn={() => {
+            toast('The real question opens Login')
+            setSessionOpen(false)
+          }}
+        />
       </Section>
 
       <Section title="Loading">

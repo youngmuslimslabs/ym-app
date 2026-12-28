@@ -1,11 +1,10 @@
-'use client'
-
-import { useRouter } from 'next/navigation'
+import type { Metadata } from 'next'
 
 import { NoAccessState } from '@/components/layout/screen-states'
 
+export const metadata: Metadata = { title: 'No access' }
+
 /** Where a signed-in member lands when a screen is not for them. */
 export default function NoAccessPage() {
-  const router = useRouter()
-  return <NoAccessState onGoHome={() => router.push('/home')} />
+  return <NoAccessState />
 }

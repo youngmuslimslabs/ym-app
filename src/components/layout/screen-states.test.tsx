@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { NoAccessState, OfflineState, SessionEndedState } from './screen-states'
+import { NoAccessState, OfflineState, SessionEndedDialog } from './screen-states'
 
 describe('whole-screen states', () => {
   it('offline: says so, and tries again', async () => {
@@ -13,20 +13,22 @@ describe('whole-screen states', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('session ended: says so, and signs in again', async () => {
+  it('session ended: asks over the page, and signs in again', async () => {
     const onSignIn = vi.fn()
-    render(<SessionEndedState onSignIn={onSignIn} />)
-    expect(screen.getByRole('heading', { name: 'Your session ended' })).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sign in again' }))
+    const onOpenChange = vi.fn()
+    render(<SessionEndedDialog open onOpenChange={onOpenChange} onSignIn={onSignIn} />)
+    expect(screen.getByRole('dialog', { name: 'Your session ended' })).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Sign in again' }))
     expect(onSignIn).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Stay on this page' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('no access: says so, and goes home', async () => {
-    const onGoHome = vi.fn()
-    render(<NoAccessState onGoHome={onGoHome} />)
+  it('no access: says so, and links to Home', () => {
+    render(<NoAccessState />)
     expect(screen.getByRole('heading', { name: 'You do not have access to this page' })).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Go to Home' }))
-    expect(onGoHome).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/home')
   })
 
   it('has one action each', () => {

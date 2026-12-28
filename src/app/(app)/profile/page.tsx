@@ -269,7 +269,11 @@ export default function ProfilePage() {
       <header className="px-5 pt-6 md:px-8 md:pt-8">
         <div className="mx-auto flex max-w-2xl items-center gap-4">
           <MemberAvatar name={fullName} src={profileData?.avatarUrl} size="lg" />
-          <PageHeader title={fullName || 'Your profile'} description={profileData?.googleEmail || undefined} />
+          <PageHeader
+            className="min-w-0"
+            title={fullName || 'Your profile'}
+            description={profileData?.googleEmail || undefined}
+          />
         </div>
       </header>
 

@@ -40,7 +40,7 @@ export default async function HomePage() {
             <PageSection title={place ? 'Your NeighborNet' : 'Your roles'}>
               <RowList>
                 <ListRow
-                  title={place ?? roles.join(', ')}
+                  title={place || roles.join(', ')}
                   detail={place && roles.length > 0 ? roles.join(', ') : undefined}
                 />
               </RowList>

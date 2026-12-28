@@ -27,7 +27,7 @@ export function PageHeader({ title, description, actions, className }: PageHeade
     >
       <div className="min-w-0 space-y-1">
         <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">{title}</h1>
-        {description && <p className="text-muted-foreground">{description}</p>}
+        {description && <p className="text-muted-foreground [overflow-wrap:anywhere]">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

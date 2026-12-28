@@ -42,7 +42,7 @@ export function PeopleSearch({
   }
 
   return (
-    <div className="relative w-full sm:w-80">
+    <div className="relative min-w-0 flex-1 md:max-w-sm">
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
       <Input
         type="text"
@@ -50,14 +50,14 @@ export function PeopleSearch({
         onChange={(e) => handleChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="pl-9 pr-9 h-10 bg-background"
+        className="pl-9 pr-11"
       />
       <Button
         variant="ghost"
         size="icon"
         onClick={() => handleChange('')}
         className={cn(
-          'absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7',
+          'absolute right-0.5 top-1/2 size-11 -translate-y-1/2',
           'text-muted-foreground hover:text-foreground',
           'transition-opacity duration-200',
           value ? 'opacity-100' : 'opacity-0 pointer-events-none'

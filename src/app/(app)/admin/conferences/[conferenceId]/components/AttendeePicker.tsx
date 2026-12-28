@@ -68,7 +68,6 @@ export function AttendeePicker({
     filters,
     setSearch,
     setFilterValues,
-    clearCategory,
     clearAllFilters,
     filteredPeople,
     visiblePeople,
@@ -208,15 +207,13 @@ export function AttendeePicker({
               placeholder={adding ? 'Search members to add' : 'Search attendees'}
             />
           </div>
-          {!isMobile && (
-            <PeopleFilters
-              filters={filters}
-              filterCategories={filterCategories}
-              onFilterChange={setFilterValues}
-              onClearCategory={clearCategory}
-              onClearAll={clearAllFilters}
-            />
-          )}
+          <PeopleFilters
+            filters={filters}
+            filterCategories={filterCategories}
+            resultCount={filteredPeople.length}
+            onFilterChange={setFilterValues}
+            onClearAll={clearAllFilters}
+          />
         </div>
 
         {filteredPeople.length === 0 ? (

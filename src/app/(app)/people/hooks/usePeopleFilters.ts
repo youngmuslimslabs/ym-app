@@ -88,7 +88,7 @@ function writeFiltersToParams(
 
 const URL_DEBOUNCE_MS = 300
 
-const PAGE_SIZE = 20
+export const PAGE_SIZE = 20
 
 interface UsePeopleFiltersReturn {
   filters: PeopleFilters

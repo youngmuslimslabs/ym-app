@@ -3,19 +3,22 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { usePostHog } from 'posthog-js/react'
+import { PageHeader } from '@/components/layout/page-header'
+import { RowList } from '@/components/ui/list-row'
+import { StateMessage } from '@/components/ui/state-message'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { replaceSearchParams } from '@/lib/replace-search-params'
 import {
   PeopleSearch,
   PeopleFilters,
-  PersonCardGrid,
+  PersonRow,
   PeopleTable,
   ViewToggle,
   CopyEmailsButton,
   LoadMoreButton,
 } from './components'
-import { usePeopleFilters } from './hooks/usePeopleFilters'
+import { PAGE_SIZE, usePeopleFilters } from './hooks/usePeopleFilters'
 import type { PersonListItem, FilterCategory, ViewMode } from './types'
 
 interface PeoplePageClientProps {
@@ -66,7 +69,6 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
     filters,
     setSearch,
     setFilterValues,
-    clearCategory,
     clearAllFilters,
     filteredPeople,
     visiblePeople,
@@ -74,60 +76,89 @@ export function PeoplePageClient({ initialPeople, filterCategories }: PeoplePage
     loadMore,
   } = usePeopleFilters(initialPeople)
 
+  const filtersActive = filterCategories.some((cat) => (filters[cat.id] ?? []).length > 0)
+  const narrowed = filtersActive || filters.search.trim().length > 0
+  const total = initialPeople.length
+  const showTable = viewMode === 'table' && !isMobile
+  const clearAll = () => {
+    setSearch('')
+    clearAllFilters()
+  }
+
   return (
     <TooltipProvider>
-      <div className="flex flex-col min-h-[calc(100vh-3.5rem)] md:min-h-screen">
-        {/* Header */}
-        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="px-4 md:px-6 py-4">
-            {/* Single row: Search + Filters + Controls */}
-            <div className="flex items-center gap-4">
-              <PeopleSearch
-                value={filters.search}
-                onChange={setSearch}
-                placeholder="Search"
-              />
+      <div className="px-5 pb-10 pt-6 md:px-8 md:pt-8">
+        <PageHeader
+          title="People"
+          actions={
+            !isMobile ? (
+              <>
+                <ViewToggle view={viewMode} onChange={handleViewChange} />
+                <CopyEmailsButton people={filteredPeople} />
+              </>
+            ) : undefined
+          }
+        />
 
-              {/* Filters - desktop only */}
-              {!isMobile && (
-                <PeopleFilters
-                  filters={filters}
-                  filterCategories={filterCategories}
-                  onFilterChange={setFilterValues}
-                  onClearCategory={clearCategory}
-                  onClearAll={clearAllFilters}
+        {/* Search and filters stay in view while the list scrolls. */}
+        <div className="sticky top-0 z-30 -mx-5 mt-4 flex items-center gap-2 bg-background px-5 py-3 md:-mx-8 md:px-8">
+          <PeopleSearch value={filters.search} onChange={setSearch} placeholder="Search people" />
+          <PeopleFilters
+            filters={filters}
+            filterCategories={filterCategories}
+            resultCount={filteredPeople.length}
+            onFilterChange={setFilterValues}
+            onClearAll={clearAllFilters}
+          />
+        </div>
+
+        {total === 0 ? (
+          <StateMessage title="No people yet" className="mt-4">
+            Members show here after the user sync runs.
+          </StateMessage>
+        ) : filteredPeople.length === 0 ? (
+          <StateMessage
+            title="No people match"
+            action={{ label: 'Clear the search and filters', onClick: clearAll }}
+            className="mt-4"
+          >
+            The search looks at names, roles, places and skills.
+          </StateMessage>
+        ) : (
+          <>
+            <p className="pb-3 pt-1 text-sm text-muted-foreground" role="status">
+              {narrowed ? `${filteredPeople.length} of ${total} people` : `${total} people`}
+              {filtersActive && (
+                <>
+                  {'. '}
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Clear filters
+                  </button>
+                </>
+              )}
+            </p>
+
+            {showTable ? (
+              <PeopleTable people={filteredPeople} />
+            ) : (
+              <>
+                <RowList>
+                  {visiblePeople.map((person) => (
+                    <PersonRow key={person.id} person={person} />
+                  ))}
+                </RowList>
+                <LoadMoreButton
+                  nextCount={hasMore ? Math.min(PAGE_SIZE, filteredPeople.length - visiblePeople.length) : 0}
+                  onLoadMore={loadMore}
                 />
-              )}
-
-              {/* Spacer to push controls right */}
-              <div className="flex-1" />
-
-              {/* View toggle + Copy emails - desktop only */}
-              {!isMobile && (
-                <div className="flex items-center gap-1">
-                  <ViewToggle view={viewMode} onChange={handleViewChange} />
-                  <CopyEmailsButton people={filteredPeople} />
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {/* Main content */}
-        <main className="flex-1 px-4 md:px-6 py-6">
-          {/* Cards view (default, always on mobile) */}
-          {(viewMode === 'cards' || isMobile) && (
-            <>
-              <PersonCardGrid people={visiblePeople} />
-              <LoadMoreButton hasMore={hasMore} onLoadMore={loadMore} />
-            </>
-          )}
-
-          {/* Table view (desktop only) */}
-          {viewMode === 'table' && !isMobile && (
-            <PeopleTable people={filteredPeople} />
-          )}
-        </main>
+              </>
+            )}
+          </>
+        )}
       </div>
     </TooltipProvider>
   )

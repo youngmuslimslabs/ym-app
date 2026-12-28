@@ -1,25 +1,19 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface LoadMoreButtonProps {
-  hasMore: boolean
+  /** How many more rows the next step shows. Zero hides the button. */
+  nextCount: number
   onLoadMore: () => void
 }
 
-export function LoadMoreButton({ hasMore, onLoadMore }: LoadMoreButtonProps) {
-  if (!hasMore) return null
-
+export function LoadMoreButton({ nextCount, onLoadMore }: LoadMoreButtonProps) {
+  if (nextCount <= 0) return null
   return (
-    <div className="flex justify-center pt-6">
-      <Button
-        variant="outline"
-        onClick={onLoadMore}
-        className="gap-2 transition-all duration-200 hover:shadow-sm"
-      >
-        Load more
-        <ChevronDown className="h-4 w-4" />
+    <div className="pt-6">
+      <Button variant="outline" onClick={onLoadMore} className="w-full sm:w-auto">
+        Show {nextCount} more
       </Button>
     </div>
   )

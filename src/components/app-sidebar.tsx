@@ -206,7 +206,7 @@ export function AppSidebar() {
             variant="ghost"
             size="icon"
             onClick={() => setOpenMobile(false)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 text-sidebar-foreground/70 hover:text-sidebar-foreground"
+            className="absolute right-1 top-1/2 -translate-y-1/2 text-sidebar-foreground/70 hover:text-sidebar-foreground"
           >
             <X className="h-4 w-4" />
             <span className="sr-only">Close sidebar</span>
@@ -256,7 +256,7 @@ export function AppSidebar() {
                         tooltip={item.label}
                         onClick={handleNavClick}
                         // The square behind the row gives the colour.
-                        className="relative data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent"
+                        className="relative transition-[width,height,padding,color] duration-200 data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent data-[active=true]:active:bg-transparent data-[active=true]:active:text-sidebar-primary-foreground"
                       >
                         <Link href={item.href} aria-current={active ? 'page' : undefined}>
                           <item.icon />
@@ -373,7 +373,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       {/* Footer - User Profile + Feedback */}
-      <SidebarFooter>
+      <SidebarFooter className={isMobile ? 'hidden' : undefined}>
         <SidebarMenu>
           {!isMobile && (
             /* Desktop: the member's own row, with a menu that opens upward. */
@@ -407,11 +407,11 @@ export function AppSidebar() {
                 >
                   <DropdownMenuItem onClick={handleViewProfile} className="text-sm">
                     <User className="mr-2 h-3.5 w-3.5" />
-                    View Profile
+                    View profile
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleFeedback} className="text-sm">
                     <MessageSquare className="mr-2 h-3.5 w-3.5" />
-                    Share Feedback
+                    Share feedback
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleSignOut} className="text-sm">
                     <LogOut className="mr-2 h-3.5 w-3.5" />

@@ -21,6 +21,8 @@ interface DateRangeInputProps {
   }) => void
   currentLabel?: string
   disabled?: boolean
+  /** What is wrong with the dates. Shown under the fields. */
+  error?: string | null
 }
 
 export function DateRangeInput({
@@ -32,6 +34,7 @@ export function DateRangeInput({
   onChange,
   currentLabel = "I currently hold this role",
   disabled = false,
+  error,
 }: DateRangeInputProps) {
   // Generate unique ID to avoid duplicate IDs when multiple instances render
   const checkboxId = React.useId()
@@ -93,6 +96,11 @@ export function DateRangeInput({
           </div>
         )}
       </div>
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-destructive">
+          {error}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <Checkbox
           id={checkboxId}

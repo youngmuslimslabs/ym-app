@@ -60,7 +60,7 @@ export function MonthYearPicker({
         onValueChange={(val) => onMonthChange(parseInt(val, 10))}
         disabled={disabled}
       >
-        <SelectTrigger className="w-24">
+        <SelectTrigger className="w-28">
           <SelectValue placeholder="Month" />
         </SelectTrigger>
         <SelectContent>

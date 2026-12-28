@@ -10,6 +10,11 @@ import {
   isRoleEmpty,
   isProjectEmpty,
   profileSaveBlocker,
+  dateRangeError,
+  projectSaveHint,
+  roleSaveHint,
+  projectSavable,
+  roleSavable,
   isSystemRole,
   writableRoles,
 } from './profile-completion'
@@ -180,14 +185,51 @@ describe('part2Progress — hub/strip count only the four Part-2 sections', () =
     expect(part2Progress(c)).toEqual({ resolved: 4, total: 4, percent: 100 })
   })
 
-  it('profileSaveBlocker stops a save while an entry has no role, project type or school', () => {
+  it('profileSaveBlocker stops a save while a changed entry has no role, project type or school', () => {
     expect(profileSaveBlocker({})).toBeNull()
     expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false }] })).toMatch(/role/)
     expect(profileSaveBlocker({ ymRoles: [{ id: 'r', isCurrent: false, roleTypeId: 'amir' }] })).toBeNull()
-    expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false }] })).toMatch(/project type/)
-    // A saved project with a type and no start date does not stop a save.
+    expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false }] })).toMatch(/project has no type/)
+    // A project with a type and no start date does not stop a save.
     expect(profileSaveBlocker({ ymProjects: [{ id: 'p', isCurrent: false, projectType: 'retreat' }] })).toBeNull()
     expect(profileSaveBlocker({ education: [{ id: 'e' }] })).toMatch(/school/)
     expect(profileSaveBlocker({ education: [{ id: 'e', schoolCustom: 'Rice University' }] })).toBeNull()
+    // Old data that did not change never stops a save.
+    expect(profileSaveBlocker({ education: [{ id: 'e' }] }, { education: [{ id: 'e' }] })).toBeNull()
+  })
+
+  it('dateRangeError finds an end before the start, and half a date', () => {
+    expect(dateRangeError({})).toBeNull()
+    expect(dateRangeError({ startMonth: 10, startYear: 2016, endMonth: 11, endYear: 2008 })).toBe('The end date is before the start date.')
+    expect(dateRangeError({ startMonth: 10, startYear: 2016, endMonth: 9, endYear: 2016 })).toBe('The end date is before the start date.')
+    expect(dateRangeError({ startMonth: 10, startYear: 2016, endMonth: 10, endYear: 2016 })).toBeNull()
+    expect(dateRangeError({ startMonth: 10, startYear: 2016, isCurrent: true, endMonth: 1 })).toBeNull()
+    expect(dateRangeError({ startMonth: 10 })).toMatch(/start date/)
+    expect(dateRangeError({ startMonth: 10, startYear: 2016, endYear: 2018 })).toMatch(/end date/)
+    expect(dateRangeError({ endMonth: 1, endYear: 2018 })).toBe('Add a start date.')
+  })
+
+  it('an entry with wrong dates cannot be saved from its own button', () => {
+    expect(roleSavable({ id: 'r', isCurrent: false, roleTypeId: 'amir' })).toBe(true)
+    expect(roleSavable({ id: 'r', isCurrent: false, roleTypeId: 'amir', startMonth: 10, startYear: 2016, endMonth: 11, endYear: 2008 })).toBe(false)
+    expect(projectSavable({ id: 'p', isCurrent: false, projectType: 'retreat' })).toBe(false)
+    expect(projectSavable({ id: 'p', isCurrent: true, projectType: 'retreat', startMonth: 1, startYear: 2020 })).toBe(true)
+  })
+
+  it('profileSaveBlocker checks the dates of changed entries only', () => {
+    const old = { id: 'r', isCurrent: false, roleTypeId: 'amir', startMonth: 10, startYear: 2016, endMonth: 11, endYear: 2008 }
+    expect(profileSaveBlocker({ ymRoles: [old] }, { ymRoles: [old] })).toBeNull()
+    expect(profileSaveBlocker({ ymRoles: [{ ...old, endYear: 2009 }] }, { ymRoles: [old] })).toMatch(/dates of the role/)
+    expect(profileSaveBlocker({ ymRoles: [old] })).toMatch(/dates of the role/)
+  })
+
+  it('gives the reason that Save is off', () => {
+    expect(roleSaveHint({ id: 'r', isCurrent: false })).toBe('Select a role to save.')
+    expect(roleSaveHint({ id: 'r', isCurrent: false, roleTypeId: 'amir' })).toBeNull()
+    expect(roleSaveHint({ id: 'r', isCurrent: false, roleTypeId: 'amir', startMonth: 3 })).toMatch(/month and a year/)
+    expect(projectSaveHint({ id: 'p', isCurrent: false })).toBe('Select a project type to save.')
+    expect(projectSaveHint({ id: 'p', isCurrent: false, projectType: 'retreat' })).toBe('Add a start date to save.')
+    expect(projectSaveHint({ id: 'p', isCurrent: false, projectType: 'retreat', startMonth: 3, startYear: 2020, endMonth: 1, endYear: 2019 })).toBe('Correct the dates to save.')
+    expect(projectSaveHint({ id: 'p', isCurrent: true, projectType: 'retreat', startMonth: 3, startYear: 2020 })).toBeNull()
   })
 })

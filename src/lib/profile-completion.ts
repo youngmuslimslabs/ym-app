@@ -107,21 +107,74 @@ export function educationHasSchool(e: EducationEntry): boolean {
   return Boolean(e.schoolName || e.schoolCustom?.trim())
 }
 
+interface DateRange {
+  startMonth?: number
+  startYear?: number
+  endMonth?: number
+  endYear?: number
+  isCurrent?: boolean
+}
+
+/** Dates that are only half entered: what is still necessary, or null. This is
+ * a hint while the member fills the fields, not an error. */
+export function dateRangeIncomplete(e: DateRange): string | null {
+  if (Boolean(e.startMonth) !== Boolean(e.startYear)) return 'Select a month and a year for the start date.'
+  if (e.isCurrent) return null
+  if (Boolean(e.endMonth) !== Boolean(e.endYear)) return 'Select a month and a year for the end date.'
+  if (e.endMonth && e.endYear && !(e.startMonth && e.startYear)) return 'Add a start date.'
+  return null
+}
+
+/** Complete dates that are wrong: the end is before the start. */
+export function dateOrderError(e: DateRange): string | null {
+  if (e.isCurrent || !(e.startMonth && e.startYear && e.endMonth && e.endYear)) return null
+  return e.endYear * 12 + e.endMonth < e.startYear * 12 + e.startMonth
+    ? 'The end date is before the start date.'
+    : null
+}
+
+/** What is wrong with the dates of a role or a project, or null. */
+export function dateRangeError(e: DateRange): string | null {
+  return dateRangeIncomplete(e) ?? dateOrderError(e)
+}
+
+/** Why the Save button of a role or a project is off, or null when it can save. */
+export function roleSaveHint(r: YMRoleEntry): string | null {
+  if (!roleValid(r)) return 'Select a role to save.'
+  return dateRangeIncomplete(r) ?? (dateOrderError(r) ? 'Correct the dates to save.' : null)
+}
+export function projectSaveHint(p: YMProjectEntry): string | null {
+  if (!projectHasType(p)) return 'Select a project type to save.'
+  if (!(p.startMonth || p.startYear)) return 'Add a start date to save.'
+  return dateRangeIncomplete(p) ?? (dateOrderError(p) ? 'Correct the dates to save.' : null)
+}
+
+/** A role or a project that its own Save button can save. */
+export function roleSavable(r: YMRoleEntry): boolean {
+  return roleValid(r) && !dateRangeError(r)
+}
+export function projectSavable(p: YMProjectEntry): boolean {
+  return projectValid(p) && !dateRangeError(p)
+}
+
 /** The reason the profile form cannot be saved now, or null when it can. */
-export function profileSaveBlocker(data: {
-  ymRoles?: YMRoleEntry[]
-  ymProjects?: YMProjectEntry[]
-  education?: EducationEntry[]
-}): string | null {
-  if ((data.ymRoles ?? []).some((r) => !isSystemRole(r) && !roleValid(r))) {
-    return 'Select a role for the new entry, or remove it.'
-  }
-  if ((data.ymProjects ?? []).some((p) => !projectHasType(p))) {
-    return 'Select a project type for the new entry, or remove it.'
-  }
-  if ((data.education ?? []).some((e) => !educationHasSchool(e))) {
-    return 'Select a school for the new entry, or remove it.'
-  }
+export function profileSaveBlocker(
+  data: { ymRoles?: YMRoleEntry[]; ymProjects?: YMProjectEntry[]; education?: EducationEntry[] },
+  /** The entries as last saved. An entry that did not change is never a reason:
+   * old data must not stop a member who changes something else. */
+  saved: { ymRoles?: YMRoleEntry[]; ymProjects?: YMProjectEntry[]; education?: EducationEntry[] } = {},
+): string | null {
+  const changed = <T extends { id: string }>(list: T[] | undefined, was: T[] | undefined) =>
+    (list ?? []).filter((e) => JSON.stringify(e) !== JSON.stringify((was ?? []).find((s) => s.id === e.id)))
+  const roles = changed(data.ymRoles, saved.ymRoles).filter((r) => !isSystemRole(r))
+  const projects = changed(data.ymProjects, saved.ymProjects)
+  const schools = changed(data.education, saved.education)
+
+  if (roles.some((r) => !roleValid(r))) return 'A role has no role selected. Select one, or remove the entry.'
+  if (projects.some((p) => !projectHasType(p))) return 'A project has no type. Select one, or remove the entry.'
+  if (schools.some((e) => !educationHasSchool(e))) return 'A school entry has no school. Select one, or remove the entry.'
+  if (roles.some((r) => dateRangeError(r))) return 'Correct the dates of the role that you changed.'
+  if (projects.some((p) => dateRangeError(p))) return 'Correct the dates of the project that you changed.'
   return null
 }
 

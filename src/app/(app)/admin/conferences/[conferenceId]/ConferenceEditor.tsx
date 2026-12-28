@@ -171,6 +171,7 @@ export function ConferenceEditor({ initialView }: Props) {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
+                      variant="outline"
                       onClick={() => setPublishOpen(true)}
                       disabled={publishPending}
                     >

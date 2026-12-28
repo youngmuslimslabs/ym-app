@@ -9,6 +9,8 @@ const conference = {
   startDate: '2026-04-30',
   endDate: '2026-05-02',
   isLive: false,
+  location: 'Houston, Texas',
+  timezone: 'America/Chicago',
 }
 
 describe('formatConferenceDateRange', () => {
@@ -31,7 +33,24 @@ describe('HomeHeader', () => {
     render(<HomeHeader conference={conference} neighborNetName="Cinco Ranch" subregionName="Katy" roles={[]} />)
     expect(screen.getByRole('heading', { level: 1, name: 'YM Annual Conference 2026' })).toBeInTheDocument()
     expect(screen.getByText('April 30 – May 2')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View the schedule' })).toHaveAttribute('href', '/conferences/conf-123')
+    expect(screen.getByRole('link', { name: 'Open the schedule' })).toHaveAttribute('href', '/conferences/conf-123')
+  })
+
+  it('shows the place, and how many sessions the member signed up for', () => {
+    render(<HomeHeader conference={conference} signedUpCount={2} neighborNetName={null} subregionName={null} roles={[]} />)
+    expect(screen.getByText('Houston, Texas')).toBeInTheDocument()
+    expect(screen.getByText('You are signed up for 2 sessions')).toBeInTheDocument()
+  })
+
+  it('asks the member to choose sessions when there is no sign-up', () => {
+    render(<HomeHeader conference={conference} signedUpCount={0} neighborNetName={null} subregionName={null} roles={[]} />)
+    expect(screen.getByText('You are not signed up for a session yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Choose your sessions' })).toBeInTheDocument()
+  })
+
+  it('says nothing about sign-ups when the count is not known', () => {
+    render(<HomeHeader conference={conference} neighborNetName={null} subregionName={null} roles={[]} />)
+    expect(screen.queryByText(/signed up/)).toBeNull()
   })
 
   it('says "Live now" while the conference is in progress', () => {

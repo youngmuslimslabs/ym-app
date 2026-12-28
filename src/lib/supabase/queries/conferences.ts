@@ -7,6 +7,10 @@ export interface UpcomingAttendance {
   startDate: string
   endDate: string
   isLive: boolean
+  /** The place of the conference, if the organisers gave one. */
+  location: string | null
+  /** The time zone of the conference, for session times. */
+  timezone: string
 }
 
 interface ConferenceDates {
@@ -14,6 +18,16 @@ interface ConferenceDates {
   name: string
   start_date: string
   end_date: string
+}
+
+/** A session of a conference that the member signed up for. */
+export interface MySession {
+  id: string
+  title: string
+  room: string | null
+  speaker: string | null
+  startAt: string
+  endAt: string
 }
 
 /**
@@ -63,7 +77,7 @@ export async function fetchUpcomingAttendance(): Promise<UpcomingAttendance | nu
 
   const { data: rows, error } = await supabase
     .from('conference_attendees')
-    .select('conferences!inner ( id, name, start_date, end_date )')
+    .select('conferences!inner ( id, name, start_date, end_date, location, timezone )')
     .eq('user_id', userRow.id)
     .eq('conferences.status', 'published')
     .gte('conferences.end_date', todayIso)
@@ -85,5 +99,40 @@ export async function fetchUpcomingAttendance(): Promise<UpcomingAttendance | nu
     startDate: data.start_date,
     endDate: data.end_date,
     isLive,
+    location: data.location,
+    timezone: data.timezone,
   }
+}
+
+/**
+ * The sessions of one conference that the member signed up for, in time
+ * order. Null when the query fails, so the caller can leave the block out:
+ * "the load failed" must not look like "you are not signed up".
+ */
+export async function fetchMySessions(conferenceId: string): Promise<MySession[] | null> {
+  const [supabase, userRow] = await Promise.all([createClient(), getCurrentUserRow()])
+  if (!userRow) return null
+
+  const { data: rows, error } = await supabase
+    .from('session_signups')
+    .select('sessions!inner ( id, title, room, speaker, start_at, end_at, conference_id )')
+    .eq('user_id', userRow.id)
+    .eq('sessions.conference_id', conferenceId)
+
+  if (error) {
+    console.error('fetchMySessions: query failed', error)
+    return null
+  }
+
+  return (rows ?? [])
+    .map((r) => r.sessions)
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      room: s.room,
+      speaker: s.speaker,
+      startAt: s.start_at,
+      endAt: s.end_at,
+    }))
+    .sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title))
 }

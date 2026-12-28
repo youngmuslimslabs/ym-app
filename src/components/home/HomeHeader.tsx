@@ -25,6 +25,8 @@ export function formatConferenceDateRange(startDate: string, endDate: string): s
 export interface HomeHeaderProps {
   /** The member's next conference in the coming 30 days, if there is one. */
   conference: UpcomingAttendance | null
+  /** How many sessions of the conference the member signed up for. Null: not known. */
+  signedUpCount?: number | null
   neighborNetName: string | null
   subregionName: string | null
   roles: string[]
@@ -40,7 +42,13 @@ export interface HomeHeaderProps {
  *
  * Only real data. If a field is not known, its line is left out.
  */
-export function HomeHeader({ conference, neighborNetName, subregionName, roles }: HomeHeaderProps) {
+export function HomeHeader({
+  conference,
+  signedUpCount = null,
+  neighborNetName,
+  subregionName,
+  roles,
+}: HomeHeaderProps) {
   const place = neighborNetName ?? subregionName
   const roleLine = roles.join(', ')
   // The line under the heading says what the name is. No label above the heading.
@@ -64,12 +72,27 @@ export function HomeHeader({ conference, neighborNetName, subregionName, roles }
               {conference.isLive && <span className="font-semibold text-background">Live now, </span>}
               {formatConferenceDateRange(conference.startDate, conference.endDate)}
             </p>
+            {conference.location && (
+              <p className="mt-1.5 flex items-center gap-2 text-background/80">
+                <Icon icon={MapPin} size="sm" />
+                {conference.location}
+              </p>
+            )}
+            {signedUpCount != null && (
+              <p className="mt-3 font-semibold">
+                {signedUpCount === 0
+                  ? 'You are not signed up for a session yet'
+                  : `You are signed up for ${signedUpCount} ${signedUpCount === 1 ? 'session' : 'sessions'}`}
+              </p>
+            )}
             <Button
               asChild
               size="lg"
-              className="mt-6 w-full justify-start bg-background text-foreground hover:bg-background/90 md:w-auto"
+              className="mt-5 w-full justify-start bg-background text-foreground hover:bg-background/90 md:w-auto"
             >
-              <Link href={`/conferences/${conference.conferenceId}`}>View the schedule</Link>
+              <Link href={`/conferences/${conference.conferenceId}`}>
+                {signedUpCount === 0 ? 'Choose your sessions' : 'Open the schedule'}
+              </Link>
             </Button>
           </>
         ) : (

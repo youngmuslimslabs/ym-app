@@ -27,7 +27,7 @@ interface AppShellProps {
  * conferences, Admin, feedback and log out. The four main sections are in the
  * bottom bar. A phone has no side menu.
  */
-function PhoneTopRow() {
+function PhoneTopRow({ overlay }: { overlay: boolean }) {
   const { user } = useAuth()
   const pathname = usePathname()
   const name = user?.email?.split('@')[0]?.split('.')[0] ?? ''
@@ -35,7 +35,16 @@ function PhoneTopRow() {
 
   return (
     // pt-safe adds padding for the iOS notch in PWA standalone mode.
-    <header className="flex shrink-0 items-end justify-between border-b px-5 pb-2 pt-safe md:hidden">
+    // On a screen with the large dark header (Home, a schedule), the row sits
+    // inside that header: no background, light text. `:has()` finds the header,
+    // so a loading or error state of the same address keeps the plain row.
+    <header
+      className={cn(
+        'flex shrink-0 items-end justify-between border-b px-5 pb-2 pt-safe md:hidden',
+        overlay &&
+          'group-has-[[data-dark-header]]/inset:absolute group-has-[[data-dark-header]]/inset:inset-x-0 group-has-[[data-dark-header]]/inset:top-0 group-has-[[data-dark-header]]/inset:z-10 group-has-[[data-dark-header]]/inset:border-transparent group-has-[[data-dark-header]]/inset:text-background',
+      )}
+    >
       <YMWordmark className="mb-3 h-4 w-auto" />
       <Link
         href="/profile"
@@ -79,8 +88,9 @@ export function AppShell({ children }: AppShellProps) {
     <NavigationGuardProvider>
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <PhoneTopRow />
+      {/* `data-overlay`: off while the offline line shows, because that line is at the top. */}
+      <SidebarInset className="group/inset" data-overlay={online}>
+        <PhoneTopRow overlay={online} />
         {!online && (
           <p role="status" className="bg-foreground px-5 py-2 text-sm font-medium text-background md:px-8">
             You are offline. Some things will not load or save.

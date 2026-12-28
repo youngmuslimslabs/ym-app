@@ -16,9 +16,12 @@ export const resolveAdminContext = cache(async (): Promise<
 
   // is_event_admin() function is the single source of truth — same one RLS
   // policies use, so what we check here matches what the DB will allow.
-  const { data: adminFlag } = await supabase.rpc('is_event_admin', {
+  const { data: adminFlag, error } = await supabase.rpc('is_event_admin', {
     p_user_id: userRow.id,
   })
+  // A failed check is not an answer. Stop here, so the error screen shows and
+  // an admin is never told "you do not have access" because of a bad connection.
+  if (error) throw new Error(`Admin check failed: ${error.message}`)
   if (!adminFlag) {
     return { isAdmin: false, userId: userRow.id, reason: 'not-admin' }
   }

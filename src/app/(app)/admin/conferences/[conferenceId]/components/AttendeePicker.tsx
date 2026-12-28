@@ -205,7 +205,7 @@ export function AttendeePicker({
             <PeopleSearch
               value={filters.search}
               onChange={setSearch}
-              placeholder={adding ? 'Search members to add...' : 'Search attendees...'}
+              placeholder={adding ? 'Search members to add' : 'Search attendees'}
             />
           </div>
           {!isMobile && (
@@ -227,7 +227,7 @@ export function AttendeePicker({
             </StateMessage>
           ) : (
             <StateMessage title="No matching people">
-              Change the search or the filters.
+              Change the search{isMobile ? '' : ' or the filters'}.
             </StateMessage>
           )
         ) : isMobile ? (

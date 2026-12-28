@@ -182,6 +182,8 @@ function ViewMode({
 
   const [entries, setEntries] = useState<RosterEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Counts up to load the roster again after a failed load.
+  const [reloadKey, setReloadKey] = useState(0)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [descOpen, setDescOpen] = useState(false)
@@ -209,7 +211,7 @@ function ViewMode({
     return () => {
       cancelled = true
     }
-  }, [session.id, session.is_break, resetCopied])
+  }, [session.id, session.is_break, resetCopied, reloadKey])
 
   const filtered = useMemo(() => {
     if (!entries) return []
@@ -384,7 +386,7 @@ function ViewMode({
 
           <div className="flex-1 overflow-y-auto">
             {error ? (
-              <ErrorState message={error} />
+              <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />
             ) : entries === null ? (
               <LoadingState />
             ) : entries.length === 0 ? (
@@ -1125,12 +1127,10 @@ function LoadingState() {
   )
 }
 
-// No "Try again": the roster loads when a session is selected, and the panel
-// has no reload path. Select the session again to reload.
-function ErrorState({ message }: { message: string }) {
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="px-5 py-6 md:px-8">
-      <StateMessage kind="error" title="The roster did not load">
+      <StateMessage kind="error" title="The roster did not load" action={{ label: 'Try again', onClick: onRetry }}>
         {message}
       </StateMessage>
     </div>

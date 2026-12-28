@@ -41,6 +41,8 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
   const isMobile = useIsMobile()
   const [comments, setComments] = useState<CommentRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Counts up to load the feedback again after a failed load.
+  const [reloadKey, setReloadKey] = useState(0)
 
   const { sheetRef, dragHandleProps } = useBottomSheetDragToDismiss({
     onDismiss: onClose,
@@ -59,7 +61,7 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
     return () => {
       cancelled = true
     }
-  }, [session])
+  }, [session, reloadKey])
 
   // Keep rendering the last session through the close animation instead of
   // swapping to an empty right-side placeholder mid-close (#57).
@@ -103,7 +105,7 @@ export function SessionCommentsSheet({ session, timezone, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto">
           {error ? (
-            <ErrorState message={error} />
+            <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />
           ) : comments === null ? (
             <LoadingState />
           ) : comments.length === 0 ? (
@@ -175,11 +177,10 @@ function LoadingState() {
   )
 }
 
-// No "Try again": the sheet has no reload path. Close and open it to reload.
-function ErrorState({ message }: { message: string }) {
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="px-6 py-6">
-      <StateMessage kind="error" title="The feedback did not load">
+      <StateMessage kind="error" title="The feedback did not load" action={{ label: 'Try again', onClick: onRetry }}>
         {message}
       </StateMessage>
     </div>

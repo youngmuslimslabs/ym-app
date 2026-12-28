@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { PageSection } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import {
   DatePicker,
@@ -191,23 +192,15 @@ export function ConferenceInfoForm({ conference, onDeleteClick }: Props) {
         />
       </div>
 
-      <div className="border-t pt-6">
-        <h3 className="text-sm font-semibold mb-2 text-destructive">
-          Danger zone
-        </h3>
-        <div className="border border-destructive/40 bg-destructive/5 p-4 flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <p className="text-sm font-medium">Delete this conference</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Removes all sessions, signups, check-ins, and feedback. Cannot be
-              undone.
-            </p>
-          </div>
-          <Button variant="destructive" onClick={onDeleteClick}>
-            Delete
-          </Button>
-        </div>
-      </div>
+      <PageSection
+        title="Delete this conference"
+        description="Removes all sessions, signups, check-ins and feedback. You cannot undo this."
+        className="border-t pt-8"
+      >
+        <Button variant="destructive" onClick={onDeleteClick}>
+          Delete conference
+        </Button>
+      </PageSection>
 
       <FloatingSaveBar
         hasChanges={changeCount > 0}

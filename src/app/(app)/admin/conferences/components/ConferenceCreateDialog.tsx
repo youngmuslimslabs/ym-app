@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { DatePicker, toDateInputString } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -98,7 +99,7 @@ export function ConferenceCreateDialog() {
     >
       <DialogTrigger asChild>
         <Button>
-          <Plus className="w-4 h-4" />
+          <Icon icon={Plus} />
           New conference
         </Button>
       </DialogTrigger>
@@ -106,8 +107,7 @@ export function ConferenceCreateDialog() {
         <DialogHeader>
           <DialogTitle>New conference</DialogTitle>
           <DialogDescription>
-            Just the essentials to get started. You can edit everything else
-            after.
+            Enter the essentials now. You can edit the rest later.
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto space-y-4">
@@ -135,7 +135,7 @@ export function ConferenceCreateDialog() {
               className="mt-1.5"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="conf-start-date">Start date</Label>
               <DatePicker
@@ -194,23 +194,23 @@ export function ConferenceCreateDialog() {
             <Textarea
               id="conf-description"
               rows={2}
-              placeholder="Short blurb attendees see at the top of the schedule…"
+              placeholder="A short text that attendees see at the top of the schedule"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="mt-1.5 resize-none"
             />
           </div>
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           <Button
-            variant="ghost"
+            variant="outline"
             disabled={pending}
             onClick={() => setOpen(false)}
           >
             Cancel
           </Button>
           <Button disabled={!canCreate || pending} onClick={handleCreate}>
-            {pending ? 'Creating…' : 'Create conference'}
+            {pending ? 'Creating' : 'Create conference'}
           </Button>
         </DialogFooter>
       </DialogContent>

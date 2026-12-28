@@ -12,6 +12,7 @@ import {
 import { format, parseISO } from 'date-fns'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import {
   Tabs,
   TabsContent,
@@ -130,9 +131,9 @@ export function ConferenceEditor({ initialView }: Props) {
       <header className="shrink-0 border-b px-5 pb-5 pt-4 md:px-8 md:pt-8">
         <Link
           href="/admin/conferences"
-          className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1 font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1 font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronLeft className="size-5" />
+          <Icon icon={ChevronLeft} />
           All conferences
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -150,19 +151,19 @@ export function ConferenceEditor({ initialView }: Props) {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-muted-foreground">
               {conference.location && (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-4" />
+                  <Icon icon={MapPin} size="sm" />
                   {conference.location}
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5">
-                <CalendarIcon className="size-4" />
+                <Icon icon={CalendarIcon} size="sm" />
                 {formatHeaderDateRange(conference.start_date, conference.end_date)}
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" onClick={handleAddSession}>
-              <Plus className="w-4 h-4" />
+              <Icon icon={Plus} />
               Add session
             </Button>
             {isDraft && (
@@ -177,7 +178,7 @@ export function ConferenceEditor({ initialView }: Props) {
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[220px] text-center">
-                    Opens this conference to all invited attendees. This cannot be undone.
+                    Opens this conference to all invited attendees. You cannot undo this.
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -187,7 +188,7 @@ export function ConferenceEditor({ initialView }: Props) {
       </header>
 
       <Tabs value={tab} onValueChange={handleTabChange} className="flex-1 flex flex-col min-h-0">
-        <div className="px-6 md:px-8 pt-6 shrink-0">
+        <div className="shrink-0 px-5 pt-4 md:px-8">
           <TabsList>
             <TabsTrigger value="info">
               Info
@@ -212,7 +213,7 @@ export function ConferenceEditor({ initialView }: Props) {
           </TabsList>
         </div>
 
-        <TabsContent value="info" className="py-6 px-6 md:px-8 overflow-y-auto flex-1 min-h-0 mt-0">
+        <TabsContent value="info" className="mt-0 min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
           <ConferenceInfoForm
             conference={conference}
             onDeleteClick={() => setDeleteOpen(true)}
@@ -221,7 +222,7 @@ export function ConferenceEditor({ initialView }: Props) {
         <TabsContent value="schedule" className="flex-1 min-h-0 mt-0">
           <ScheduleEditor ref={scheduleRef} view={initialView} />
         </TabsContent>
-        <TabsContent value="attendees" className="py-6 px-6 md:px-8 overflow-y-auto flex-1 min-h-0 mt-0">
+        <TabsContent value="attendees" className="mt-0 min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
           <AttendeePicker
             conferenceId={conference.id}
             people={initialView.attendees.people}
@@ -229,7 +230,7 @@ export function ConferenceEditor({ initialView }: Props) {
             invitedUserIds={initialView.attendees.invitedUserIds}
           />
         </TabsContent>
-        <TabsContent value="feedback" className="py-6 px-6 md:px-8 overflow-y-auto flex-1 min-h-0 mt-0">
+        <TabsContent value="feedback" className="mt-0 min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
           <AdminFeedbackTab
             sessions={initialView.sessions}
             feedbackBySession={initialView.feedbackBySession}
@@ -246,19 +247,19 @@ export function ConferenceEditor({ initialView }: Props) {
         description={
           <>
             Permanently removes{' '}
-            <span className="text-foreground font-medium">
+            <span className="font-medium text-foreground">
               {conference.name}
             </span>
             , {initialView.sessions.length}{' '}
             {initialView.sessions.length === 1 ? 'session' : 'sessions'},{' '}
             {invitedCount} attendee{' '}
             {invitedCount === 1 ? 'invitation' : 'invitations'}, and all
-            signups, check-ins, and feedback. This cannot be undone.
+            signups, check-ins and feedback. You cannot undo this.
           </>
         }
         confirmText={conference.name}
         confirmLabel="Delete conference"
-        pendingLabel="Deleting…"
+        pendingLabel="Deleting"
         tone="destructive"
         pending={deletePending}
         onConfirm={handleDelete}
@@ -271,17 +272,17 @@ export function ConferenceEditor({ initialView }: Props) {
         description={
           <>
             Once live,{' '}
-            <span className="text-foreground font-medium">
+            <span className="font-medium text-foreground">
               {conference.name}
             </span>{' '}
             becomes visible to all {invitedCount} invited attendee
-            {invitedCount === 1 ? '' : 's'}. Going live is one-way — you
-            cannot revert to draft.
+            {invitedCount === 1 ? '' : 's'}. You cannot change it back to a
+            draft.
           </>
         }
         confirmText={conference.name}
         confirmLabel="Go live"
-        pendingLabel="Going live…"
+        pendingLabel="Going live"
         tone="primary"
         pending={publishPending}
         onConfirm={handlePublish}

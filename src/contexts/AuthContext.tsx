@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { User } from '@supabase/supabase-js'
 import { usePostHog } from 'posthog-js/react'
+import { fullPageLoad } from '@/lib/full-page-load'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -122,15 +123,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     signingOutRef.current = true
-    posthog?.reset()
+    let result: { success: boolean; error?: string }
     try {
-      await serverSignOut()
-    } catch (error) {
-      // A redirect from the server action also arrives here, after the server
-      // cleared the session. Clear the flag in both cases.
-      signingOutRef.current = false
-      throw error
+      result = await serverSignOut()
+    } catch {
+      result = { success: false, error: 'No answer from the server' }
     }
+    if (!result.success) {
+      // The session is still there. The caller tells the member.
+      signingOutRef.current = false
+      throw new Error(result.error ?? 'Log out did not work')
+    }
+    posthog?.reset()
+    // A full page load, so nothing of the member stays in this tab. The
+    // promise stays open: the caller keeps its "Logging out" state until the
+    // page goes, and the screen does not show the app again for a moment.
+    fullPageLoad('/login/')
+    await new Promise<never>(() => {})
   }
 
   return (

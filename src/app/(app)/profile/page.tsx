@@ -249,10 +249,12 @@ export default function ProfilePage() {
   const handleLogOut = async () => {
     setLoggingOut(true)
     try {
+      // On success this does not return: the page loads Login.
       await signOut()
-    } finally {
+    } catch {
       setLoggingOut(false)
       setShowLogOut(false)
+      toast.error('Log out did not work. Check your connection, then try again.')
     }
   }
 

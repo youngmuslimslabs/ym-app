@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   MessageSquare,
@@ -107,10 +108,12 @@ export function AppSidebar() {
   const confirmSignOut = async () => {
     setLoggingOut(true)
     try {
+      // On success this does not return: the page loads Login.
       await signOut()
-    } finally {
+    } catch {
       setLoggingOut(false)
       setLogOutOpen(false)
+      toast.error('Log out did not work. Check your connection, then try again.')
     }
   }
 

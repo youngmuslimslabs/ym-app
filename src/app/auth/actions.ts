@@ -1,7 +1,6 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import { safeNextPath } from '@/lib/auth/next-path'
 import { logger } from '@/lib/posthog/logger'
 
@@ -48,8 +47,19 @@ export async function signInWithGoogle(
     return { success: true, destination: safeNextPath(next) ?? '/home/' }
 }
 
-export async function signOut() {
-    const supabase = await createClient()
-    await supabase.auth.signOut()
-    redirect('/login/')
+/**
+ * Ends the session on the server. It returns a result and does not redirect:
+ * a redirect from a server action is a soft navigation, which resolves the
+ * call before the Login page shows and keeps the member in client memory.
+ * The caller does a full page load to Login.
+ */
+export async function signOut(): Promise<{ success: boolean; error?: string }> {
+    try {
+        const supabase = await createClient()
+        const { error } = await supabase.auth.signOut()
+        if (error) return { success: false, error: error.message }
+        return { success: true }
+    } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
+    }
 }

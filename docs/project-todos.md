@@ -1,5 +1,49 @@
 # YM App — Product Roadmap
 
+## 2026-12-28 — Redesign: new brand look (PRs #134 to #142, and the Profile and Admin editor PR)
+
+The app moves to the brand kit look: Royal, Obsidian, Snow and Jade; Figtree and Boldonse; square controls; rows in place of cards; compact page headers; a four-icon phone bar. The rules are in `CLAUDE.md`, `docs/technical/brand-tokens.md` and the live `/design` page.
+
+**Merged to `main` on 2026-12-27:**
+
+- ✅ **[DONE]** #134 Visual regression test in CI, for `/login` only. Verified: CI `e2e` job.
+- ✅ **[DONE]** #135 Brand tokens, fonts and the shared `Icon` component.
+- ✅ **[DONE]** #136 Shared components restyled, and the `/design` page.
+- ✅ **[DONE]** #137 App shell: phone bottom bar, wordmark, side menu.
+- ✅ **[DONE]** #138 `PageHeader`, `PageSection`, `RowList` + `ListRow`, `StateMessage`.
+- ✅ **[DONE]** #139 Docs screen.
+- ✅ **[DONE]** #140 Finance, Home, onboarding steps 1 and 2, the Profile page frame.
+- ✅ **[DONE]** #141 Attendee conference schedule and the Admin list pages.
+
+All were verified with type check, lint and Vitest in CI. **None of the signed-in screens was checked in a browser with a real account.** That check is still open (see below).
+
+**Open PRs (owner merges):**
+
+- **[IN REVIEW]** #142 Login for phone and desktop, and the legal page. Reviewed. Waits for the owner.
+- **[IN REVIEW]** Profile sections, Admin conference editor, shared states, side menu (branch `claude/sweet-mayer-oeqevs`). In this PR:
+  - Profile sections (personal information, roles, projects, education, skills) rebuilt as rows. They are shared with `/people/[id]` in read-only mode. A closed entry is now out of the tab order.
+  - Admin conference editor rebuilt (schedule, session panel, attendees, feedback, comments, info form, create and delete dialogs).
+  - Icons: a square alert icon (`SquareAlert`, the app's own, because Lucide has none), plain `Check` for done, no icon circles.
+  - Shared states for offline, session ended and no access (`src/components/layout/screen-states.tsx`). A member who is not an admin now lands on `/no-access` (QA finding 2026-07-08, "`/admin` denies with no feedback").
+  - Side menu: a sliding Royal square on the current section. Phone menu sheet: no duplicate section list.
+  - Verified: type check, lint, Vitest, an independent review of the diff, and screenshots of the Profile sections, side menu and phone sheet on a local preview page with sample data. **Not verified:** signed-in screens in a browser with a real account; the Admin conference editor in a browser.
+
+**Still open for the redesign:**
+
+- **[BLOCKED on #123]** People, Person (`/people/[id]` page frame, not-found and skeleton), roles screens, onboarding step 3. They show role state, so they wait for #123 (verified roles), which waits on its author.
+- **[OPEN]** A signed-in browser check of all rebuilt screens at 375, 393, 430 and 1280px, as a member and as an admin.
+- **[OPEN]** `SyncGoogleUsersButton` and the people components still use old icons and sizes (out of scope until the People work).
+- **[OPEN]** The `/profile` page is outside the app shell, so it does not show the offline line or the session-ended prompt.
+
+## 2026-12-27 — Fixes and tests merged before the redesign (PRs #128 to #133)
+
+- ✅ **[DONE]** #128 Profile save: a failed save stays visible with a retry, and a second submit is blocked. Verified: Vitest (`floating-save-bar.test.tsx`).
+- ✅ **[DONE]** #129 People: initials show when a member photo fails to load. Verified: Vitest (`member-avatar.test.tsx`). This covers the fallback part of P2 #26 (avatar URL rot); copying photos to storage is still open.
+- ✅ **[DONE]** #130 Admin schedule: one pane at a time on phones. Verified: Vitest (`ScheduleEditor.test.tsx`).
+- ✅ **[DONE]** #131 Test that pins the side the session sheet opens from.
+- ✅ **[DONE]** #132 Docs: tests for external links, and links that open in a new tab say so to screen readers.
+- ✅ **[DONE]** #133 Sign-in and onboarding: small accessibility and redirect fixes.
+
 ## 2026-12-21 — Database security guards (#82, split out of #106)
 
 - **[IN REVIEW] Migration `00026_security_audit_guards.sql` (NOT applied to prod, needs owner approval):** organization reads now require a linked `@youngmuslims.com` profile (an outside Google account could otherwise read the directory straight from Supabase), members can no longer rewrite their own email/login link, system roles (Event Admin) can't be deleted or retagged by their holder (#47's fix), and signed-out callers can't run the session RPCs. Tests: `supabase/tests/security.sql`, run by the new Database regression workflow. Before applying live: run `supabase/audits/access-inventory.sql` read-only, back up, apply, then check sign-in, onboarding, profile save and the directory as a member and an admin.
@@ -143,7 +187,7 @@ Full authenticated click-through (desktop 1280 + mobile 393, negative tests) on 
 - **[S3] PWA manifest**: two `screenshots` 404 (console error every page) + `theme_color` `#3b5ba5` not brand `#254FA0` → folds into **P1 #22**.
 - **[S3] Profile a11y**: 16 unlabeled inputs / 4 missing id-name (`InlineEditField` label not wired) → **P2 #24**.
 - **[S3] Finance Jotform** fixed 2,781px iframe height on mobile (no auto-resize) → **P1 #19**.
-- **[S4] Nits**: `/admin` denies with no feedback; person not-found header says "Error"; directory toolbar hidden at mobile width; duplicate `auth_id→id` query on `/people`.
+- **[S4] Nits**: `/admin` denies with no feedback (✅ **[DONE]** 2026-12-28: non-admins land on `/no-access`, in the Profile and Admin editor PR); person not-found header says "Error"; directory toolbar hidden at mobile width; duplicate `auth_id→id` query on `/people`.
 - **Passed**: phone validation (letters stripped, incomplete blocked with inline error), gibberish search empty state, bad/malformed-UUID profile not-found (no 500), DOB date bounds.
 - **Coverage gaps** (blocked): admin/conference editor (account not event-admin), attendee conference view (0 conferences), live onboarding walkthrough (already onboarded + read-only DB MCP), logout (would kill the manual-login session).
 

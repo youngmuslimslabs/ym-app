@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -43,6 +43,7 @@ import { FEEDBACK_URL } from '@/lib/feedback'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { isSectionActive } from '@/components/layout/bottom-nav'
 import { PRIMARY_NAV } from '@/components/layout/nav-items'
+import { cn } from '@/lib/utils'
 
 interface InvitedConference {
   id: string
@@ -118,6 +119,9 @@ export function AppSidebar() {
   const [isHoveringCollapsed, setIsHoveringCollapsed] = useState(false)
 
   const isCollapsed = state === 'collapsed'
+  // In the phone sheet a row is 48px high, so it is easy to tap.
+  const rowSize = isMobile ? 'lg' : 'default'
+  const activeIndex = PRIMARY_NAV.findIndex((item) => isSectionActive(pathname, item.href))
 
   // Extract display name from email (e.g., "omar.khan@..." -> "Omar")
   const displayName = user?.email?.split('@')[0]?.split('.')[0] ?? 'User'
@@ -224,27 +228,77 @@ export function AppSidebar() {
 
       {/* Navigation - using shadcn's built-in tooltip support */}
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {PRIMARY_NAV.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isSectionActive(pathname, item.href)}
-                    tooltip={item.label}
-                    onClick={handleNavClick}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </Link>
+        {/* The four sections. On a phone they are in the bottom bar, so the
+            menu sheet does not repeat them. */}
+        {!isMobile && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu className="relative" style={{ '--nav-index': Math.max(activeIndex, 0) } as CSSProperties}>
+                {/* The Royal square that marks the current section. It slides
+                    when the section changes: one row is 2rem high, and the
+                    gap between rows is 0.25rem. */}
+                <li
+                  aria-hidden="true"
+                  role="presentation"
+                  className={cn(
+                    'pointer-events-none absolute inset-x-0 top-0 h-8 translate-y-[calc(var(--nav-index)*2.25rem)] bg-sidebar-primary',
+                    'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+                    activeIndex < 0 && 'opacity-0',
+                  )}
+                />
+                {PRIMARY_NAV.map((item, index) => {
+                  const active = index === activeIndex
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={item.label}
+                        onClick={handleNavClick}
+                        // The square behind the row gives the colour.
+                        className="relative data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent"
+                      >
+                        <Link href={item.href} aria-current={active ? 'page' : undefined}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {/* Phone: the member's own rows come first, as plain rows. A dropdown
+            inside a sheet is one tap too many. */}
+        {isMobile && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton size="lg" onClick={handleViewProfile}>
+                    <User />
+                    <span>View profile</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                <SidebarMenuItem>
+                  <SidebarMenuButton size="lg" onClick={handleFeedback}>
+                    <MessageSquare />
+                    <span>Share feedback</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton size="lg" onClick={handleSignOut}>
+                    <LogOut />
+                    <span>Log out</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {conferences.length > 0 && (
           <SidebarGroup>
@@ -258,6 +312,7 @@ export function AppSidebar() {
                   <SidebarMenuItem key={c.id}>
                     <SidebarMenuButton
                       asChild
+                      size={rowSize}
                       isActive={pathname === `/conferences/${c.id}`}
                       tooltip={c.name}
                       onClick={handleNavClick}
@@ -285,6 +340,7 @@ export function AppSidebar() {
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
+                    size={rowSize}
                     isActive={pathname.startsWith('/admin/conferences')}
                     tooltip="Conferences"
                     onClick={handleNavClick}
@@ -298,6 +354,7 @@ export function AppSidebar() {
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
+                    size={rowSize}
                     // Exact match: /admin/conferences highlights its own item.
                     isActive={pathname.replace(/\/$/, '') === '/admin'}
                     tooltip="Admin Tools"
@@ -318,50 +375,52 @@ export function AppSidebar() {
       {/* Footer - User Profile + Feedback */}
       <SidebarFooter>
         <SidebarMenu>
-          {/* User Profile - dropdown opens upward */}
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  tooltip={capitalizedName}
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          {!isMobile && (
+            /* Desktop: the member's own row, with a menu that opens upward. */
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    tooltip={capitalizedName}
+                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  >
+                    {/* Avatar - 24px to match logo size in lg variant buttons */}
+                    <MemberAvatar
+                      name={capitalizedName}
+                      src={user?.user_metadata?.avatar_url}
+                      size="xs"
+                      className="bg-primary text-primary-foreground"
+                      decorative
+                      priority
+                    />
+                    {/* Name with inline chevron */}
+                    <span className="truncate font-semibold max-w-[100px]">{capitalizedName}</span>
+                    <ChevronUp className="ml-auto h-4 w-4 shrink-0" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="min-w-40 rounded-lg"
+                  side="top"
+                  align="start"
+                  sideOffset={4}
                 >
-                  {/* Avatar - 24px to match logo size in lg variant buttons */}
-                  <MemberAvatar
-                    name={capitalizedName}
-                    src={user?.user_metadata?.avatar_url}
-                    size="xs"
-                    className="bg-primary text-primary-foreground"
-                    decorative
-                    priority
-                  />
-                  {/* Name with inline chevron */}
-                  <span className="truncate font-semibold max-w-[100px]">{capitalizedName}</span>
-                  <ChevronUp className="ml-auto h-4 w-4 shrink-0" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="min-w-40 rounded-lg"
-                side="top"
-                align="start"
-                sideOffset={4}
-              >
-                <DropdownMenuItem onClick={handleViewProfile} className="text-sm">
-                  <User className="mr-2 h-3.5 w-3.5" />
-                  View Profile
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleFeedback} className="text-sm">
-                  <MessageSquare className="mr-2 h-3.5 w-3.5" />
-                  Share Feedback
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleSignOut} className="text-sm">
-                  <LogOut className="mr-2 h-3.5 w-3.5" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
+                  <DropdownMenuItem onClick={handleViewProfile} className="text-sm">
+                    <User className="mr-2 h-3.5 w-3.5" />
+                    View Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleFeedback} className="text-sm">
+                    <MessageSquare className="mr-2 h-3.5 w-3.5" />
+                    Share Feedback
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleSignOut} className="text-sm">
+                    <LogOut className="mr-2 h-3.5 w-3.5" />
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          )}
 
         </SidebarMenu>
       </SidebarFooter>

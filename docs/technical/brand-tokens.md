@@ -69,7 +69,8 @@ See them live at `/design` (signed-in members only). The page shows the real com
 ## App shell
 
 - **Phone:** a top row with the wordmark and the member's own button, and a bottom bar with the four main sections (`BottomNav`). The bar has icons only, and each link has a name for screen readers. It hides while the member scrolls down or types, and it returns on a scroll up.
-- **Desktop:** a side menu that collapses to icons. The current section is Royal.
+- **Desktop:** a side menu that collapses to icons. A Royal square marks the current section, and it slides when the section changes, as in the phone bar.
+- **Phone menu sheet:** the member's own button opens it. It has the profile, feedback, log out, the member's conferences and the admin links. It does not repeat the four sections.
 - The four sections are one list, `PRIMARY_NAV` in `src/components/layout/nav-items.ts`. Add a section there, and both menus get it. Keep it to four on a phone.
 - **Brand marks:** `YMWordmark` and `YMMark` in `src/components/brand/ym-logo.tsx`. They take the current text colour. Set the height only.
 
@@ -79,6 +80,14 @@ See them live at `/design` (signed-in members only). The page shows the real com
 - **`PageSection`:** a titled group inside a screen.
 - **`RowList` and `ListRow`:** rows with a line between them, at least 56px high. A row is a link (`href`), a button (`onClick`) or plain text. An outside address opens in a new tab, and the row says so to screen readers.
 - **`StateMessage`:** the message in place of content. `kind="empty"` when there is nothing to show. `kind="error"` when something failed: it has a red line, it is announced, and it should have a "Try again" action.
+
+## Whole-screen states
+
+`src/components/layout/screen-states.tsx`. Each takes the place of a whole screen, with left aligned text and one action.
+
+- **`OfflineState`:** the device has no connection. The route error screen shows it when the browser is offline. While a page is open, the app shell shows one line at the top, and the page stays.
+- **`SessionEndedState`:** the member lost the session without a log out (it expired, or they logged out in a different tab). The app shell shows it, and "Sign in again" returns the member to the same page after Login.
+- **`NoAccessState`:** the member is signed in, but the screen is not for them. Not used by a route yet: admin routes send a member who is not an admin to Home.
 
 ## Fonts
 
@@ -105,3 +114,5 @@ import { Icon } from '@/components/ui/icon'
 
 - Sizes: `sm` 16, `md` 20 (default), `lg` 24.
 - Stroke: 2px, square line ends. The square ends come from the `.lucide` rule in `globals.css`.
+- Alert: `SquareAlert` from `@/components/ui/square-alert`. Lucide has no alert in a square, so the app has its own, made with Lucide's builder.
+- Done: a plain `Check`. Back: `ChevronLeft`. Filter: `SlidersHorizontal`. No icon inside a tinted circle.

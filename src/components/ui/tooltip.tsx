@@ -14,13 +14,14 @@ const TooltipTrigger = TooltipPrimitive.Trigger
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 8, ...props }, ref) => (
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 overflow-hidden rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-tooltip-content-transform-origin]",
+        // Obsidian box, Snow text, square. It answers "what does this icon do".
+        "tip-in z-50 bg-foreground px-2.5 py-1.5 text-[13px] font-medium leading-tight text-background origin-[--radix-tooltip-content-transform-origin]",
         className
       )}
       {...props}
@@ -29,4 +30,25 @@ const TooltipContent = React.forwardRef<
 ))
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+interface TipProps {
+  /** What the control does, in a few words. */
+  label: React.ReactNode
+  side?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>["side"]
+  children: React.ReactElement
+}
+
+/**
+ * A tooltip for a control that is an icon with no visible text. The control
+ * keeps its own accessible name: the tooltip is for people who use a mouse.
+ * It needs the `TooltipProvider` of the root layout. A touch does not open it.
+ */
+function Tip({ label, side, children }: TipProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side}>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, Tip }

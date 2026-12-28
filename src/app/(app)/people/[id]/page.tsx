@@ -50,7 +50,7 @@ export default function PersonProfilePage() {
           <PageHeader title={fullName || personData.googleEmail?.split('@')[0] || 'Profile'} />
         </div>
 
-        <div className="mt-8 space-y-12">
+        <div className="content-in mt-8 space-y-12">
             <div>
               <PersonalInfoSection
                 phoneNumber={personData.phoneNumber}

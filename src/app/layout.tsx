@@ -5,6 +5,7 @@ import { AuthProviderWrapper } from "@/components/providers/AuthProviderWrapper"
 import { ServiceWorkerRegistration } from "@/components/providers/ServiceWorkerRegistration";
 import { IOSInstallPrompt } from "@/components/pwa/IOSInstallPrompt";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogPageView } from "@/components/PostHogPageView";
 import { PHProvider } from "./providers";
 import "./globals.css";
@@ -74,7 +75,7 @@ export default function RootLayout({
           <AuthProviderWrapper>
             <ServiceWorkerRegistration />
             <IOSInstallPrompt />
-            {children}
+            <TooltipProvider delayDuration={600} skipDelayDuration={300}>{children}</TooltipProvider>
             <Toaster />
           </AuthProviderWrapper>
         </PHProvider>

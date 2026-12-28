@@ -1,5 +1,6 @@
 'use client'
 
+import { Tip } from '@/components/ui/tooltip'
 import { useEffect, useRef } from 'react'
 import { Search, X } from 'lucide-react'
 import { usePostHog } from 'posthog-js/react'
@@ -52,21 +53,23 @@ export function PeopleSearch({
         aria-label={placeholder}
         className="pl-9 pr-11"
       />
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => handleChange('')}
-        className={cn(
-          'absolute right-0.5 top-1/2 size-11 -translate-y-1/2',
-          'text-muted-foreground hover:text-foreground',
-          'transition-opacity duration-200',
-          value ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        )}
-        tabIndex={value ? 0 : -1}
-      >
-        <X className="h-3.5 w-3.5" />
-        <span className="sr-only">Clear search</span>
-      </Button>
+      <Tip label="Clear the search">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => handleChange('')}
+          className={cn(
+            'absolute right-0.5 top-1/2 size-11 -translate-y-1/2',
+            'text-muted-foreground hover:text-foreground',
+            'transition-opacity duration-200',
+            value ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          )}
+          tabIndex={value ? 0 : -1}
+        >
+          <X className="h-3.5 w-3.5" />
+          <span className="sr-only">Clear search</span>
+        </Button>
+      </Tip>
     </div>
   )
 }

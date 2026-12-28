@@ -186,4 +186,20 @@ describe('CheckInDialog', () => {
       expect((screen.getByRole('textbox') as HTMLInputElement).value).toHaveLength(15)
     })
   })
+  describe('a code that the server refused', () => {
+    it('shakes the field one time, when the request ends with an error', () => {
+      const props = { alreadyCheckedIn: false, onSubmit: async () => {} }
+      const { rerender } = render(<CheckInDialog {...props} pending={false} error={null} />)
+      const input = screen.getByLabelText('Check-in code')
+      expect(input).not.toHaveClass('field-shake')
+      rerender(<CheckInDialog {...props} pending error={null} />)
+      rerender(<CheckInDialog {...props} pending={false} error="Wrong code" />)
+      expect(input).toHaveClass('field-shake')
+    })
+
+    it('does not shake for an error that was there when the form opened', () => {
+      render(<CheckInDialog alreadyCheckedIn={false} onSubmit={async () => {}} pending={false} error="Wrong code" />)
+      expect(screen.getByLabelText('Check-in code')).not.toHaveClass('field-shake')
+    })
+  })
 })

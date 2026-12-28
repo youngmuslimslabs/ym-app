@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  * a row is easier to scan, and it uses the full width on a phone.
  */
 export function RowList({ className, ...props }: React.HTMLAttributes<HTMLUListElement>) {
-  return <ul className={cn('divide-y border-y', className)} {...props} />
+  return <ul data-rise className={cn('divide-y border-y', className)} {...props} />
 }
 
 interface ListRowProps {

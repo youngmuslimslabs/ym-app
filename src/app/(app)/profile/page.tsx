@@ -279,7 +279,7 @@ export default function ProfilePage() {
 
       {/* Main Content */}
       <div className="px-5 py-8 pb-28 md:px-8">
-        <div className="mx-auto max-w-2xl space-y-12">
+        <div className="content-in mx-auto max-w-2xl space-y-12">
           {error && (
             <StateMessage
               kind="error"

@@ -3,6 +3,7 @@
 import { LayoutGrid, Table2 } from 'lucide-react'
 
 import { Icon } from '@/components/ui/icon'
+import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 import type { ViewMode } from '../types'
@@ -36,21 +37,21 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
       {OPTIONS.map((option) => {
         const current = view === option.value
         return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={current}
-            aria-label={`${option.label} view`}
-            title={`${option.label} view`}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              'relative flex size-9 items-center justify-center transition-colors duration-200',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              current ? 'text-foreground' : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
-            )}
-          >
-            <Icon icon={option.icon} size="sm" />
-          </button>
+          <Tip key={option.value} label={`${option.label} view`}>
+            <button
+              type="button"
+              aria-pressed={current}
+              aria-label={`${option.label} view`}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                'relative flex size-9 items-center justify-center transition-colors duration-200',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                current ? 'text-foreground' : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+              )}
+            >
+              <Icon icon={option.icon} size="sm" />
+            </button>
+          </Tip>
         )
       })}
     </div>

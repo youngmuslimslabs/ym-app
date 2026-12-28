@@ -197,7 +197,7 @@ export function PeoplePageClient({ initialPeople, allPeople, filterCategories }:
                     ))}
                   </RowList>
                 </div>
-                <ul className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3 xl:grid-cols-4">
+                <ul data-rise className="hidden grid-cols-2 gap-4 md:grid lg:grid-cols-3 xl:grid-cols-4">
                   {visiblePeople.map((person) => (
                     <PersonCard key={person.id} person={person} />
                   ))}

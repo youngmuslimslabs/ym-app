@@ -2,7 +2,7 @@
 
 import { Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
+import { SwapIcon } from '@/components/ui/feedback'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import type { PersonListItem } from '../types'
 
@@ -31,7 +31,7 @@ export function CopyEmailsButton({ people }: CopyEmailsButtonProps) {
       onClick={handleCopy}
       className="shrink-0 font-medium text-muted-foreground hover:text-foreground"
     >
-      <Icon icon={copied ? Check : Copy} size="sm" />
+      <SwapIcon icon={Copy} doneIcon={Check} done={copied} />
       <span aria-live="polite">
         {copied ? (count === 1 ? '1 email copied' : `${count} emails copied`) : count === 1 ? 'Copy 1 email' : `Copy ${count} emails`}
       </span>

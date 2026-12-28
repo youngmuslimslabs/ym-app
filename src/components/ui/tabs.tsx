@@ -7,19 +7,72 @@ import { cn } from "@/lib/utils"
 
 const Tabs = TabsPrimitive.Root
 
+/**
+ * The list of tabs. One line marks the current tab, and it slides to the next
+ * one with a small overshoot. Until the line is measured (first paint, and where
+ * the browser cannot measure), each tab draws its own line, so nothing is lost.
+ */
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "flex h-12 items-center gap-6 overflow-x-auto border-b text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, children, ...props }, ref) => {
+  const listRef = React.useRef<HTMLDivElement | null>(null)
+  const lineRef = React.useRef<HTMLSpanElement | null>(null)
+  const [ready, setReady] = React.useState(false)
+
+  React.useEffect(() => {
+    const list = listRef.current
+    const line = lineRef.current
+    if (!list || !line || typeof ResizeObserver === "undefined") return
+
+    let placed = false
+    const place = () => {
+      const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+      if (!active || active.offsetWidth === 0) return
+      line.style.width = `${active.offsetWidth}px`
+      line.style.transform = `translateX(${active.offsetLeft}px)`
+      if (!placed) {
+        placed = true
+        setReady(true)
+        // The first placement has no motion. The next ones slide.
+        requestAnimationFrame(() => line.classList.add("tab-line-move"))
+      }
+    }
+
+    place()
+    const resize = new ResizeObserver(place)
+    resize.observe(list)
+    const mutation = new MutationObserver(place)
+    mutation.observe(list, { attributes: true, attributeFilter: ["data-state"], subtree: true, childList: true })
+    return () => {
+      resize.disconnect()
+      mutation.disconnect()
+    }
+  }, [])
+
+  return (
+    <TabsPrimitive.List
+      ref={(node) => {
+        listRef.current = node
+        if (typeof ref === "function") ref(node)
+        else if (ref) ref.current = node
+      }}
+      data-line={ready ? "ready" : undefined}
+      className={cn(
+        "group/tabs relative flex h-12 items-center gap-6 overflow-x-auto border-b text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <span
+        ref={lineRef}
+        aria-hidden
+        className={cn("pointer-events-none absolute bottom-0 left-0 h-[3px] bg-foreground", !ready && "opacity-0")}
+      />
+    </TabsPrimitive.List>
+  )
+})
 TabsList.displayName = TabsPrimitive.List.displayName
 
 const TabsTrigger = React.forwardRef<
@@ -29,7 +82,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex h-12 min-w-11 shrink-0 items-center justify-center whitespace-nowrap border-b-[3px] border-transparent pt-[3px] text-base font-semibold transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:text-muted-foreground/60 data-[state=active]:border-foreground data-[state=active]:text-foreground",
+      "inline-flex h-12 min-w-11 shrink-0 items-center justify-center whitespace-nowrap border-b-[3px] border-transparent pt-[3px] text-base font-semibold transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:text-muted-foreground/60 data-[state=active]:border-foreground data-[state=active]:text-foreground group-data-[line=ready]/tabs:data-[state=active]:border-transparent",
       className
     )}
     {...props}
@@ -44,7 +97,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "tab-in mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       className
     )}
     {...props}

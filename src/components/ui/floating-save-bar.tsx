@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Save, Loader2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ChangingLabel } from '@/components/ui/feedback'
 import { Icon } from '@/components/ui/icon'
 import { SquareAlert } from '@/components/ui/square-alert'
 import { cn } from '@/lib/utils'
@@ -128,8 +129,8 @@ export function FloatingSaveBar({
       )}>
         {showSuccess ? (
           <>
-            <Icon icon={Check} size="sm" className="text-success" />
-            <span role="status" className={cn('text-sm font-medium text-success', floating && 'whitespace-nowrap')}>
+            <Icon icon={Check} size="sm" className="choice-pop text-success" />
+            <span role="status" className={cn('label-in text-sm font-medium text-success', floating && 'whitespace-nowrap')}>
               {successMessage}
             </span>
           </>
@@ -168,17 +169,10 @@ export function FloatingSaveBar({
               aria-label={isSaving ? 'Saving…' : saveLabel}
               className={cn('shrink-0', floating ? 'min-h-11 px-3 sm:px-4' : 'min-h-11 px-4')}
             >
-              {isSaving ? (
-                <>
-                  <Icon icon={Loader2} size="sm" className="animate-spin" />
-                  <span className={cn(floating && 'hidden sm:inline')}>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <Icon icon={Save} size="sm" />
-                  <span className={cn(floating && 'hidden sm:inline')}>{saveLabel}</span>
-                </>
-              )}
+              <ChangingLabel state={isSaving ? 'busy' : 'idle'}>
+                <Icon icon={isSaving ? Loader2 : Save} size="sm" className={cn(isSaving && 'animate-spin')} />
+                <span className={cn(floating && 'hidden sm:inline')}>{isSaving ? 'Saving…' : saveLabel}</span>
+              </ChangingLabel>
             </Button>
           </>
         )}

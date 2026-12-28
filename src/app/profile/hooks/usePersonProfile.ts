@@ -6,6 +6,8 @@ import { fetchUserProfileById } from '@/lib/supabase/queries/profile'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import type { ProfileFormState } from './useProfileForm'
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 interface UsePersonProfileReturn {
   personData: ProfileFormState | null
   isLoading: boolean
@@ -26,7 +28,8 @@ export function usePersonProfile(userId: string): UsePersonProfileReturn {
   const [notFound, setNotFound] = useState(false)
 
   const fetchProfile = useCallback(async () => {
-    if (!userId) {
+    // An address that is not a member id can never load, so it is "not found".
+    if (!userId || !UUID.test(userId)) {
       setError("We couldn't find that profile.")
       setNotFound(true)
       setIsLoading(false)

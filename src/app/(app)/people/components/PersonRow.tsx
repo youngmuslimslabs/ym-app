@@ -29,7 +29,8 @@ interface PersonRowProps {
 export function PersonRow({ person }: PersonRowProps) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const name = `${person.firstName} ${person.lastName}`.trim()
+  // A member with no name yet shows by the first part of the email.
+  const name = `${person.firstName} ${person.lastName}`.trim() || person.email.split('@')[0]
   const avatar = <MemberAvatar name={name} src={person.avatarUrl} size="md" decorative />
 
   if (!person.isClaimed) {

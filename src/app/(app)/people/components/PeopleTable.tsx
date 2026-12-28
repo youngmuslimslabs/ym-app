@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent } from 'react'
 import { useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   useReactTable,
   getCoreRowModel,
@@ -95,6 +95,11 @@ export function PeopleTable({
   trailingColumn,
 }: PeopleTableProps) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  // The person page returns here, with the view, search and filters as they are.
+  const query = searchParams.toString()
+  const back = encodeURIComponent(pathname + (query ? `?${query}` : ''))
   const [sorting, setSorting] = useState<SortingState>([
     { id: 'name', desc: false },
   ])
@@ -257,7 +262,7 @@ export function PeopleTable({
               // but only for claimed users.
               const handleRowClick = () => {
                 if (selection) selection.onToggle(row.original.id)
-                else if (isClaimed) router.push(`/people/${row.original.id}`)
+                else if (isClaimed) router.push(`/people/${row.original.id}?back=${back}`)
               }
               const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
                 if ((e.key === 'Enter' || (selection && e.key === ' ')) && (selection || isClaimed)) {

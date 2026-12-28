@@ -199,8 +199,8 @@ export function AttendeePicker({
           )}
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex-1 min-w-[240px]">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
             <PeopleSearch
               value={filters.search}
               onChange={setSearch}
@@ -224,7 +224,7 @@ export function AttendeePicker({
             </StateMessage>
           ) : (
             <StateMessage title="No matching people">
-              Change the search{isMobile ? '' : ' or the filters'}.
+              Change the search or the filters.
             </StateMessage>
           )
         ) : isMobile ? (

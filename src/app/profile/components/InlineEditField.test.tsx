@@ -81,6 +81,9 @@ describe('date field', () => {
     expect(formatDateInput('03142001')).toBe('03/14/2001')
     expect(formatDateInput('0314')).toBe('03/14')
     expect(formatDateInput('03/14/2001abc')).toBe('03/14/2001')
+    expect(formatDateInput('3/14/2001')).toBe('03/14/2001')
+    expect(formatDateInput('3/4/2001')).toBe('03/04/2001')
+    expect(formatDateInput('3/')).toBe('03/')
   })
 
   it('accepts a real date in the past, and gives a reason for each other case', () => {
@@ -90,6 +93,8 @@ describe('date field', () => {
     expect(parseDateInput('02/30/2001').error).toBe('This date does not exist.')
     expect(parseDateInput('03/14').error).toBe('Enter the date as MM/DD/YYYY.')
     expect(parseDateInput('01/01/2999').error).toBe('Enter a date in the past.')
+    expect(parseDateInput('', { required: true }).error).toBe('Enter your date of birth.')
+    expect(parseDateInput(`01/01/${new Date().getFullYear() - 2}`).error).toMatch(/less than 10 years/)
   })
 
   it('saves a typed date of birth and keeps a wrong date open with its reason', async () => {

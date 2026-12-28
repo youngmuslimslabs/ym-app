@@ -49,22 +49,40 @@ interface DateFieldProps extends BaseProps {
 
 const DATE_FORMAT = 'MM/dd/yyyy'
 
-/** Adds the slashes while the member types: 03142001 becomes 03/14/2001. */
+/** Adds the slashes while the member types: 03142001 becomes 03/14/2001.
+ * A typed slash ends the month or the day: 3/14/2001 becomes 03/14/2001. */
 export function formatDateInput(raw: string): string {
-  const d = raw.replace(/\D/g, '').slice(0, 8)
+  const clean = raw.replace(/[^\d/]/g, '')
+  if (clean.includes('/')) {
+    const parts = clean.split('/').slice(0, 3)
+    const last = parts.length - 1
+    const fixed = parts.map((p, i) => {
+      if (i === 2) return p.slice(0, 4)
+      // A part that a slash follows is complete: one digit gets a zero in front.
+      return i < last && p.length === 1 ? `0${p}` : p.slice(0, 2)
+    })
+    return fixed.join('/')
+  }
+  const d = clean.slice(0, 8)
   if (d.length <= 2) return d
   if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`
 }
 
-/** The typed date, or the reason it is not accepted. Empty text clears the date. */
-export function parseDateInput(text: string): { date?: Date; error?: string } {
-  if (!text.trim()) return {}
-  const date = text.length === 10 ? parse(text, DATE_FORMAT, new Date()) : new Date(NaN)
+/** A member is 10 years old or more, as the calendar before this field required. */
+const MIN_AGE_YEARS = 10
+
+/** The typed date, or the reason it is not accepted. */
+export function parseDateInput(text: string, opts: { required?: boolean } = {}): { date?: Date; error?: string } {
+  if (!text.trim()) return opts.required ? { error: 'Enter your date of birth.' } : {}
   if (text.length !== 10) return { error: 'Enter the date as MM/DD/YYYY.' }
+  const date = parse(text, DATE_FORMAT, new Date())
   if (!isValid(date) || format(date, DATE_FORMAT) !== text) return { error: 'This date does not exist.' }
-  if (date > new Date()) return { error: 'Enter a date in the past.' }
+  const now = new Date()
+  if (date > now) return { error: 'Enter a date in the past.' }
   if (date.getFullYear() < 1900) return { error: 'Enter a year after 1900.' }
+  const youngest = new Date(now.getFullYear() - MIN_AGE_YEARS, now.getMonth(), now.getDate())
+  if (date > youngest) return { error: 'Check the year. This date is less than 10 years ago.' }
   return { date }
 }
 
@@ -127,7 +145,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
         } else if (props.type === 'select') {
           props.onChange(currentValue)
         } else if (props.type === 'date') {
-          const parsed = parseDateInput(currentValue)
+          const parsed = parseDateInput(currentValue, { required: Boolean(props.value) })
           if (parsed.error) {
             setDateError(parsed.error)
             return
@@ -163,7 +181,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
     } else if (props.type === 'select') {
       props.onChange(tempValue)
     } else if (props.type === 'date') {
-      const parsed = parseDateInput(tempValue)
+      const parsed = parseDateInput(tempValue, { required: Boolean(props.value) })
       if (parsed.error) {
         setDateError(parsed.error)
         return // Keep the field open so the member can correct the date.

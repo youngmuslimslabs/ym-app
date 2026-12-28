@@ -164,6 +164,14 @@
   .hs-drift { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
 }
 
+/* Messages (Sonner): on a phone, above the bottom bar. The bar is 64px high. */
+@media (max-width: 767px) {
+  [data-sonner-toaster] {
+    --offset-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    --mobile-offset-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
 /* The result of an action in the session sheet: the text fades in, then the
    check mark draws itself. Slow on purpose: a fast draw looked like a flicker. */
 @keyframes sessionDoneIn { from { opacity: 0; } }

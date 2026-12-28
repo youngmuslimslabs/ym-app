@@ -5,7 +5,7 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface ErrorFallbackCardProps {
-  /** Headline copy. Defaults to the standard "hit a snag" message. */
+  /** Headline copy. */
   title?: string
   /** Body copy below the headline. */
   message?: string
@@ -15,8 +15,8 @@ interface ErrorFallbackCardProps {
   error?: (Error & { digest?: string }) | null
 }
 
-const DEFAULT_TITLE = 'Hit a snag rendering this page.'
-const DEFAULT_MESSAGE = "Your work is saved. Try again, or head home if it persists."
+const DEFAULT_TITLE = 'This screen did not load'
+const DEFAULT_MESSAGE = 'Check your connection, then try again.'
 
 export function ErrorFallbackCard({
   title = DEFAULT_TITLE,
@@ -35,7 +35,7 @@ export function ErrorFallbackCard({
         {showDetails && (
           <details className="w-full border border-destructive/30 bg-destructive/5 p-3 text-left">
             <summary className="cursor-pointer text-sm font-semibold text-destructive">
-              Error Details (Development Only)
+              Error details (development only)
             </summary>
             <pre className="mt-2 overflow-auto text-xs text-destructive">
               {error.message}
@@ -49,10 +49,10 @@ export function ErrorFallbackCard({
         <div className="flex flex-col gap-2 pt-2 sm:flex-row">
           <Button onClick={onReset}>
             <RefreshCw />
-            Try Again
+            Try again
           </Button>
           <Button variant="outline" asChild>
-            <Link href="/">Go Home</Link>
+            <Link href="/">Go to Home</Link>
           </Button>
         </div>
       </div>

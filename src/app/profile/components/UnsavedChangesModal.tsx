@@ -35,9 +35,9 @@ export function UnsavedChangesModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-lg">
-        <DialogHeader className="text-center">
-          <DialogTitle>Save changes?</DialogTitle>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Leave without saving?</DialogTitle>
           <DialogDescription>
             You have {changeCount} unsaved {changeCount === 1 ? 'change' : 'changes'}.
           </DialogDescription>
@@ -49,13 +49,13 @@ export function UnsavedChangesModal({
             onClick={onDiscardAndLeave}
             className="flex-1"
           >
-            Don&apos;t save
+            Discard changes
           </Button>
           <Button
             onClick={onSaveAndLeave}
             className="flex-1"
           >
-            Save
+            Save and leave
           </Button>
         </DialogFooter>
       </DialogContent>

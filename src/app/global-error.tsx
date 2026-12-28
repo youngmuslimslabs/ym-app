@@ -58,10 +58,10 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             </div>
 
             <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
-              Hit a snag rendering this page.
+              This screen did not load
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              Your work is saved. Try again, or head home if it persists.
+              Check your connection, then try again.
             </p>
 
             <div className="mt-6 flex justify-center gap-3">
@@ -69,14 +69,14 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 onClick={reset}
                 className="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2"
               >
-                Try Again
+                Try again
               </button>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- next/link may not work when root layout crashes */}
               <a
                 href="/"
                 className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
               >
-                Go Home
+                Go to Home
               </a>
             </div>
           </div>

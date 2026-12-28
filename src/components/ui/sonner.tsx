@@ -2,10 +2,14 @@
 
 import { Toaster as SonnerToaster } from 'sonner'
 
+/**
+ * Messages show at the bottom of the screen. On a phone they sit above the
+ * bottom bar (see `[data-sonner-toaster]` in globals.css).
+ */
 export function Toaster() {
   return (
     <SonnerToaster
-      position="top-center"
+      position="bottom-center"
       richColors={false}
       closeButton={false}
       duration={4000}

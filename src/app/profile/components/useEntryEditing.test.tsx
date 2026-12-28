@@ -60,6 +60,14 @@ describe('useEntryEditing: one entry in edit at a time', () => {
     expect(onAdd).not.toHaveBeenCalled()
   })
 
+  it('closes a clean open entry when a different section gets changes', () => {
+    const { result, rerender } = setup(saved)
+    act(() => result.current.cardProps(saved[0]).onToggle())
+    expect(result.current.expandedId).toBe('a')
+    rerender({ entries: saved, blocked: true })
+    expect(result.current.expandedId).toBeNull()
+  })
+
   it('does not open or add while an entry of a different section has changes', () => {
     const { result } = setup(saved, { blocked: true })
     const onAdd = vi.fn()

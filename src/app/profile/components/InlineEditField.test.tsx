@@ -84,6 +84,8 @@ describe('date field', () => {
     expect(formatDateInput('03/142')).toBe('03/14/2')
     expect(formatDateInput('03/14/2002')).toBe('03/14/2002')
     expect(formatDateInput('031')).toBe('03/1')
+    // A digit put into a complete date does not move the year.
+    expect(formatDateInput('033/14/2001')).toBe('03/14/2001')
     expect(formatDateInput('03/14/2001abc')).toBe('03/14/2001')
     expect(formatDateInput('3/14/2001')).toBe('03/14/2001')
     expect(formatDateInput('3/4/2001')).toBe('03/04/2001')

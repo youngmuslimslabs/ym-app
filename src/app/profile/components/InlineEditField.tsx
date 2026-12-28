@@ -57,7 +57,7 @@ export function formatDateInput(raw: string): string {
     const parts = clean.split('/').slice(0, 3)
     const last = parts.length - 1
     const out: string[] = []
-    // Digits past the two of a month or a day go to the next part: after the
+    // Digits past the two of the last month or day part go to the next part: after the
     // slash that this function added, 03/14 then 2 becomes 03/14/2.
     let carry = ''
     for (let i = 0; i < 3; i++) {
@@ -71,7 +71,9 @@ export function formatDateInput(raw: string): string {
       // A part that a slash follows is complete: one digit gets a zero in front.
       if (i < last && p.length === 1) p = `0${p}`
       if (p.length > 2) {
-        carry = p.slice(2)
+        // Only the part that the member types at the end gives its extra digits
+        // to the next part. A digit put into a complete date is dropped.
+        if (i === last) carry = p.slice(2)
         p = p.slice(0, 2)
       }
       out.push(p)

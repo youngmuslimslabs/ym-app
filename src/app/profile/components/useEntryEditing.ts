@@ -103,6 +103,13 @@ export function useEntryEditing<T extends { id: string }>({
     return false
   }
 
+  // An entry of a different section now has changes. Close a clean entry that
+  // is open here, so that it cannot get changes too.
+  const openIsClean = Boolean(openEntry && !editingEntry)
+  useEffect(() => {
+    if (blocked && openIsClean) setExpandedId(null)
+  }, [blocked, openIsClean])
+
   const toggle = (id: string) => {
     if (expandedId !== id && !mayOpen(id)) return
     setExpandedId(expandedId === id ? null : id)

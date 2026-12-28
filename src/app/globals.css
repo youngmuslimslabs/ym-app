@@ -111,6 +111,51 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
+/* The shapes of the large dark header (Home, the conference schedule). Each
+   shape is the brand blob with soft light inside. The motion values are the
+   values of the Young Muslims website. See header-shapes.tsx. */
+.hs-drift { position: absolute; }
+.hs-float, .hs-enter, .hs-shape { position: absolute; inset: 0; }
+.hs-shape {
+  overflow: hidden;
+  background: oklch(var(--primary));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath d='M52,12 C92,-8 150,6 172,44 C190,75 176,98 186,128 C198,166 160,196 118,190 C92,186 78,170 50,176 C18,182 -4,150 6,112 C12,88 2,70 10,48 C16,30 32,22 52,12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.hs-shape > i { position: absolute; border-radius: 50%; filter: blur(46px); }
+/* The light. Sky and the two deep tones are from the Brothers palette of the brand kit. */
+.hs-1 .hs-shape > i:nth-child(1) { background: #4a90d9; width: 70%; height: 70%; right: 6%; top: 18%; opacity: 0.9; }
+.hs-1 .hs-shape > i:nth-child(2) { background: oklch(var(--success)); width: 55%; height: 55%; left: -12%; bottom: 0; }
+.hs-1 .hs-shape > i:nth-child(3) { background: #0f1c3d; width: 45%; height: 45%; left: 30%; bottom: -6%; }
+.hs-2 .hs-shape { background: oklch(var(--success)); transform: rotate(25deg); }
+.hs-2 .hs-shape > i:nth-child(1) { background: #5fae84; width: 70%; height: 70%; left: -10%; top: -10%; }
+.hs-2 .hs-shape > i:nth-child(2) { background: oklch(var(--primary)); width: 65%; height: 65%; right: -12%; top: 20%; }
+.hs-3 .hs-shape { transform: rotate(-40deg); }
+.hs-3 .hs-shape > i:nth-child(1) { background: #4a90d9; width: 80%; height: 80%; right: -10%; bottom: -10%; opacity: 0.8; }
+.hs-3 .hs-shape > i:nth-child(2) { background: oklch(var(--success)); width: 60%; height: 60%; left: 10%; bottom: -20%; opacity: 0.8; }
+.hs-grain {
+  position: absolute; inset: 0; opacity: 0.3; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes hsFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate3d(0, -8px, 0); } }
+@keyframes hsEnter { from { opacity: 0; transform: scale(0.92); } }
+@keyframes hsLightA { to { transform: translate(-24px, -20px) scale(1.08); } }
+@keyframes hsLightB { to { transform: translate(30px, -12px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hs-float { animation: hsFloat 6s ease-in-out infinite; }
+  .hs-1 { animation-duration: 6.6s; animation-delay: -1.2s; }
+  .hs-2 { animation-duration: 5.4s; animation-delay: -3.3s; }
+  .hs-3 { animation-duration: 7.2s; animation-delay: -2.1s; }
+  .hs-enter { animation: hsEnter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hs-2 .hs-enter { animation-delay: 0.12s; }
+  .hs-1 .hs-enter { animation-delay: 0.24s; }
+  .hs-shape > i:nth-child(odd) { animation: hsLightA 15s ease-in-out infinite alternate; }
+  .hs-shape > i:nth-child(even) { animation: hsLightB 13s ease-in-out infinite alternate; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hs-drift { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+}
+
 /* Doorway entry: the shapes drift in, then the text rises. One time only. */
 /* Sign-in in progress: a line that moves from left to right. */
 @keyframes signinBar {

@@ -116,3 +116,11 @@ import { Icon } from '@/components/ui/icon'
 - Stroke: 2px, square line ends. The square ends come from the `.lucide` rule in `globals.css`.
 - Alert: `SquareAlert` from `@/components/ui/square-alert`. Lucide has no alert in a square, so the app has its own, made with Lucide's builder.
 - Done: a plain `Check`. Back: `ChevronLeft`. Filter: `SlidersHorizontal`. No icon inside a tinted circle.
+
+## The large dark header
+
+`DarkHeader` (`src/components/layout/dark-header.tsx`) is for Home and the conference schedule only. It has three brand shapes with soft light inside (`HeaderShapes`).
+
+- The light uses Royal, Jade, and three colours from the Brothers palette of the brand kit that are not tokens: Sky `#4A90D9`, a deep navy `#0F1C3D` and a light Jade `#5FAE84`. Use them only inside these shapes.
+- The motion is the motion of the Young Muslims website: an entrance from 92%, a float of 8px, and a move toward the cursor of up to 14px times the depth of the shape, over 700ms with `cubic-bezier(0.22, 1, 0.36, 1)`.
+- This is the one place in the app with an entrance and with motion that no action starts. "Reduce motion" turns it off. A phone has the float only.

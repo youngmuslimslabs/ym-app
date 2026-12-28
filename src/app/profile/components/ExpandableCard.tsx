@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 
 interface ExpandableCardProps {
   id: string
+  /** The id of the header button, so the focus can return to it. */
+  headerId?: string
   title: string
   subtitle?: string
   badge?: string
@@ -24,6 +26,8 @@ interface ExpandableCardProps {
   onCancel?: () => void
   saveLabel?: string
   canSave?: boolean
+  /** Why Save is off, such as "Add a start date to save." */
+  saveHint?: string | null
   isSaving?: boolean
   /** Not a prop of the card: `useEntryEditing` returns it, and it stops here. */
   isNew?: boolean
@@ -36,6 +40,7 @@ interface ExpandableCardProps {
  * opens in place: the lines of the list come from `ExpandableCardList`.
  */
 export function ExpandableCard({
+  headerId,
   title,
   subtitle,
   badge,
@@ -47,6 +52,7 @@ export function ExpandableCard({
   onCancel,
   saveLabel = 'Save',
   canSave = true,
+  saveHint,
   isSaving = false,
   children,
   className,
@@ -64,6 +70,7 @@ export function ExpandableCard({
     >
       <h3>
         <button
+          id={headerId}
           type="button"
           onClick={onToggle}
           aria-expanded={isExpanded}
@@ -121,16 +128,23 @@ export function ExpandableCard({
             {children}
 
             {(onSave || onDelete) && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {onSave && (
-                  <Button type="button" onClick={onSave} disabled={!canSave || isSaving}>
-                    {isSaving ? 'Saving' : saveLabel}
-                  </Button>
+              // Phone: Save and Cancel share one row, and Remove is on its own
+              // line below. Desktop: one row, with Remove at the far end.
+              <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+                {onSave && saveHint && !canSave && (
+                  <p className="text-sm text-muted-foreground sm:w-full">{saveHint}</p>
                 )}
-                {onCancel && (
-                  <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
-                    Cancel
-                  </Button>
+                {onSave && (
+                  <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <Button type="button" onClick={onSave} disabled={!canSave || isSaving}>
+                      {isSaving ? 'Saving' : saveLabel}
+                    </Button>
+                    {onCancel && (
+                      <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {onDelete && (
                   <Button
@@ -141,7 +155,7 @@ export function ExpandableCard({
                       e.stopPropagation()
                       onDelete()
                     }}
-                    className={cn('px-3 text-destructive hover:bg-destructive/10', onSave ? 'ml-auto' : '-ml-3')}
+                    className="-ml-3 self-start px-3 text-destructive hover:bg-destructive/10 sm:ml-auto sm:self-auto"
                   >
                     <Trash2 />
                     Remove
@@ -160,6 +174,7 @@ interface ExpandableCardListProps {
   title: string
   description?: string
   addLabel?: string
+  addButtonId?: string
   onAdd?: () => void
   children: ReactNode
   className?: string
@@ -170,6 +185,7 @@ export function ExpandableCardList({
   title,
   description,
   addLabel,
+  addButtonId,
   onAdd,
   children,
   className,
@@ -186,7 +202,7 @@ export function ExpandableCardList({
           {hasChildren && <ul className="divide-y border-y">{children}</ul>}
 
           {onAdd && addLabel && (
-            <Button type="button" variant="outline" onClick={onAdd} className="w-full sm:w-auto">
+            <Button id={addButtonId} type="button" variant="outline" onClick={onAdd} className="w-full sm:w-auto">
               <Plus />
               {addLabel}
             </Button>

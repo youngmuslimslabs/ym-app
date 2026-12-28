@@ -24,7 +24,7 @@ import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMRoleEntry } from '@/contexts/OnboardingContext'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
 import { fetchRoleTypes } from '@/lib/supabase/queries/roles'
-import { roleValid, isSystemRole } from '@/lib/profile-completion'
+import { roleValid, roleSavable, roleSaveHint, isSystemRole, dateOrderError } from '@/lib/profile-completion'
 import { useEntryEditing, type EntrySave } from './useEntryEditing'
 
 function getRoleTitle(role: YMRoleEntry, roleOptions: ComboboxOption[]): string {
@@ -84,9 +84,10 @@ export function YMRolesSection({
   onEditingChange,
 }: YMRolesSectionProps) {
   const { isEditable } = useProfileMode()
-  const { setExpandedId, add, cardProps } = useEntryEditing({
+  const { setExpandedId, add, cardProps, hasDraft, addButtonId } = useEntryEditing({
     entries: roles,
-    isReady: roleValid,
+    hasMainField: roleValid,
+    canSave: roleSavable,
     entrySave,
     onEditingChange,
   })
@@ -203,8 +204,9 @@ export function YMRolesSection({
     <ExpandableCardList
       title="YM roles"
       description={isEditable ? "Your positions and responsibilities in the organization" : "Positions and responsibilities in the organization"}
-      addLabel={isEditable ? "Add another role" : undefined}
-      onAdd={isEditable ? () => add(onAddRole) : undefined}
+      addLabel={isEditable ? (visibleRoles.length ? "Add another role" : "Add a role") : undefined}
+      addButtonId={addButtonId}
+      onAdd={isEditable && !hasDraft ? () => add(onAddRole) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
       {visibleRoles.map(({ role, index }) => {
@@ -219,8 +221,9 @@ export function YMRolesSection({
           subtitle={getRoleSubtitle(role)}
           badge={role.isCurrent ? 'Current' : undefined}
           status={canEdit && !isSystemRole(role) && !roleValid(role) ? 'Not filled in' : undefined}
-          {...(canEdit && !isSystemRole(role) ? card : { isExpanded: card.isExpanded, onToggle: card.onToggle })}
+          {...(canEdit && !isSystemRole(role) ? card : { headerId: card.headerId, isExpanded: card.isExpanded, onToggle: card.onToggle })}
           saveLabel="Save role"
+          saveHint={roleSaveHint(role)}
           onDelete={
             canEdit && !card.isNew && (visibleRoles.length > 1 || !roleValid(role))
               ? () => onRemoveRole(index)
@@ -268,6 +271,7 @@ export function YMRolesSection({
                   isCurrent={role.isCurrent}
                   onChange={(values) => onUpdateRole(index, values)}
                   currentLabel="I currently hold this role"
+                  error={dateOrderError(role)}
                 />
               </div>
 

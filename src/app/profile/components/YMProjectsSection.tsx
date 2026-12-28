@@ -22,7 +22,7 @@ import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMProjectEntry } from '@/contexts/OnboardingContext'
 import { fetchAllUsersForSelection } from '@/lib/supabase/queries/users'
-import { projectValid, projectNeedsStart, projectHasType } from '@/lib/profile-completion'
+import { projectValid, projectNeedsStart, projectHasType, projectSavable, projectSaveHint, dateOrderError } from '@/lib/profile-completion'
 import { useEntryEditing, type EntrySave } from './useEntryEditing'
 
 // Project types (can be expanded)
@@ -100,9 +100,10 @@ export function YMProjectsSection({
   onEditingChange,
 }: YMProjectsSectionProps) {
   const { isEditable } = useProfileMode()
-  const { setExpandedId, add, cardProps } = useEntryEditing({
+  const { setExpandedId, add, cardProps, hasDraft, addButtonId } = useEntryEditing({
     entries: projects,
-    isReady: projectHasType,
+    hasMainField: projectHasType,
+    canSave: projectSavable,
     entrySave,
     onEditingChange,
   })
@@ -191,11 +192,14 @@ export function YMProjectsSection({
     <ExpandableCardList
       title="YM projects"
       description={isEditable ? "Projects and initiatives you've contributed to" : "Projects and initiatives contributed to"}
-      addLabel={isEditable ? "Add another project" : undefined}
-      onAdd={isEditable ? () => add(onAddProject) : undefined}
+      addLabel={isEditable ? (projects.length ? "Add another project" : "Add a project") : undefined}
+      addButtonId={addButtonId}
+      onAdd={isEditable && !hasDraft ? () => add(onAddProject) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
-      {projects.map((project, index) => (
+      {projects.map((project, index) => {
+        const card = cardProps(project)
+        return (
         <ExpandableCard
           key={project.id}
           id={project.id}
@@ -203,9 +207,10 @@ export function YMProjectsSection({
           subtitle={getProjectSubtitle(project)}
           badge={project.isCurrent ? 'Current' : undefined}
           status={isEditable && !projectHasType(project) ? 'Not filled in' : undefined}
-          {...cardProps(project)}
+          {...card}
           saveLabel="Save project"
-          onDelete={isEditable ? () => onRemoveProject(index) : undefined}
+          saveHint={projectSaveHint(project)}
+          onDelete={isEditable && !card.isNew ? () => onRemoveProject(index) : undefined}
         >
           {isEditable ? (
             <div className="space-y-5">
@@ -259,10 +264,8 @@ export function YMProjectsSection({
                 isCurrent={project.isCurrent}
                 onChange={(values) => onUpdateProject(index, values)}
                 currentLabel="This project is ongoing"
+                error={dateOrderError(project) ?? (showErrors && projectNeedsStart(project) ? 'Add a start date to continue.' : null)}
               />
-              {showErrors && projectNeedsStart(project) && (
-                <p className="text-sm font-semibold text-destructive">Add a start date to continue.</p>
-              )}
             </div>
 
             <div className="space-y-2">
@@ -287,7 +290,8 @@ export function YMProjectsSection({
             </DetailRows>
           )}
         </ExpandableCard>
-      ))}
+        )
+      })}
     </ExpandableCardList>
   )
 }

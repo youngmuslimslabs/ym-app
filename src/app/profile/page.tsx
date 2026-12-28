@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState, useEffect } from 'react'
+import { useCallback, useRef, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { usePostHog } from 'posthog-js/react'
@@ -90,7 +90,7 @@ export default function ProfilePage() {
   } = useProfileForm(EMPTY_PROFILE_DATA)
 
   // An entry with no role, project type or school cannot be saved.
-  const saveBlocker = profileSaveBlocker(formData)
+  const saveBlocker = profileSaveBlocker(formData, originalData)
 
   // Wrapper for saveForm that throws on error (for FloatingSaveBar error handling)
   const handleSave = async () => {
@@ -116,7 +116,17 @@ export default function ProfilePage() {
   const onProjectsEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, projects: v })), [])
   const onEducationEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, education: v })), [])
 
+  // An entry Save writes the whole form. So it follows the same rule as the
+  // save bar: a different entry with no main field or with wrong dates stops it.
+  // One save at a time.
+  const entrySaving = useRef(false)
   const handleEntrySave = async (): Promise<boolean> => {
+    if (entrySaving.current) return false
+    if (saveBlocker) {
+      toast.error(saveBlocker)
+      return false
+    }
+    entrySaving.current = true
     try {
       await handleSave()
       toast.success('Saved')
@@ -124,6 +134,8 @@ export default function ProfilePage() {
     } catch (error) {
       toast.error(toUserMessage(error instanceof Error ? error.message : undefined, { action: 'save your profile' }))
       return false
+    } finally {
+      entrySaving.current = false
     }
   }
 

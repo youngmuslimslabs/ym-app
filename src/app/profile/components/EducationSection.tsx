@@ -112,9 +112,9 @@ export function EducationSection({
   onEditingChange,
 }: EducationSectionProps) {
   const { isEditable } = useProfileMode()
-  const { add, cardProps } = useEntryEditing({
+  const { add, cardProps, hasDraft, addButtonId } = useEntryEditing({
     entries: education,
-    isReady: educationHasSchool,
+    hasMainField: educationHasSchool,
     entrySave,
     onEditingChange,
   })
@@ -156,7 +156,8 @@ export function EducationSection({
       title="Education"
       description={isEditable ? "Your educational background" : "Educational background"}
       addLabel={isEditable ? "Add education" : undefined}
-      onAdd={isEditable ? () => add(onAddEducation) : undefined}
+      addButtonId={addButtonId}
+      onAdd={isEditable && !hasDraft ? () => add(onAddEducation) : undefined}
       emptyState={!isEditable ? emptyState : undefined}
     >
       {education.map((edu, index) => {
@@ -171,6 +172,7 @@ export function EducationSection({
           status={isEditable && !educationHasSchool(edu) ? 'Not filled in' : undefined}
           {...card}
           saveLabel="Save school"
+          saveHint={educationHasSchool(edu) ? null : 'Select a school to save.'}
           onDelete={isEditable && !card.isNew ? () => onRemoveEducation(index) : undefined}
         >
           {isEditable ? (

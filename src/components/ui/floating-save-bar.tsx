@@ -115,7 +115,8 @@ export function FloatingSaveBar({
         // it does not fight the transform that centres the bar.
         presentation === 'footer'
           ? 'sticky bottom-0 w-full border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
-          : 'pointer-events-none fixed inset-x-0 bottom-6 flex justify-center px-4',
+          : // On a phone the bar sits above the bottom navigation of the app shell.
+            'pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] flex justify-center px-4 md:bottom-6',
         className
       )}
     >

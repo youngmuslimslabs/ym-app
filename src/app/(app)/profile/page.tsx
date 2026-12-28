@@ -4,7 +4,6 @@ import { useCallback, useRef, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { usePostHog } from 'posthog-js/react'
-import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,29 +13,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Icon } from '@/components/ui/icon'
 import { ListRow, RowList } from '@/components/ui/list-row'
 import { StateMessage } from '@/components/ui/state-message'
 import { PageHeader, PageSection } from '@/components/layout/page-header'
 import { MemberAvatar } from '@/components/member-avatar'
 import { useAuth } from '@/contexts/AuthContext'
+import { useNavigationGuard } from '@/contexts/NavigationGuardContext'
 import { FEEDBACK_URL } from '@/lib/feedback'
 import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import { profileSaveBlocker } from '@/lib/profile-completion'
-import { useProfileForm, type EntryListKey, type ProfileFormState } from './hooks/useProfileForm'
-import { useProfileData } from './hooks/useProfileData'
-import { PersonalInfoSection } from './components/PersonalInfoSection'
-import { YMRolesSection } from './components/YMRolesSection'
-import { YMProjectsSection } from './components/YMProjectsSection'
-import { EducationSection } from './components/EducationSection'
-import { SkillsChipSelector } from './components/SkillsChipSelector'
-import { SaveButton } from './components/SaveButton'
-import { ProfilePageSkeleton } from './components/ProfilePageSkeleton'
+import { useProfileForm, type EntryListKey, type ProfileFormState } from '@/app/profile/hooks/useProfileForm'
+import { useProfileData } from '@/app/profile/hooks/useProfileData'
+import { PersonalInfoSection } from '@/app/profile/components/PersonalInfoSection'
+import { YMRolesSection } from '@/app/profile/components/YMRolesSection'
+import { YMProjectsSection } from '@/app/profile/components/YMProjectsSection'
+import { EducationSection } from '@/app/profile/components/EducationSection'
+import { SkillsChipSelector } from '@/app/profile/components/SkillsChipSelector'
+import { SaveButton } from '@/app/profile/components/SaveButton'
+import { ProfilePageSkeleton } from '@/app/profile/components/ProfilePageSkeleton'
 import {
   UnsavedChangesModal,
   useUnsavedChangesWarning,
-} from './components/UnsavedChangesModal'
+} from '@/app/profile/components/UnsavedChangesModal'
 
 // Empty initial state for form (will be populated from Supabase)
 const EMPTY_PROFILE_DATA: ProfileFormState = {
@@ -194,6 +193,15 @@ export default function ProfilePage() {
     }
   }
 
+  // The phone bar, the side menu and the member menu ask here first, so a
+  // member with unsaved changes gets the question and does not lose them.
+  useNavigationGuard((href) => {
+    if (!hasChanges) return true
+    setPendingNavigation(href)
+    setShowUnsavedModal(true)
+    return false
+  })
+
   const handleSaveAndLeave = async () => {
     if (saveBlocker) {
       setShowUnsavedModal(false)
@@ -251,27 +259,17 @@ export default function ProfilePage() {
 
   return (
     <ProfileModeProvider isEditable={true}>
-      <div className="flex min-h-screen flex-col bg-background">
-      {/* Header: a plain back arrow, then the member and the title. */}
-      <header className="px-5 pt-safe md:px-8">
-        <div className="mx-auto max-w-2xl">
-          <button
-            type="button"
-            onClick={() => handleNavigationAttempt('/home')}
-            aria-label="Back to home"
-            className="-ml-3 mt-2 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Icon icon={ChevronLeft} size="lg" />
-          </button>
-          <div className="mt-2 flex items-center gap-4">
-            <MemberAvatar name={fullName} src={profileData?.avatarUrl} size="lg" />
-            <PageHeader title={fullName || 'Your profile'} description={profileData?.googleEmail || undefined} />
-          </div>
+      <div>
+      {/* The app shell gives the navigation. The page starts with the member. */}
+      <header className="px-5 pt-6 md:px-8 md:pt-8">
+        <div className="mx-auto flex max-w-2xl items-center gap-4">
+          <MemberAvatar name={fullName} src={profileData?.avatarUrl} size="lg" />
+          <PageHeader title={fullName || 'Your profile'} description={profileData?.googleEmail || undefined} />
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 py-8 pb-28 md:px-8">
+      <div className="px-5 py-8 pb-28 md:px-8">
         <div className="mx-auto max-w-2xl space-y-12">
           {error && (
             <StateMessage
@@ -357,7 +355,7 @@ export default function ProfilePage() {
             </Button>
           </PageSection>
         </div>
-      </main>
+      </div>
 
       <Dialog open={showLogOut} onOpenChange={setShowLogOut}>
         <DialogContent>

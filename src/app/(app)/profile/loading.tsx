@@ -1,4 +1,4 @@
-import { ProfilePageSkeleton } from './components/ProfilePageSkeleton'
+import { ProfilePageSkeleton } from '@/app/profile/components/ProfilePageSkeleton'
 
 /**
  * Loading UI for the profile page.

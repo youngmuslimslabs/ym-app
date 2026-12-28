@@ -6,8 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
  */
 export function ProfilePageSkeleton() {
   return (
-    <div className="flex min-h-screen flex-col bg-background" role="status" aria-label="Loading your profile">
-      <header className="px-5 pt-safe md:px-8">
+    <div role="status" aria-label="Loading your profile">
+      <header className="px-5 pt-6 md:px-8 md:pt-8">
         <div className="mx-auto max-w-2xl">
           <div className="mt-2 size-11" />
           <div className="mt-2 flex items-center gap-4">
@@ -20,7 +20,7 @@ export function ProfilePageSkeleton() {
         </div>
       </header>
 
-      <main className="flex-1 px-5 py-8 md:px-8">
+      <div className="px-5 py-8 md:px-8">
         <div className="mx-auto max-w-2xl space-y-12">
           <SectionSkeleton titleWidth="w-52">
             <div className="grid gap-5 sm:grid-cols-2">
@@ -55,7 +55,7 @@ export function ProfilePageSkeleton() {
             </div>
           </SectionSkeleton>
         </div>
-      </main>
+      </div>
     </div>
   )
 }

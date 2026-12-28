@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import type { CSSProperties } from 'react'
 
 import { Icon } from '@/components/ui/icon'
+import { useCanNavigate } from '@/contexts/NavigationGuardContext'
 import { useNavHidden } from '@/hooks/use-nav-hidden'
 import { cn } from '@/lib/utils'
 
@@ -27,6 +28,7 @@ export function isSectionActive(pathname: string, href: string): boolean {
 export function BottomNav() {
   const pathname = usePathname()
   const hidden = useNavHidden()
+  const canNavigate = useCanNavigate()
   const activeIndex = PRIMARY_NAV.findIndex((item) => isSectionActive(pathname, item.href))
 
   return (
@@ -62,6 +64,10 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              // A page with unsaved changes asks the member first.
+              onClick={(e) => {
+                if (!active && !canNavigate(item.href)) e.preventDefault()
+              }}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               className={cn(

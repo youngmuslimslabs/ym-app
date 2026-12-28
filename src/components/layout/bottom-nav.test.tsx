@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NavigationGuardProvider, useNavigationGuard } from '@/contexts/NavigationGuardContext'
+
 import { BottomNav, isSectionActive } from './bottom-nav'
 
 let pathname = '/home/'
@@ -98,5 +100,48 @@ describe('BottomNav', () => {
     // A checkbox opens no keyboard.
     act(() => screen.getByLabelText('Mine').focus())
     expect(nav).not.toHaveAttribute('inert')
+  })
+})
+
+describe('navigation guard', () => {
+  function Page({ guard }: { guard: (href: string) => boolean }) {
+    useNavigationGuard(guard)
+    return null
+  }
+
+  it('asks the page first, and stops the link when the page says no', () => {
+    pathname = '/profile/'
+    const guard = vi.fn().mockReturnValue(false)
+    render(
+      <NavigationGuardProvider>
+        <Page guard={guard} />
+        <BottomNav />
+      </NavigationGuardProvider>,
+    )
+    const link = screen.getByRole('link', { name: 'People' })
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+    act(() => {
+      link.dispatchEvent(event)
+    })
+    expect(guard).toHaveBeenCalledWith('/people')
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('lets the link go when no page has a guard', () => {
+    pathname = '/home/'
+    render(
+      <NavigationGuardProvider>
+        <BottomNav />
+      </NavigationGuardProvider>,
+    )
+    const link = screen.getByRole('link', { name: 'People' })
+    // jsdom does not navigate. Stop the default after the handlers ran.
+    let prevented = true
+    link.addEventListener('click', (e) => {
+      prevented = e.defaultPrevented
+      e.preventDefault()
+    })
+    fireEvent.click(link)
+    expect(prevented).toBe(false)
   })
 })

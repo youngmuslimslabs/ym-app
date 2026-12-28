@@ -7,6 +7,7 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { YMWordmark } from '@/components/brand/ym-logo'
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
+import { NavigationGuardProvider } from '@/contexts/NavigationGuardContext'
 import { useOnline } from '@/hooks/use-online'
 
 import { BottomNav } from './bottom-nav'
@@ -70,6 +71,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [sessionEnded])
 
   return (
+    <NavigationGuardProvider>
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
@@ -99,5 +101,6 @@ export function AppShell({ children }: AppShellProps) {
         }
       />
     </SidebarProvider>
+    </NavigationGuardProvider>
   )
 }

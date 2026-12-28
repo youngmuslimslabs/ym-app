@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { parseTags, serializeTags, toggleTag, CONTRIBUTION_TAGS } from './contribution-tags'
+import { parseTags, serializeTags, toggleTag, CONTRIBUTION_TAGS, tagsForDisplay } from './contribution-tags'
 
 describe('contribution-tags storage helpers', () => {
   it('parses a comma-joined string into trimmed tags', () => {
@@ -37,5 +37,17 @@ describe('contribution-tags storage helpers', () => {
     expect(CONTRIBUTION_TAGS.length).toBeGreaterThan(0)
     expect(CONTRIBUTION_TAGS[0]).toHaveProperty('value')
     expect(CONTRIBUTION_TAGS[0]).toHaveProperty('label')
+  })
+})
+
+describe('tagsForDisplay', () => {
+  it('gives the tags of a stored tag list', () => {
+    expect(tagsForDisplay('Led a team, Logistics')).toEqual(['Led a team', 'Logistics'])
+  })
+
+  it('gives null for old free text, so it stays one line of text', () => {
+    expect(tagsForDisplay('I ran the registration desk, and trained new volunteers.')).toBeNull()
+    expect(tagsForDisplay('')).toBeNull()
+    expect(tagsForDisplay(undefined)).toBeNull()
   })
 })

@@ -8,6 +8,7 @@ import { TagChipSelector } from '@/components/tag-chip-selector'
 import {
   CONTRIBUTION_TAGS,
   parseTags,
+  tagsForDisplay,
   serializeTags,
   toggleTag,
 } from './contribution-tags'
@@ -17,7 +18,7 @@ import {
   type ComboboxValue,
 } from '@/components/searchable-combobox'
 import { DateRangeInput } from '@/components/date-range-input'
-import { DetailRow, DetailRows } from './DetailRows'
+import { DetailRow, DetailRows, TagsRow } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMProjectEntry } from '@/contexts/OnboardingContext'
@@ -287,7 +288,12 @@ export function YMProjectsSection({
             <DetailRows className="border-y-0">
               <DetailRow label="Role" value={project.role} />
               <DetailRow label="Project lead" value={getAmirDisplay(project)} />
-              {project.description && <DetailRow label="Description" value={project.description} />}
+              {project.description &&
+                (tagsForDisplay(project.description) ? (
+                  <TagsRow label="Focus" tags={tagsForDisplay(project.description)!} />
+                ) : (
+                  <DetailRow label="Description" value={project.description} />
+                ))}
             </DetailRows>
           )}
         </ExpandableCard>

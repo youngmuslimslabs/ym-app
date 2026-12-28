@@ -9,6 +9,7 @@ import { TagChipSelector } from '@/components/tag-chip-selector'
 import {
   CONTRIBUTION_TAGS,
   parseTags,
+  tagsForDisplay,
   serializeTags,
   toggleTag,
 } from './contribution-tags'
@@ -18,7 +19,7 @@ import {
   type ComboboxValue,
 } from '@/components/searchable-combobox'
 import { DateRangeInput } from '@/components/date-range-input'
-import { DetailRow, DetailRows } from './DetailRows'
+import { DetailRow, DetailRows, TagsRow } from './DetailRows'
 import { ExpandableCard, ExpandableCardList } from './ExpandableCard'
 import { useProfileMode } from '@/contexts/ProfileModeContext'
 import type { YMRoleEntry } from '@/contexts/OnboardingContext'
@@ -296,7 +297,12 @@ export function YMRolesSection({
           ) : (
             <DetailRows className="border-y-0">
               <DetailRow label="Amir or manager" value={getAmirDisplay(role)} />
-              {role.description && <DetailRow label="Description" value={role.description} />}
+              {role.description &&
+                (tagsForDisplay(role.description) ? (
+                  <TagsRow label="Focus" tags={tagsForDisplay(role.description)!} />
+                ) : (
+                  <DetailRow label="Description" value={role.description} />
+                ))}
             </DetailRows>
           )}
         </ExpandableCard>

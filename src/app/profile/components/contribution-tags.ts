@@ -34,3 +34,13 @@ export function serializeTags(tags: string[]): string {
 export function toggleTag(tags: string[], tag: string): string[] {
   return tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag]
 }
+
+/**
+ * The tags to show as chips in read-only mode, or null when the stored text is
+ * old free text (a sentence, not tags). Old text stays one line of text.
+ */
+export function tagsForDisplay(stored?: string): string[] | null {
+  const tags = parseTags(stored)
+  if (tags.length === 0) return null
+  return tags.every((t) => t.length <= 32 && !/[.!?]$/.test(t)) ? tags : null
+}

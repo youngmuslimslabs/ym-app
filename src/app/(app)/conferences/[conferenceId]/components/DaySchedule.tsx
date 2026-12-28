@@ -87,7 +87,7 @@ export function DaySchedule(props: Props) {
         {days.length > 1 && (
           <TabsList aria-label="Day">
             {days.map((day) => (
-              <TabsTrigger key={day.dayKey} value={day.dayKey} aria-label={day.dayLabel}>
+              <TabsTrigger key={day.dayKey} value={day.dayKey}>
                 {day.tabLabel}
               </TabsTrigger>
             ))}

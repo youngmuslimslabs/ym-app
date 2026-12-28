@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
 import { DarkHeader } from '@/components/layout/dark-header'
 import { Icon } from '@/components/ui/icon'
@@ -41,7 +41,7 @@ export function ScheduleContent({ initialView }: Props) {
   const [checkInError, setCheckInError] = useState<string | null>(null)
   // Why the last sign-up did not work, and the result of the last action.
   // Both show in the sheet, for the session they belong to.
-  const [signupError, setSignupError] = useState<string | null>(null)
+  const [signupError, setSignupError] = useState<{ sessionId: string; message: string } | null>(null)
   const [outcome, setOutcome] = useState<(SessionOutcome & { sessionId: string }) | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
   // Pending swap when the user tries to sign up for a session that overlaps
@@ -71,6 +71,12 @@ export function ScheduleContent({ initialView }: Props) {
     [view.sessions, sheetSessionId]
   )
 
+  // The open session, for code that runs after a request.
+  const openSessionRef = useRef<string | null>(null)
+  useEffect(() => {
+    openSessionRef.current = openSessionId
+  }, [openSessionId])
+
   function closeSheet() {
     setOpenSessionId(null)
     setCheckInError(null)
@@ -80,12 +86,13 @@ export function ScheduleContent({ initialView }: Props) {
 
   function selectSession(id: string) {
     setCheckInError(null)
-    setSignupError(null)
+    // A sign-up error stays with its session: a late failure must not show on a different one.
+    setSignupError((prev) => (prev && prev.sessionId === id ? prev : null))
     setOutcome(null)
     setOpenSessionId(id)
   }
 
-  async function handleSignup(sessionId: string) {
+  async function handleSignup(sessionId: string, { undo = false }: { undo?: boolean } = {}) {
     const target = view.sessions.find((s) => s.id === sessionId)
     if (!target) return
     // Mirror the swap rule in signup_for_session (00022): only signups the
@@ -106,10 +113,16 @@ export function ScheduleContent({ initialView }: Props) {
       setPendingSwap({ targetId: sessionId, conflicts })
       return
     }
-    await performSignup(sessionId)
+    await performSignup(sessionId, { undo })
   }
 
   /** `undo`: the member took back a "leave". The result is a message, not the sheet. */
+  // The newest handleSignup, for the Undo of a message that an older render made.
+  const handleSignupRef = useRef(handleSignup)
+  useEffect(() => {
+    handleSignupRef.current = handleSignup
+  })
+
   async function performSignup(sessionId: string, { undo = false }: { undo?: boolean } = {}) {
     setPending(true)
     setSignupError(null)
@@ -117,7 +130,12 @@ export function ScheduleContent({ initialView }: Props) {
       const result = await signupForSession(sessionId)
       if (!result.success) {
         if (undo) toast.error(result.error ?? 'Could not sign you up again')
-        else setSignupError(result.error ?? 'Sign-up did not work. Check your connection, then try again.')
+        else {
+          const message = result.error ?? 'Sign-up did not work. Check your connection, then try again.'
+          setSignupError({ sessionId, message })
+          // The member closed the sheet before the answer came: say it in a message.
+          if (openSessionRef.current !== sessionId) toast.error(message)
+        }
         return
       }
 
@@ -144,6 +162,11 @@ export function ScheduleContent({ initialView }: Props) {
       const target = view.sessions.find((s) => s.id === sessionId)
       const left = view.sessions.filter((s) => replacedIds.includes(s.id)).map((s) => s.title)
       const checkInOpen = target ? getCheckInWindow(target.start_at, target.end_at, new Date()).checkInOpen : false
+      // The session is on: the check-in form is next, so the sheet stays on the session.
+      if (checkInOpen && left.length === 0) {
+        toast("You're in. Check in with the code.")
+        return
+      }
       setOutcome({
         sessionId,
         title: "You're in",
@@ -185,7 +208,8 @@ export function ScheduleContent({ initialView }: Props) {
       toast(left ? `You left ${left.title}` : 'You left the session', {
         action:
           left && left.capacity == null
-            ? { label: 'Undo', onClick: () => void performSignup(sessionId, { undo: true }) }
+            ? // Through the conflict check: Undo must not replace a different sign-up with no question.
+              { label: 'Undo', onClick: () => void handleSignupRef.current(sessionId, { undo: true }) }
             : undefined,
       })
     } finally {
@@ -290,7 +314,7 @@ export function ScheduleContent({ initialView }: Props) {
         feedback={sheetSession ? view.myFeedback[sheetSession.id] ?? null : null}
         seatCount={sheetSession ? view.signupCounts[sheetSession.id] ?? 0 : 0}
         checkInError={checkInError}
-        signupError={signupError}
+        signupError={signupError && signupError.sessionId === sheetSession?.id ? signupError.message : null}
         outcome={outcome && outcome.sessionId === sheetSession?.id ? outcome : null}
         pending={pending}
         now={now}

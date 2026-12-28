@@ -15,14 +15,20 @@ interface DarkHeaderProps {
  */
 export function DarkHeader({ children, contentClassName }: DarkHeaderProps) {
   return (
-    <header
-      data-dark-header
-      // On a phone the top row of the shell (wordmark, profile) sits inside
-      // this header, so the header leaves space for it.
-      className="relative isolate overflow-hidden bg-foreground px-5 pb-8 pt-6 text-background max-md:group-data-[overlay=true]/inset:pt-[calc(4.75rem+env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-8"
-    >
-      <HeaderShapes />
-      <div className={cn('relative', contentClassName)}>{children}</div>
-    </header>
+    <>
+      <header
+        data-dark-header
+        // On a phone the top row of the shell (wordmark, profile) sits inside
+        // this header, so the header leaves space for it.
+        className="relative isolate overflow-hidden bg-foreground px-5 pb-8 pt-6 text-background max-md:group-data-[overlay=true]/inset:pt-[calc(4.75rem+env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-8"
+      >
+        <HeaderShapes />
+        <div className={cn('relative', contentClassName)}>{children}</div>
+      </header>
+      {/* The light of the shapes shines on the page under the edge. */}
+      <div aria-hidden className="relative h-0">
+        <div className="hs-glow" />
+      </div>
+    </>
   )
 }

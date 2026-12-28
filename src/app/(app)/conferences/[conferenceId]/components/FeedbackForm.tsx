@@ -39,6 +39,8 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
   // hover does nothing so the user's choice doesn't appear to change under the
   // cursor as they read the form.
   const previewActive = rating === 0
+  // Only the star that the member tapped pops, and not a saved rating on open.
+  const [popped, setPopped] = useState(false)
 
   return (
     <div className="space-y-5">
@@ -55,7 +57,10 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
                 key={n}
                 type="button"
                 disabled={pending}
-                onClick={() => setRating(n)}
+                onClick={() => {
+                  setRating(n)
+                  setPopped(true)
+                }}
                 onMouseEnter={() => previewActive && setHover(n)}
                 aria-label={`${n} star${n > 1 ? 's' : ''}`}
                 aria-pressed={rating === n}
@@ -66,7 +71,7 @@ export function FeedbackForm({ existing, pending, onSubmit }: Props) {
                   filled ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Star className={cn('h-8 w-8', rating >= n && 'choice-pop')} fill={filled ? 'currentColor' : 'none'} />
+                <Star className={cn('h-8 w-8', popped && rating === n && 'choice-pop')} fill={filled ? 'currentColor' : 'none'} />
               </button>
             )
           })}

@@ -56,10 +56,9 @@ describe('DaySchedule day tabs (the schedule moves with time, #68)', () => {
     renderSchedule(SAT_MIDDAY)
     expect(screen.queryByText('Friday Opening')).not.toBeInTheDocument()
     expect(screen.getByText('Saturday Afternoon')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Saturday, June 28' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Saturday, June 28' })).toHaveTextContent('Sat 28')
+    expect(screen.getByRole('tab', { name: 'Sat 28' })).toHaveAttribute('aria-selected', 'true')
 
-    await user.click(screen.getByRole('tab', { name: 'Friday, June 27' }))
+    await user.click(screen.getByRole('tab', { name: 'Fri 27' }))
     expect(screen.getByText('Friday Opening')).toBeInTheDocument()
     expect(screen.queryByText('Saturday Afternoon')).not.toBeInTheDocument()
   })

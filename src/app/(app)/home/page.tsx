@@ -6,8 +6,6 @@ import { ListRow, RowList } from '@/components/ui/list-row'
 import { getAuthUser } from '@/lib/supabase/current-user'
 import { fetchHomeStats, fetchMySessions, fetchUpcomingAttendance, fetchUserContext } from '@/lib/supabase/queries'
 
-/** Check-in stays open for 60 minutes after the end of a session. */
-const GRACE_MS = 60 * 60_000
 /** The most sessions that Home lists. The schedule has all of them. */
 const MAX_SESSIONS = 5
 
@@ -28,7 +26,7 @@ export default async function HomePage() {
   const mySessions = conference ? await fetchMySessions(conference.conferenceId) : null
   const nowMs = Date.now()
   const onNow = (mySessions ?? []).filter(
-    (s) => Date.parse(s.startAt) <= nowMs && nowMs < Date.parse(s.endAt) + GRACE_MS,
+    (s) => Date.parse(s.startAt) <= nowMs && nowMs < Date.parse(s.endAt),
   )
   const comingUp = (mySessions ?? []).filter((s) => Date.parse(s.startAt) > nowMs)
   const scheduleHref = conference ? `/conferences/${conference.conferenceId}` : ''

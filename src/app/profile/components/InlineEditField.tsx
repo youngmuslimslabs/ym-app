@@ -11,16 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
-import { Calendar } from '@/components/ui/calendar'
-import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
-import { format } from 'date-fns'
+import { format, isValid, parse } from 'date-fns'
 
 interface BaseProps {
   label: string
@@ -54,15 +47,41 @@ interface DateFieldProps extends BaseProps {
   placeholder?: string
 }
 
+const DATE_FORMAT = 'MM/dd/yyyy'
+
+/** Adds the slashes while the member types: 03142001 becomes 03/14/2001. */
+export function formatDateInput(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 8)
+  if (d.length <= 2) return d
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`
+}
+
+/** The typed date, or the reason it is not accepted. Empty text clears the date. */
+export function parseDateInput(text: string): { date?: Date; error?: string } {
+  if (!text.trim()) return {}
+  const date = text.length === 10 ? parse(text, DATE_FORMAT, new Date()) : new Date(NaN)
+  if (text.length !== 10) return { error: 'Enter the date as MM/DD/YYYY.' }
+  if (!isValid(date) || format(date, DATE_FORMAT) !== text) return { error: 'This date does not exist.' }
+  if (date > new Date()) return { error: 'Enter a date in the past.' }
+  if (date.getFullYear() < 1900) return { error: 'Enter a year after 1900.' }
+  return { date }
+}
+
+const toDateText = (d: Date | undefined) => (d ? format(d, DATE_FORMAT) : '')
+
 type InlineEditFieldProps = TextFieldProps | SelectFieldProps | DateFieldProps
 
 export function InlineEditField(props: InlineEditFieldProps) {
   const { label, icon, className, disabled = false } = props
   const [isEditing, setIsEditing] = useState(false)
-  const [tempValue, setTempValue] = useState<string | Date | undefined>(
-    props.type === 'date' ? props.value : props.value
+  // A date is edited as text (MM/DD/YYYY): a birth year is far from today, and a
+  // calendar is slow for that.
+  const [tempValue, setTempValue] = useState<string>(
+    props.type === 'date' ? toDateText(props.value) : props.value
   )
   const [hasError, setHasError] = useState(false)
+  const [dateError, setDateError] = useState<string | null>(null)
   // Stable id so the <Label> is associated with whichever control is mounted
   // (display button, text input, select trigger, or date trigger).
   const fieldId = useId()
@@ -87,7 +106,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
   const propsValue = props.value
   const propsType = props.type
   useEffect(() => {
-    setTempValue(propsType === 'date' ? propsValue : propsValue)
+    setTempValue(propsType === 'date' ? toDateText(propsValue as Date | undefined) : (propsValue as string))
   }, [propsValue, propsType])
 
   // Handle click outside to confirm/blur
@@ -99,16 +118,22 @@ export function InlineEditField(props: InlineEditFieldProps) {
         // Use ref to get latest tempValue (avoids stale closure)
         const currentValue = tempValueRef.current
         if (props.type === 'text' || props.type === 'email' || props.type === 'tel') {
-          if (props.validator && currentValue && !props.validator(currentValue as string)) {
+          if (props.validator && currentValue && !props.validator(currentValue)) {
             setHasError(true)
             return
           }
           setHasError(false)
-          props.onChange(currentValue as string)
+          props.onChange(currentValue)
         } else if (props.type === 'select') {
-          props.onChange(currentValue as string)
+          props.onChange(currentValue)
         } else if (props.type === 'date') {
-          props.onChange(currentValue as Date | undefined)
+          const parsed = parseDateInput(currentValue)
+          if (parsed.error) {
+            setDateError(parsed.error)
+            return
+          }
+          setDateError(null)
+          props.onChange(parsed.date)
         }
         skipBlurCommitRef.current = true
         setIsEditing(false)
@@ -129,16 +154,22 @@ export function InlineEditField(props: InlineEditFieldProps) {
   const handleConfirm = () => {
     if (props.type === 'text' || props.type === 'email' || props.type === 'tel') {
       // Run validation if provided
-      if (props.validator && tempValue && !props.validator(tempValue as string)) {
+      if (props.validator && tempValue && !props.validator(tempValue)) {
         setHasError(true)
         return // Don't save invalid value, keep editing
       }
       setHasError(false)
-      props.onChange(tempValue as string)
+      props.onChange(tempValue)
     } else if (props.type === 'select') {
-      props.onChange(tempValue as string)
+      props.onChange(tempValue)
     } else if (props.type === 'date') {
-      props.onChange(tempValue as Date | undefined)
+      const parsed = parseDateInput(tempValue)
+      if (parsed.error) {
+        setDateError(parsed.error)
+        return // Keep the field open so the member can correct the date.
+      }
+      setDateError(null)
+      props.onChange(parsed.date)
     }
     skipBlurCommitRef.current = true
     setIsEditing(false)
@@ -157,8 +188,9 @@ export function InlineEditField(props: InlineEditFieldProps) {
   }
 
   const handleCancel = () => {
-    setTempValue(props.type === 'date' ? props.value : props.value)
+    setTempValue(props.type === 'date' ? toDateText(props.value) : props.value)
     setHasError(false)
+    setDateError(null)
     skipBlurCommitRef.current = true
     setIsEditing(false)
   }
@@ -235,7 +267,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
                 ref={inputRef}
                 id={fieldId}
                 type={props.type}
-                value={tempValue as string}
+                value={tempValue}
                 onChange={(e) => {
                   const val = props.formatter ? props.formatter(e.target.value) : e.target.value
                   setTempValue(val)
@@ -250,7 +282,7 @@ export function InlineEditField(props: InlineEditFieldProps) {
             </div>
           ) : props.type === 'select' ? (
             <Select
-              value={tempValue as string}
+              value={tempValue}
               onValueChange={(val) => {
                 setTempValue(val)
                 props.onChange(val)
@@ -275,33 +307,26 @@ export function InlineEditField(props: InlineEditFieldProps) {
               </SelectContent>
             </Select>
           ) : props.type === 'date' ? (
-            <Popover open onOpenChange={(open) => !open && setIsEditing(false)}>
-              <PopoverTrigger asChild>
-                <Button
-                  id={fieldId}
-                  variant="outline"
-                  className="w-full justify-start text-left font-normal"
-                >
-                  {tempValue ? format(tempValue as Date, 'PPP') : props.placeholder || 'Pick a date'}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={tempValue as Date | undefined}
-                  onSelect={(date) => {
-                    setTempValue(date)
-                    props.onChange(date)
-                    setIsEditing(false)
-                  }}
-                  initialFocus
-                  captionLayout="dropdown"
-                  fromYear={1940}
-                  toYear={new Date().getFullYear() - 10}
-                />
-              </PopoverContent>
-            </Popover>
+            <Input
+              ref={inputRef}
+              id={fieldId}
+              type="text"
+              inputMode="numeric"
+              autoComplete="bday"
+              value={tempValue}
+              onChange={(e) => {
+                setTempValue(formatDateInput(e.target.value))
+                setDateError(null)
+              }}
+              onKeyDown={handleKeyDown}
+              onBlur={handleBlur}
+              placeholder="MM/DD/YYYY"
+              aria-invalid={dateError ? true : undefined}
+            />
           ) : null}
+          {dateError && props.type === 'date' && (
+            <p role="alert" className="text-sm font-semibold text-destructive">{dateError}</p>
+          )}
           {hasError && (props.type === 'text' || props.type === 'email' || props.type === 'tel') && props.errorMessage && (
             <p className="text-sm font-semibold text-destructive">{props.errorMessage}</p>
           )}

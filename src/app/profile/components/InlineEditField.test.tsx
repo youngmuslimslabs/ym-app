@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { InlineEditField } from './InlineEditField'
+import { InlineEditField, formatDateInput, parseDateInput } from './InlineEditField'
 
 describe('InlineEditField — text commit behavior', () => {
   it('commits the typed value when focus leaves via the keyboard (Tab/blur)', async () => {
@@ -73,5 +73,37 @@ describe('InlineEditField — text commit behavior', () => {
     await user.keyboard('{Escape}')
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('date field', () => {
+  it('adds the slashes while the member types', () => {
+    expect(formatDateInput('03142001')).toBe('03/14/2001')
+    expect(formatDateInput('0314')).toBe('03/14')
+    expect(formatDateInput('03/14/2001abc')).toBe('03/14/2001')
+  })
+
+  it('accepts a real date in the past, and gives a reason for each other case', () => {
+    expect(parseDateInput('03/14/2001').date?.getFullYear()).toBe(2001)
+    expect(parseDateInput('').date).toBeUndefined()
+    expect(parseDateInput('').error).toBeUndefined()
+    expect(parseDateInput('02/30/2001').error).toBe('This date does not exist.')
+    expect(parseDateInput('03/14').error).toBe('Enter the date as MM/DD/YYYY.')
+    expect(parseDateInput('01/01/2999').error).toBe('Enter a date in the past.')
+  })
+
+  it('saves a typed date of birth and keeps a wrong date open with its reason', async () => {
+    const onChange = vi.fn()
+    render(<InlineEditField type="date" label="Date of birth" value={undefined} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button'))
+    const input = screen.getByLabelText('Date of birth')
+    fireEvent.change(input, { target: { value: '02302001' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(screen.getByRole('alert')).toHaveTextContent('This date does not exist.')
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: '03142001' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].getDate()).toBe(14)
   })
 })

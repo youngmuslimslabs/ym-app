@@ -119,9 +119,11 @@ export async function fetchPeopleForDirectory(): Promise<PersonListItem[]> {
     ),
   ])
 
+  // A failed load is not an empty directory. Throw, so the error page with
+  // "Try again" shows and not the "no people" message.
   if (usersError) {
     console.error('Error fetching users:', usersError)
-    return []
+    throw new Error(`The people directory did not load: ${usersError}`)
   }
 
   if (users.length === 0) {

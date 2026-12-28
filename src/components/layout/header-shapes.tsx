@@ -41,7 +41,7 @@ export function HeaderShapes() {
   // Off the screen, the animations stop.
   useEffect(() => {
     const field = ref.current
-    if (!field) return
+    if (!field || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
       field.classList.toggle('hs-paused', !entry.isIntersecting)
     })
@@ -51,7 +51,7 @@ export function HeaderShapes() {
 
   useEffect(() => {
     const field = ref.current
-    if (!field) return
+    if (!field || typeof window.matchMedia !== 'function') return
     const allowed = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
     const layers = [...field.querySelectorAll<HTMLElement>('[data-depth]')]
     let frame = 0

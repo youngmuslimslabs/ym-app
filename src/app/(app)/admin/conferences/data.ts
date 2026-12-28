@@ -25,11 +25,13 @@ export const resolveAdminContext = cache(async (): Promise<
   return { isAdmin: true, userId: userRow.id }
 })
 
-// Convenience: redirect non-admins to /home. Pages call this before any other
+// Convenience: redirect non-admins away. Pages call this before any other
 // data fetch so we never leak data to a non-admin even if RLS hadn't caught it.
+// A signed-in member who is not an admin gets the "no access" screen, so the
+// app says why the page did not open. All other cases go to /home, as before.
 export async function requireAdmin(): Promise<string> {
   const ctx = await resolveAdminContext()
-  if (!ctx.isAdmin) redirect('/home/')
+  if (!ctx.isAdmin) redirect(ctx.reason === 'not-admin' ? '/no-access/' : '/home/')
   return ctx.userId
 }
 

@@ -87,7 +87,7 @@ See them live at `/design` (signed-in members only). The page shows the real com
 
 - **`OfflineState`:** the device has no connection. The route error screen shows it when the browser is offline. While a page is open, the app shell shows one line at the top, and the page stays.
 - **`SessionEndedState`:** the member lost the session without a log out (it expired, or they logged out in a different tab). The app shell shows it, and "Sign in again" returns the member to the same page after Login.
-- **`NoAccessState`:** the member is signed in, but the screen is not for them. Not used by a route yet: admin routes send a member who is not an admin to Home.
+- **`NoAccessState`:** the member is signed in, but the screen is not for them. It is the `/no-access` page. Admin routes send a member who is not an admin there.
 
 ## Fonts
 

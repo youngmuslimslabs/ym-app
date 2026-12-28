@@ -15,7 +15,7 @@ interface DarkHeaderProps {
  */
 export function DarkHeader({ children, contentClassName }: DarkHeaderProps) {
   return (
-    <>
+    <div className="relative">
       <header
         data-dark-header
         // On a phone the top row of the shell (wordmark, profile) sits inside
@@ -25,10 +25,12 @@ export function DarkHeader({ children, contentClassName }: DarkHeaderProps) {
         <HeaderShapes />
         <div className={cn('relative', contentClassName)}>{children}</div>
       </header>
-      {/* The light of the shapes shines on the page under the edge. */}
-      <div aria-hidden className="relative h-0">
-        <div className="hs-glow" />
+      {/* The shapes, mirrored under the straight edge and blurred: their light falls on the page. */}
+      <div aria-hidden className="hs-reflect">
+        <div>
+          <HeaderShapes still />
+        </div>
       </div>
-    </>
+    </div>
   )
 }

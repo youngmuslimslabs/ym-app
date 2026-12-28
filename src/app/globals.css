@@ -145,22 +145,26 @@
   position: absolute; inset: 0; opacity: 0.3; mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* The glow under the straight edge of the header: Jade under the middle shape, Sky under the large one. */
-.hs-glow {
-  position: absolute; inset: 0 0 auto 0; height: 90px; pointer-events: none; filter: blur(6px);
-  background:
-    radial-gradient(42% 100% at 72% 0, oklch(var(--success) / 0.28), transparent 70%),
-    radial-gradient(40% 100% at 100% 0, color-mix(in oklab, var(--hs-sky) 30%, transparent), transparent 70%),
-    radial-gradient(30% 100% at 0 0, color-mix(in oklab, var(--hs-sky) 14%, transparent), transparent 70%);
+/* Under the straight edge of the header: the shapes, mirrored and blurred, so
+   their light falls on the page in the right place and colour. The outer box
+   is the box of the header, moved down by its own height; it clips at the
+   edge and fades the light out in 44px, so the light stays in the space above
+   the content and never covers text. The inner box is turned over. No motion. */
+.hs-reflect {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  transform: translateY(100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 0.45) 14px, rgb(0 0 0 / 0.12) 30px, transparent 44px);
+  mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 0.45) 14px, rgb(0 0 0 / 0.12) 30px, transparent 44px);
 }
-@media (min-width: 768px) {
-  .hs-glow {
-    background:
-      radial-gradient(50% 100% at 56% 0, oklch(var(--success) / 0.28), transparent 70%),
-      radial-gradient(40% 100% at 94% 0, color-mix(in oklab, var(--hs-sky) 30%, transparent), transparent 70%),
-      radial-gradient(28% 100% at 0 0, color-mix(in oklab, var(--hs-sky) 16%, transparent), transparent 70%);
-  }
+.hs-reflect > div {
+  position: absolute; inset: 0;
+  transform: scaleY(-1);
+  filter: blur(16px) saturate(1.35);
+  opacity: 0.9;
 }
+.hs-still * { animation: none !important; transition: none !important; }
+/* The deep navy light makes the reflection look dirty on a light page. */
+.hs-still .hs-shape > i:nth-child(3) { display: none; }
 @keyframes hsFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate3d(0, -8px, 0); } }
 @keyframes hsEnter { from { opacity: 0; transform: scale(0.92); } }
 @keyframes hsLightA { to { transform: translate(-24px, -20px) scale(1.08); } }

@@ -38,25 +38,27 @@ const SHAPES = [
 interface HeaderShapesProps {
   /** Where the dark shade behind the text shows. `always`: text goes across the shapes at each width. */
   shade?: 'phone' | 'always'
+  /** A copy with no motion, no grain and no shade: the reflection under the header. */
+  still?: boolean
 }
 
-export function HeaderShapes({ shade = 'phone' }: HeaderShapesProps) {
+export function HeaderShapes({ shade = 'phone', still = false }: HeaderShapesProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   // Off the screen, the animations stop.
   useEffect(() => {
     const field = ref.current
-    if (!field || typeof IntersectionObserver === 'undefined') return
+    if (!field || still || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
       field.classList.toggle('hs-paused', !entry.isIntersecting)
     })
     observer.observe(field)
     return () => observer.disconnect()
-  }, [])
+  }, [still])
 
   useEffect(() => {
     const field = ref.current
-    if (!field || typeof window.matchMedia !== 'function') return
+    if (!field || still || typeof window.matchMedia !== 'function') return
     const allowed = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
     const layers = [...field.querySelectorAll<HTMLElement>('[data-depth]')]
     let frame = 0
@@ -90,10 +92,10 @@ export function HeaderShapes({ shade = 'phone' }: HeaderShapesProps) {
       allowed.removeEventListener('change', onSetting)
       cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [still])
 
   return (
-    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0">
+    <div ref={ref} aria-hidden className={cn('pointer-events-none absolute inset-0', still && 'hs-still')}>
       {SHAPES.map((shape) => (
         <div key={shape.name} data-depth={shape.depth} className={cn('hs-drift', shape.place)}>
           <div className={cn('hs-float', shape.name)}>
@@ -107,15 +109,19 @@ export function HeaderShapes({ shade = 'phone' }: HeaderShapesProps) {
           </div>
         </div>
       ))}
-      <div className="hs-grain" />
-      {/* On a phone the text goes across the header, over the shapes. This
-          shade keeps the text at 4.5 to 1 or more. Desktop text is clear of them. */}
-      <div
-        className={cn(
-          'absolute inset-0 bg-gradient-to-r from-foreground/85 via-foreground/70 via-70% to-transparent',
-          shade === 'phone' && 'md:hidden',
-        )}
-      />
+      {!still && (
+        <>
+          <div className="hs-grain" />
+          {/* On a phone the text goes across the header, over the shapes. This
+              shade keeps the text at 4.5 to 1 or more. Desktop text is clear of them. */}
+          <div
+            className={cn(
+              'absolute inset-0 bg-gradient-to-r from-foreground/85 via-foreground/70 via-70% to-transparent',
+              shade === 'phone' && 'md:hidden',
+            )}
+          />
+        </>
+      )}
     </div>
   )
 }

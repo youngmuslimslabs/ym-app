@@ -118,7 +118,7 @@ export function FloatingSaveBar({
         'flex items-center',
         presentation === 'footer'
           ? 'mx-auto min-h-11 max-w-2xl justify-between gap-3'
-          : 'gap-2 rounded-full border bg-background/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:gap-3 sm:px-4'
+          : 'gap-2 border-[1.5px] border-foreground bg-background px-3 py-2 sm:gap-3 sm:px-4'
       )}>
         {showSuccess ? (
           <>
@@ -138,7 +138,7 @@ export function FloatingSaveBar({
               disabled={isSaving}
               size="sm"
               variant="destructive"
-              className={cn('shrink-0', floating ? 'rounded-full px-3 sm:px-4' : 'min-h-11 rounded-md px-4')}
+              className={cn('shrink-0', floating ? 'min-h-11 px-3 sm:px-4' : 'min-h-11 px-4')}
             >
               Retry
             </Button>
@@ -153,16 +153,16 @@ export function FloatingSaveBar({
               disabled={isSaving}
               size="sm"
               aria-label={isSaving ? 'Saving…' : saveLabel}
-              className={cn('shrink-0', floating ? 'rounded-full px-3 sm:px-4' : 'min-h-11 rounded-md px-4')}
+              className={cn('shrink-0', floating ? 'min-h-11 px-3 sm:px-4' : 'min-h-11 px-4')}
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="h-4 w-4 sm:mr-2 animate-spin" aria-hidden="true" />
+                  <Icon icon={Loader2} size="sm" className="animate-spin" />
                   <span className={cn(floating && 'hidden sm:inline')}>Saving…</span>
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                  <Icon icon={Save} size="sm" />
                   <span className={cn(floating && 'hidden sm:inline')}>{saveLabel}</span>
                 </>
               )}

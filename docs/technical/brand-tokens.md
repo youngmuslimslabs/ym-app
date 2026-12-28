@@ -124,3 +124,21 @@ import { Icon } from '@/components/ui/icon'
 - The light uses Royal, Jade, and three colours from the Brothers palette of the brand kit that are not tokens: Sky `#4A90D9`, a deep navy `#0F1C3D` and a light Jade `#5FAE84`. Use them only inside these shapes.
 - The motion is the motion of the Young Muslims website: an entrance from 92%, a float of 8px, and a move toward the cursor of up to 14px times the depth of the shape, over 700ms with `cubic-bezier(0.22, 1, 0.36, 1)`.
 - This is the one place in the app with an entrance and with motion that no action starts. "Reduce motion" turns it off. A phone has the float only.
+
+## Motion
+
+Each motion answers one question for the member. All of it stops with "Reduce motion". The classes are in `globals.css` under "Motion pass".
+
+| Where | Purpose | What | Time |
+|---|---|---|---|
+| Button press | Feedback | 97% size while pressed | 150 ms |
+| Tabs | State | One line slides to the current tab, with a small overshoot. The content fades in. | 380 ms, 200 ms |
+| Tooltip (`Tip`) | Origin | For a control that is an icon with no text. Waits 600 ms, the next one shows at once. Not on touch. | 125 ms in, 90 ms out |
+| Copy (`SwapIcon`) | Feedback | The icon turns into a check | 350 ms |
+| Button label (`ChangingLabel`) | Feedback | The new label rises into place | 150 ms |
+| New screen | Continuity | The title shows at once. Rows in a `data-rise` list rise 6 px, one after the other. Only between the main sections, not on the first screen, and not for a search or a filter. | 220 ms |
+| Loading to content (`content-in`) | Continuity | The content fades in where the loading shapes were | 200 ms |
+| Removed row | Origin | The row fades with a small move, then the gap closes | 150 ms, 250 ms |
+| Wrong check-in code | Feedback | One short shake | 360 ms |
+
+Do not add: numbers that count up, a fade on scroll, or motion on rows and keyboard actions.

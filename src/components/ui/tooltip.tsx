@@ -34,6 +34,8 @@ interface TipProps {
   /** What the control does, in a few words. */
   label: React.ReactNode
   side?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>["side"]
+  /** The wait in ms. Set it where a parent provider has a different wait. */
+  delay?: number
   children: React.ReactElement
 }
 
@@ -42,9 +44,9 @@ interface TipProps {
  * keeps its own accessible name: the tooltip is for people who use a mouse.
  * It needs the `TooltipProvider` of the root layout. A touch does not open it.
  */
-function Tip({ label, side, children }: TipProps) {
+function Tip({ label, side, delay, children }: TipProps) {
   return (
-    <Tooltip>
+    <Tooltip delayDuration={delay}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side}>{label}</TooltipContent>
     </Tooltip>

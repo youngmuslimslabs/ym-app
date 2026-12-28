@@ -99,7 +99,9 @@ export function DaySchedule(props: Props) {
         </label>
       </div>
 
-      <TabsContent key={activeKey} value={activeKey} className="mt-0 px-5 md:px-8">
+      <TabsContent value={activeKey} className="mt-0 px-5 md:px-8">
+        {/* A new day fades in. The key restarts the fade. */}
+        <div key={activeKey} className="content-in">
         <h2 className="sr-only">{activeDay.dayLabel}</h2>
         {blocks.length === 0 ? (
           <StateMessage
@@ -137,6 +139,7 @@ export function DaySchedule(props: Props) {
             </div>
           ))
         )}
+      </div>
       </TabsContent>
     </Tabs>
   )

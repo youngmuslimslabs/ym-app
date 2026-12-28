@@ -1,11 +1,11 @@
 'use client'
 
-import { Tip } from '@/components/ui/tooltip'
 import { useEffect, useRef } from 'react'
 import { Search, X } from 'lucide-react'
 import { usePostHog } from 'posthog-js/react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 interface PeopleSearchProps {
@@ -67,7 +67,7 @@ export function PeopleSearch({
           tabIndex={value ? 0 : -1}
         >
           <X className="h-3.5 w-3.5" />
-          <span className="sr-only">Clear search</span>
+          <span className="sr-only">Clear the search</span>
         </Button>
       </Tip>
     </div>

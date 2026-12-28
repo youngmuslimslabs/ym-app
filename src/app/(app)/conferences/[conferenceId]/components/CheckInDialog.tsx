@@ -31,11 +31,14 @@ export function CheckInDialog({
   const [code, setCode] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const wasPending = useRef(false)
+  const sent = useRef(false)
 
   // A code that the server refused: the field shakes one time.
   useEffect(() => {
-    const failed = wasPending.current && !pending && Boolean(error)
+    // `pending` is shared with sign-up, so only a check-in from this form counts.
+    const failed = wasPending.current && !pending && Boolean(error) && sent.current
     wasPending.current = pending
+    if (!pending) sent.current = false
     const input = inputRef.current
     if (!failed || !input) return
     input.classList.remove('field-shake')
@@ -45,7 +48,10 @@ export function CheckInDialog({
 
   const submit = () => {
     const trimmed = code.trim()
-    if (trimmed && !pending) void onSubmit(trimmed)
+    if (trimmed && !pending) {
+      sent.current = true
+      void onSubmit(trimmed)
+    }
   }
 
   if (alreadyCheckedIn) {

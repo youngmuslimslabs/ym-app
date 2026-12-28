@@ -86,12 +86,19 @@ export function ExpandableCard({
   /** The row fades with a small move, then the rows below close the gap. */
   const leave = async () => {
     const row = rowRef.current
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // No motion with "Reduce motion", or where the browser cannot say.
+    const still =
+      typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!row || still) return
-    row.classList.add('row-leave')
+    // The question fades out first, so the row is in view when it leaves.
+    await wait(150)
+    // Out of reach while it leaves. The state is in `data-row`, not in a
+    // class: React owns `className` and would drop a class on a new render.
+    row.inert = true
+    row.dataset.row = 'leave'
     await wait(150)
     row.style.height = `${row.offsetHeight}px`
-    row.classList.add('row-collapse')
+    row.dataset.row = 'collapse'
     void row.offsetHeight
     row.style.height = '0px'
     await wait(250)
@@ -100,8 +107,9 @@ export function ExpandableCard({
   const comeBack = () => {
     const row = rowRef.current
     if (!row) return
-    row.classList.remove('row-leave', 'row-collapse')
+    delete row.dataset.row
     row.style.height = ''
+    row.inert = false
   }
 
   return (
@@ -223,7 +231,7 @@ export function ExpandableCard({
                   <Button
                     type="button"
                     variant="ghost"
-                    disabled={isSaving}
+                    disabled={isSaving || removing}
                     onClick={(e) => {
                       e.stopPropagation()
                       if (onRemoveSaved) setAsking(true)
@@ -264,7 +272,6 @@ export function ExpandableCard({
                   // question opens again, and the page shows the reason.
                   setRemoving(true)
                   setAsking(false)
-                  await wait(150)
                   await leave()
                   const ok = await onRemoveSaved()
                   setRemoving(false)

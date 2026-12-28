@@ -307,9 +307,10 @@
 .swap-icon > [data-on="false"] { opacity: 0; transform: scale(0.3); filter: blur(2px); }
 
 /* A removed row: origin. It fades with a small move, then the gap closes. */
-.row-leave { animation: rowLeave 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards; overflow: hidden; }
-.row-collapse { transition: height 250ms cubic-bezier(0.65, 0, 0.35, 1); overflow: hidden; }
-@keyframes rowLeave { to { opacity: 0; transform: translateX(-8px); } }
+[data-row] { overflow: hidden; opacity: 0; }
+[data-row="leave"] { animation: rowLeave 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+[data-row="collapse"] { transition: height 250ms cubic-bezier(0.65, 0, 0.35, 1); }
+@keyframes rowLeave { from { opacity: 1; } to { opacity: 0; transform: translateX(-8px); } }
 
 /* A wrong code: feedback. One short shake, as a head that says no. */
 .field-shake { animation: fieldShake 360ms; }
@@ -322,8 +323,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tip-in, .tab-in[data-state="active"], .content-in, .label-in, .row-leave, .field-shake,
+  .tip-in, .tip-in[data-state="closed"], .tab-in[data-state="active"], .content-in, .label-in, [data-row="leave"], .field-shake,
   .screen-in [data-rise] > * { animation: none; }
-  .tab-line-move, .swap-icon > *, .row-collapse { transition: none; }
+  .tab-line-move, .swap-icon > *, [data-row="collapse"] { transition: none; }
   .swap-icon > [data-on="false"] { transform: none; filter: none; }
 }

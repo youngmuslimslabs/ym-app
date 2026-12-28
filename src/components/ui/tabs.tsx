@@ -40,10 +40,26 @@ const TabsList = React.forwardRef<
     }
 
     place()
+    // The list and each tab are watched: a count in a label, or a late font,
+    // changes the width of a tab with no change to the width of the list.
     const resize = new ResizeObserver(place)
-    resize.observe(list)
-    const mutation = new MutationObserver(place)
-    mutation.observe(list, { attributes: true, attributeFilter: ["data-state"], subtree: true, childList: true })
+    const watch = () => {
+      resize.disconnect()
+      resize.observe(list)
+      list.querySelectorAll('[role="tab"]').forEach((tab) => resize.observe(tab))
+    }
+    watch()
+    const mutation = new MutationObserver((records) => {
+      if (records.some((record) => record.type === "childList")) watch()
+      place()
+    })
+    mutation.observe(list, {
+      attributes: true,
+      attributeFilter: ["data-state"],
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
     return () => {
       resize.disconnect()
       mutation.disconnect()

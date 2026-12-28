@@ -1,6 +1,5 @@
 'use client'
 
-import { Tip } from '@/components/ui/tooltip'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -31,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tip } from '@/components/ui/tooltip'
 import {
   Dialog,
   DialogContent,
@@ -380,7 +380,7 @@ function ViewMode({
                     className="absolute right-0.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <Icon icon={X} />
-                    <span className="sr-only">Clear search</span>
+                    <span className="sr-only">Clear the search</span>
                   </Button>
                 </Tip>
               )}

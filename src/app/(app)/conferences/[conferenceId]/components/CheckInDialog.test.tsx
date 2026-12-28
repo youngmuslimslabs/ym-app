@@ -187,14 +187,23 @@ describe('CheckInDialog', () => {
     })
   })
   describe('a code that the server refused', () => {
-    it('shakes the field one time, when the request ends with an error', () => {
+    it('shakes the field one time, when its own request ends with an error', async () => {
       const props = { alreadyCheckedIn: false, onSubmit: async () => {} }
       const { rerender } = render(<CheckInDialog {...props} pending={false} error={null} />)
       const input = screen.getByLabelText('Check-in code')
-      expect(input).not.toHaveClass('field-shake')
+      await userEvent.type(input, 'ABC')
+      await userEvent.click(screen.getByRole('button', { name: 'Check in' }))
       rerender(<CheckInDialog {...props} pending error={null} />)
       rerender(<CheckInDialog {...props} pending={false} error="Wrong code" />)
       expect(input).toHaveClass('field-shake')
+    })
+
+    it('does not shake when a different request ends', () => {
+      const props = { alreadyCheckedIn: false, onSubmit: async () => {} }
+      const { rerender } = render(<CheckInDialog {...props} pending={false} error="Wrong code" />)
+      rerender(<CheckInDialog {...props} pending error="Wrong code" />)
+      rerender(<CheckInDialog {...props} pending={false} error="Wrong code" />)
+      expect(screen.getByLabelText('Check-in code')).not.toHaveClass('field-shake')
     })
 
     it('does not shake for an error that was there when the form opened', () => {

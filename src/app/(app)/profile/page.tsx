@@ -315,6 +315,7 @@ export default function ProfilePage() {
                   onRemoveRole={removeRole}
                   entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id), onRemove: (id) => handleEntryRemove('ymRoles', id) }}
                   onEditingChange={onRolesEditing}
+                  blocked={openEditors.projects || openEditors.education}
                 />
               </div>
 
@@ -326,6 +327,7 @@ export default function ProfilePage() {
                   onRemoveProject={removeProject}
                   entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id), onRemove: (id) => handleEntryRemove('ymProjects', id) }}
                   onEditingChange={onProjectsEditing}
+                  blocked={openEditors.roles || openEditors.education}
                 />
               </div>
 
@@ -337,6 +339,7 @@ export default function ProfilePage() {
                   onRemoveEducation={removeEducation}
                   entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id), onRemove: (id) => handleEntryRemove('education', id) }}
                   onEditingChange={onEducationEditing}
+                  blocked={openEditors.roles || openEditors.projects}
                 />
               </div>
 

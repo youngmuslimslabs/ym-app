@@ -89,6 +89,8 @@ interface YMProjectsSectionProps {
   /** With it, each entry has its own Save and Cancel, and saves on its own. */
   entrySave?: EntrySave<YMProjectEntry>
   onEditingChange?: (editing: boolean) => void
+  /** True while an entry of a different section has changes that are not saved. */
+  blocked?: boolean
 }
 
 export function YMProjectsSection({
@@ -99,6 +101,7 @@ export function YMProjectsSection({
   showErrors = false,
   entrySave,
   onEditingChange,
+  blocked,
 }: YMProjectsSectionProps) {
   const { isEditable } = useProfileMode()
   const { setExpandedId, add, cardProps, hasDraft, addButtonId } = useEntryEditing({
@@ -107,6 +110,7 @@ export function YMProjectsSection({
     canSave: projectSavable,
     entrySave,
     onEditingChange,
+  blocked,
   })
 
   // When errors are revealed, open the first incomplete entry so the error shows.

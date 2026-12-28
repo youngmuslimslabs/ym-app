@@ -31,19 +31,18 @@ describe('HomeHeader', () => {
     render(<HomeHeader conference={conference} neighborNetName="Cinco Ranch" subregionName="Katy" roles={[]} />)
     expect(screen.getByRole('heading', { level: 1, name: 'YM Annual Conference 2026' })).toBeInTheDocument()
     expect(screen.getByText('April 30 – May 2')).toBeInTheDocument()
-    expect(screen.getByText('Your next conference')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View the schedule' })).toHaveAttribute('href', '/conferences/conf-123')
   })
 
   it('says "Live now" while the conference is in progress', () => {
     render(<HomeHeader conference={{ ...conference, isLive: true }} neighborNetName={null} subregionName={null} roles={[]} />)
-    expect(screen.getByText('Live now')).toBeInTheDocument()
+    expect(screen.getByText(/Live now/)).toBeInTheDocument()
   })
 
   it('leads with the NeighborNet when there is no conference', () => {
     render(<HomeHeader conference={null} neighborNetName="Cinco Ranch" subregionName="Katy" roles={['Core Team Member']} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Cinco Ranch' })).toBeInTheDocument()
-    expect(screen.getByText('Katy')).toBeInTheDocument()
+    expect(screen.getByText('NeighborNet in Katy')).toBeInTheDocument()
     expect(screen.getByText('Core Team Member')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
   })
@@ -51,7 +50,7 @@ describe('HomeHeader', () => {
   it('shows the subregion for a member placed at subregion level', () => {
     render(<HomeHeader conference={null} neighborNetName={null} subregionName="Katy" roles={[]} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Katy' })).toBeInTheDocument()
-    expect(screen.getByText('Your subregion')).toBeInTheDocument()
+    expect(screen.getByText('Your subregion. No NeighborNet yet.')).toBeInTheDocument()
   })
 
   it('says so when the member has no NeighborNet and no subregion', () => {

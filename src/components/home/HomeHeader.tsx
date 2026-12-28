@@ -40,19 +40,25 @@ export interface HomeHeaderProps {
 export function HomeHeader({ conference, neighborNetName, subregionName, roles }: HomeHeaderProps) {
   const place = neighborNetName ?? subregionName
   const roleLine = roles.join(', ')
+  // The line under the heading says what the name is. No label above the heading.
+  const placeLine = neighborNetName
+    ? subregionName
+      ? `NeighborNet in ${subregionName}`
+      : 'Your NeighborNet'
+    : subregionName
+      ? 'Your subregion. No NeighborNet yet.'
+      : null
 
   return (
     <header className="bg-foreground px-5 pb-8 pt-6 text-background md:px-8 md:pb-10 md:pt-8">
       <div className="mx-auto max-w-3xl">
         {conference ? (
           <>
-            <p className="font-semibold text-background/80">
-              {conference.isLive ? 'Live now' : 'Your next conference'}
-            </p>
-            <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
+            <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
               {conference.name}
             </h1>
             <p className="mt-2 text-background/80">
+              {conference.isLive && <span className="font-semibold text-background">Live now, </span>}
               {formatConferenceDateRange(conference.startDate, conference.endDate)}
             </p>
             <Button
@@ -65,13 +71,10 @@ export function HomeHeader({ conference, neighborNetName, subregionName, roles }
           </>
         ) : (
           <>
-            <p className="font-semibold text-background/80">
-              {neighborNetName ? 'Your NeighborNet' : subregionName ? 'Your subregion' : 'Your place in YM'}
-            </p>
-            <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
+            <h1 className="text-[28px] font-bold leading-tight tracking-tight md:text-[32px]">
               {place ?? 'No NeighborNet yet'}
             </h1>
-            {neighborNetName && subregionName && <p className="mt-2 text-background/80">{subregionName}</p>}
+            {placeLine && <p className="mt-2 text-background/80">{placeLine}</p>}
             {roleLine && <p className="mt-2 text-background/80">{roleLine}</p>}
           </>
         )}

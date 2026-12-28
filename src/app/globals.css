@@ -148,19 +148,19 @@
 /* Under the straight edge of the header: the shapes, mirrored and blurred, so
    their light falls on the page in the right place and colour. The outer box
    is the box of the header, moved down by its own height; it clips at the
-   edge and fades the light out in 44px, so the light stays in the space above
+   edge and fades the light out in 52px, so the light stays in the space above
    the content and never covers text. The inner box is turned over. No motion. */
 .hs-reflect {
   position: absolute; inset: 0; pointer-events: none; overflow: hidden;
   transform: translateY(100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 0.45) 14px, rgb(0 0 0 / 0.12) 30px, transparent 44px);
-  mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 0.45) 14px, rgb(0 0 0 / 0.12) 30px, transparent 44px);
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7) 0, rgb(0 0 0 / 0.38) 10px, rgb(0 0 0 / 0.14) 26px, rgb(0 0 0 / 0.04) 40px, transparent 52px);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7) 0, rgb(0 0 0 / 0.38) 10px, rgb(0 0 0 / 0.14) 26px, rgb(0 0 0 / 0.04) 40px, transparent 52px);
 }
 .hs-reflect > div {
   position: absolute; inset: 0;
   transform: scaleY(-1);
-  filter: blur(16px) saturate(1.35);
-  opacity: 0.9;
+  filter: blur(30px) saturate(1.2);
+  opacity: 0.5;
 }
 .hs-still * { animation: none !important; transition: none !important; }
 /* The deep navy light makes the reflection look dirty on a light page. */

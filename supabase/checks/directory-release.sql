@@ -1,4 +1,5 @@
 -- Run in a fresh PostgreSQL 17 connection. Catalog only. No member rows.
+-- A pass covers selected catalog rules only. It cannot verify all API access.
 -- This contract matches the policies through 00026. Review intentional
 -- changes (including the separate role approval work) before updating it.
 BEGIN READ ONLY;
@@ -15,6 +16,38 @@ DECLARE
   own_role constant text := $policy$((user_id = public.get_current_user_id()) AND (NOT (EXISTS ( SELECT 1 FROM public.role_types rt WHERE ((rt.id = role_assignments.role_type_id) AND (rt.category = 'system'::public.role_category))))))$policy$;
   drift text;
 BEGIN
+  IF current_setting('server_version_num')::int / 10000 <> 17 THEN
+    RAISE EXCEPTION 'Validate directory checks on this PostgreSQL major version before release';
+  END IF;
+
+  -- Follow view dependencies, including chains through other schemas.
+  IF EXISTS (
+    WITH RECURSIVE related(id) AS (
+      SELECT oid FROM pg_class WHERE relnamespace = 'public'::regnamespace
+        AND relname IN ('users','memberships','user_projects','role_assignments','role_types')
+      UNION
+      SELECT r.ev_class FROM related t
+        JOIN pg_depend d ON d.refclassid = 'pg_class'::regclass AND d.refobjid = t.id
+          AND d.classid = 'pg_rewrite'::regclass
+        JOIN pg_rewrite r ON r.oid = d.objid AND r.rulename = '_RETURN'
+    )
+    SELECT FROM related JOIN pg_class c ON c.oid = related.id
+      WHERE c.relnamespace = 'public'::regnamespace
+        AND (c.relkind = 'm' OR (c.relkind = 'v' AND NOT EXISTS (
+          SELECT FROM pg_options_to_table(c.reloptions)
+            WHERE option_name = 'security_invoker' AND lower(option_value) IN ('true','on','yes','1')
+        )))
+  ) THEN RAISE EXCEPTION 'Review directory view ownership and invoker settings'; END IF;
+
+  -- Only the four existing signatures may execute with owner privileges for anon.
+  IF EXISTS (
+    SELECT FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+      AND p.prosecdef AND has_function_privilege('anon', p.oid, 'EXECUTE')
+      AND p.oid NOT IN ('public.get_current_user_id()'::regprocedure,
+        'public.is_event_admin(uuid)'::regprocedure, 'public.is_authenticated()'::regprocedure,
+        'public.link_auth_to_user()'::regprocedure)
+  ) THEN RAISE EXCEPTION 'Review anonymous access to owner functions'; END IF;
+
   IF EXISTS (SELECT FROM pg_roles WHERE rolname IN ('anon','authenticated') AND (rolsuper OR rolbypassrls)) THEN
     RAISE EXCEPTION 'Browser role bypasses row security';
   END IF;

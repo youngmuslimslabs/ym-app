@@ -1,9 +1,9 @@
+import { conferenceRows } from '@/lib/supabase/queries/conference-rows'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUserRow } from '@/lib/supabase/current-user'
 import type {
   Conference,
   ScheduleView,
-  Session,
 } from './types'
 
 const SESSION_COLUMNS =
@@ -24,23 +24,17 @@ export async function getConferenceScheduleData(
   // The user lookup, conference and sessions are independent — run them
   // together. RLS returns zero conference/session rows if the user isn't
   // invited, so nothing leaks by not waiting on the user row first.
-  const [userRow, conferenceRes, sessionsRes] = await Promise.all([
+  const [userRow, conferenceRes, sessions] = await Promise.all([
     getCurrentUserRow(),
     supabase.from('conferences').select('*').eq('id', conferenceId).maybeSingle(),
-    // All sessions for this conference (excluding check_in_code)
-    supabase
-      .from('sessions')
-      .select(SESSION_COLUMNS)
-      .eq('conference_id', conferenceId)
-      .order('start_at', { ascending: true }),
+    conferenceRows(supabase.from('sessions')
+      .select(SESSION_COLUMNS, { count: 'exact' }).eq('conference_id', conferenceId)
+      .order('start_at').order('id')),
   ])
-  if (!userRow) return null
+  if (conferenceRes.error) throw new Error('Could not load conference')
+  if (!userRow || !conferenceRes.data) return null
   const currentUserId = userRow.id
-
-  if (conferenceRes.error || !conferenceRes.data) return null
   const conference = conferenceRes.data as Conference
-
-  const sessions = (sessionsRes.data ?? []) as Session[]
   const sessionIds = sessions.map((s) => s.id)
 
   if (sessionIds.length === 0) {
@@ -55,43 +49,29 @@ export async function getConferenceScheduleData(
     }
   }
 
-  // All signups for these sessions (so we can count seats per session).
-  // RLS allows attendees to see signups for sessions in their conferences.
-  const [signupsRes, myCheckInsRes, myFeedbackRes] = await Promise.all([
-    supabase
-      .from('session_signups')
-      .select('session_id, user_id')
-      .in('session_id', sessionIds),
-    supabase
-      .from('session_check_ins')
-      .select('session_id')
-      .in('session_id', sessionIds)
-      .eq('user_id', currentUserId),
-    supabase
-      .from('session_feedback')
-      .select('session_id, rating, comment')
-      .in('session_id', sessionIds)
-      .eq('user_id', currentUserId),
+  // Count seats without fetching other attendees' identities. Resolve the
+  // current member's reservations separately, even on large schedules.
+  const [signups, mine, checkIns, feedback] = await Promise.all([
+    conferenceRows(supabase.from('session_signups')
+      .select('session_id', { count: 'exact' }).in('session_id', sessionIds).order('id')),
+    conferenceRows(supabase.from('session_signups')
+      .select('session_id', { count: 'exact' }).in('session_id', sessionIds)
+      .eq('user_id', currentUserId).order('id')),
+    conferenceRows(supabase.from('session_check_ins')
+      .select('session_id', { count: 'exact' }).in('session_id', sessionIds)
+      .eq('user_id', currentUserId).order('id')),
+    conferenceRows(supabase.from('session_feedback')
+      .select('session_id, rating, comment', { count: 'exact' }).in('session_id', sessionIds)
+      .eq('user_id', currentUserId).order('id')),
   ])
-
-  const allSignups = (signupsRes.data ?? []) as { session_id: string; user_id: string }[]
   const signupCounts: Record<string, number> = {}
-  const mySignupSessionIds = new Set<string>()
-  for (const s of allSignups) {
-    signupCounts[s.session_id] = (signupCounts[s.session_id] ?? 0) + 1
-    if (s.user_id === currentUserId) mySignupSessionIds.add(s.session_id)
+  for (const row of signups) {
+    signupCounts[row.session_id] = (signupCounts[row.session_id] ?? 0) + 1
   }
-
-  const myCheckInSessionIds = new Set<string>(
-    ((myCheckInsRes.data ?? []) as { session_id: string }[]).map((c) => c.session_id)
-  )
-
+  const mySignupSessionIds = new Set(mine.map(row => row.session_id))
+  const myCheckInSessionIds = new Set(checkIns.map(row => row.session_id))
   const myFeedback: ScheduleView['myFeedback'] = {}
-  for (const f of (myFeedbackRes.data ?? []) as {
-    session_id: string
-    rating: number
-    comment: string | null
-  }[]) {
+  for (const f of feedback) {
     myFeedback[f.session_id] = { rating: f.rating, comment: f.comment }
   }
 

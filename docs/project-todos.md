@@ -49,10 +49,12 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | R1 | **Role work**: waiting and verified labels, highest verified role first on People and the person page, the role request screens, onboarding step 3. | Blocked on #123 (verified roles). |
 | R2 | **Test on real phones**, signed in, as a member and as an admin. A real sign-up, check-in, leave with Undo and a rating on a test conference. | Not done. Checks so far: Chrome at phone width, read only, and one Codex review with a fake sign-in. |
 | R3 | Motion and tooltip pass. | Not started. |
+| R3a | Protect sign-ups when another tab changes a conflict. | 00033 compares the exact confirmation and preserves checked-in bookings. Tested locally. Pending release. |
 | R4 | `ScheduleContent` (sign-up, leave, Undo, result state) has no test file of its own. | Open. |
 | R5 | Member location after onboarding: `/profile` has no subregion or NeighborNet field, so a wrong pick needs a database edit. | Open. Checked: the profile page holds the ids only as form state. |
 | R6 | Home: "Finish your profile, n of 4 parts", and the NeighborNet member count and meeting time. | Left out of #151. The first costs four queries for each load. The database has no meeting time. |
 | R7 | Tablet width (768): the phone layout stretches. Proposal: limit the content to about 640 px. | Deferred by the owner. |
+| R7a | Failed conference reads must stop actions and offer a retry. | Added read guards and paged counts. Local Chrome verified retry at phone and desktop widths with synthetic responses. |
 | R8 | Speed decisions: asymmetric JWT signing keys, the per-row check in the RLS policies, server-side People search, the Netlify region. | Owner decisions after #148. |
 | R9 | People still loads the full directory (in two parts). Server-side search and pages are not built. | Partly done in #148: only the needed columns, first 20 members first. |
 | R10 | A stale profile tab could delete newer projects or roles. | Fix on feature/profile-stale-saves. Check row versions and save only changed rows. Refresh old tabs after deployment. |

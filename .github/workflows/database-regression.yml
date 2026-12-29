@@ -26,3 +26,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Replay migrations and test direct database permissions
         run: bash scripts/platform/test-database.sh
+      - name: Check simultaneous signup replacement and check-in
+        run: bash supabase/tests/swap-race.sh

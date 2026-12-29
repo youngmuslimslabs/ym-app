@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
+import { conferenceRows } from '@/lib/supabase/queries/conference-rows'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUserRow } from '@/lib/supabase/current-user'
 import type { AdminConferenceRow } from './types'
@@ -40,26 +41,17 @@ export async function requireAdmin(): Promise<string> {
 
 export async function getAdminConferenceList(): Promise<AdminConferenceRow[]> {
   const supabase = await createClient()
-  // RLS for conferences allows admins full SELECT, so this returns all rows.
-  // We hand-count attendees because PostgREST's count modifier on a join
-  // requires extra round-trips. One pass through conference_attendees gives
-  // us a Map<conference_id, count> for free.
-  const { data: confRows, error: confErr } = await supabase
-    .from('conferences')
-    .select('id, name, tagline, location, start_date, end_date, status')
-    .order('start_date', { ascending: false })
-  if (confErr || !confRows) return []
-
-  const { data: attendeeRows } = await supabase
-    .from('conference_attendees')
-    .select('conference_id')
+  const [conferences, attendees] = await Promise.all([
+    conferenceRows(supabase.from('conferences')
+      .select('id, name, tagline, location, start_date, end_date, status', { count: 'exact' })
+      .order('start_date', { ascending: false }).order('id')),
+    conferenceRows(supabase.from('conference_attendees')
+      .select('conference_id', { count: 'exact' }).order('id')),
+  ])
   const counts: Record<string, number> = {}
-  for (const r of (attendeeRows ?? []) as { conference_id: string }[]) {
-    counts[r.conference_id] = (counts[r.conference_id] ?? 0) + 1
+  for (const row of attendees) {
+    counts[row.conference_id] = (counts[row.conference_id] ?? 0) + 1
   }
 
-  return (confRows as AdminConferenceRow[]).map((c) => ({
-    ...c,
-    invitedCount: counts[c.id] ?? 0,
-  }))
+  return conferences.map(c => ({ ...c, invitedCount: counts[c.id] ?? 0 }))
 }

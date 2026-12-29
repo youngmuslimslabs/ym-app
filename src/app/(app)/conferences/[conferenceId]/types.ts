@@ -64,6 +64,7 @@ export interface SignupResult {
   success: boolean
   error?: string
   replaced_session_ids?: string[]
+  conflict_ids?: string[]
 }
 
 export interface CheckInResult {

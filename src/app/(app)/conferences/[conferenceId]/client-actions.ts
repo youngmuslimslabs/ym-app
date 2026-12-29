@@ -8,9 +8,10 @@
 import { createClient } from '@/lib/supabase/client'
 import type { CheckInResult, FeedbackResult, SignupResult } from './types'
 
-export async function signupForSession(sessionId: string): Promise<SignupResult> {
+export async function signupForSession(sessionId: string, confirmedIds: string[] = []): Promise<SignupResult> {
   const supabase = createClient()
-  const { data, error } = await supabase.rpc('signup_for_session', {
+  const { data, error } = await supabase.rpc('confirm_session_signup', {
+    p_confirmed_ids: confirmedIds,
     p_session_id: sessionId,
   })
   if (error) {

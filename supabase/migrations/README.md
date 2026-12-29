@@ -54,3 +54,18 @@ any error), then reset `supabase_migrations.schema_migrations` to a single row.
 > errors — a clean replay), migration ledger reset to this single baseline, and
 > `src/types/database.types.ts` regenerated (`bunx tsc --noEmit` clean). A
 > `pg_dump` backup was taken first.
+
+## Profile release and future role writes
+
+Deploy the versioned profile client from #158 first. Verify a save with an authorized test account.
+Apply 00032 immediately after that check. During the gap, old tabs can still write.
+After 00032, old profile tabs must reload. Confirm the legacy request returns 409.
+
+For onboarded members, each direct profile edit and each own role or project mutation
+must request the returned row. Use an explicit owner, ID and version for existing entries.
+Select the resulting updated_at and check for a missing row. The return preference only
+identifies compatible clients. RLS and the version predicate still protect the write.
+
+Before #123 ships, reconcile its profile changes with #158. Review requestMyRole and
+saveRoleAssignments with 00027, 00028 and 00032. Verify role requests, edits and removals
+as an onboarded member. Keep the legacy guard in place.

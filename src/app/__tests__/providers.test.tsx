@@ -30,6 +30,13 @@ describe('PHProvider', () => {
       expect.any(String),
       expect.objectContaining({
         capture_pageview: false,
+        before_send: expect.any(Function),
+        autocapture: false,
+        disable_session_recording: true,
+        capture_performance: false,
+        save_referrer: false,
+        save_campaign_params: false,
+        advanced_disable_flags: true,
         person_profiles: 'identified_only',
       })
     )

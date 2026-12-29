@@ -1,3 +1,4 @@
+import { analyticsPath, isTelemetryId, serverException } from './src/lib/posthog/privacy'
 import { logs } from '@opentelemetry/api-logs'
 
 export function register() {
@@ -22,19 +23,18 @@ export const onRequestError = async (
   }
 ) => {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { getPostHogServer } = await import('./src/lib/posthog/server')
-    const posthog = getPostHogServer()
-
-    const rawSession = request.headers['x-posthog-session-id']
-    const rawDistinct = request.headers['x-posthog-distinct-id']
-    const sessionId = Array.isArray(rawSession) ? rawSession[0] : rawSession
-    const distinctId = Array.isArray(rawDistinct) ? rawDistinct[0] : rawDistinct
-
-    await posthog.captureExceptionImmediate(err, distinctId ?? 'server', {
-      ...(sessionId ? { $session_id: sessionId } : {}),
-      $current_url: request.path,
-      route_path: context.routePath,
-      route_type: context.routeType,
-    })
+    try {
+      const { getPostHogServer } = await import('./src/lib/posthog/server')
+      const session = request.headers['x-posthog-session-id']
+      const distinct = request.headers['x-posthog-distinct-id']
+      const safe = serverException(err)
+      const route = context.routePath.replace(/^\/\(app\)/, '').replace(/\/page$/, '') || '/'
+      await getPostHogServer().captureExceptionImmediate(safe, isTelemetryId(distinct) ? distinct : 'server', {
+        ...(isTelemetryId(session) && { $session_id: session }),
+        $current_url: analyticsPath(request.path),
+        route_path: analyticsPath(route),
+        route_type: context.routeType,
+      })
+    } catch { /* Telemetry must not mask the original exception. */ }
   }
 }

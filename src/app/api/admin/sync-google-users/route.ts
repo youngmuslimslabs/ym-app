@@ -86,7 +86,7 @@ export async function POST() {
         distinctId: triggeredByUserId,
         event: 'admin_google_sync_failed',
         properties: {
-          error_message: message,
+          error_status: status,
           step,
         },
       })

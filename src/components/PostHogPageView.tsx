@@ -1,20 +1,18 @@
 'use client'
 
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { usePostHog } from 'posthog-js/react'
 import { useEffect } from 'react'
+import { analyticsPath } from '@/lib/posthog/privacy'
 
 export function PostHogPageView() {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const posthog = usePostHog()
 
   useEffect(() => {
     if (!posthog) return
-    const params = searchParams.toString()
-    const url = window.origin + pathname + (params ? `?${params}` : '')
-    posthog.capture('$pageview', { $current_url: url })
-  }, [pathname, searchParams, posthog])
+    posthog.capture('$pageview', { $current_url: window.origin + analyticsPath(pathname) })
+  }, [pathname, posthog])
 
   return null
 }

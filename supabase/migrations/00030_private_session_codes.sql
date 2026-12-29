@@ -1,5 +1,5 @@
--- Apply the admin read function before switching the editor. Revoke the
--- legacy read path in the same transaction. No code values are copied.
+-- Phase 1. Install the restricted RPC, then deploy the editor before 00031.
+-- Codes remain readable through the old path until phase 2 completes.
 BEGIN;
 
 CREATE FUNCTION public.admin_conference_sessions(p_conference_id uuid)
@@ -24,11 +24,4 @@ $$;
 REVOKE ALL ON FUNCTION public.admin_conference_sessions(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_conference_sessions(uuid) TO authenticated;
 
--- Row policies still decide which sessions are visible. Explicit column
--- grants prevent both full-row reads and predicates on the secret column.
-REVOKE SELECT ON public.sessions FROM PUBLIC, anon, authenticated;
-REVOKE SELECT (check_in_code) ON public.sessions FROM PUBLIC, anon, authenticated;
-GRANT SELECT (id, conference_id, start_at, end_at, title, description, speaker,
-              room, is_break, capacity, created_at, updated_at)
-  ON public.sessions TO authenticated;
 COMMIT;

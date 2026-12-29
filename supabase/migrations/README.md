@@ -1,5 +1,16 @@
 # Database Migrations
 
+## Session code rollout
+
+1. Install the admin function in 00030 after verifying 00026.
+2. Deploy the matching editor and confirm an event admin can read and edit a session.
+3. Apply 00031 promptly. Until this step, the legacy table grant still exposes codes.
+4. Check an attendee schedule and the admin editor. Run the permission tests on an isolated database.
+
+Grant each new public schedule column by name to authenticated readers.
+Never grant table-wide SELECT on sessions. It would expose check-in codes.
+For recovery, keep the column grants and restore the matching editor and admin function together.
+
 ## Layout
 
 - **`00001_initial_schema.sql`** — the entire database structure (enums, tables,

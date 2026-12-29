@@ -32,7 +32,7 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 
 | # | Item | State on 2026-12-28 |
 |---|---|---|
-| S1 | Keep session codes private. | Migration 00030 and the admin editor use a restricted read function. Tested locally. Pending review and coordinated rollout. |
+| S1 | Keep session codes private. | 00030 adds the admin function. Deploy the editor before 00031 restricts column reads. Tested locally. Pending review and coordinated rollout. |
 | S2 | **Apply migration `00026_security_audit_guards.sql`** (#82): only linked members read the directory, a member cannot rebind their own login, a holder cannot delete or retag a system role, no anonymous RPC calls. | Written, **not applied**. Needs the owner's approval and a backup. This also closes the old item "role_assignments DELETE policy". |
 | S3 | Confirm which migrations are applied to production (`00002`, `00003`, `00021` to `00025`). PR #122 records `00002` as applied. | Not checked against the database. |
 | S4 | Rotate the Supabase database password and personal access token (exposed in an old session). | Not checked. Owner task. |

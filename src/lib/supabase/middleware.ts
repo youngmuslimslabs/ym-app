@@ -99,14 +99,12 @@ export async function updateSession(request: NextRequest) {
                         event: 'middleware_auth_error',
                         properties: {
                             error_status: getUserError.status,
-                            error_message: getUserError.message,
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
                     logger.error('middleware_auth_error', {
                         attrs: {
                             error_status: getUserError.status,
-                            error_message: getUserError.message,
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
@@ -147,18 +145,17 @@ export async function updateSession(request: NextRequest) {
             // Sign out the user if they are from the wrong domain
             try {
                 await supabase.auth.signOut()
-            } catch (signOutError) {
+            } catch {
                 // Capture sign out error but continue with redirect
                 try {
-                    const errMsg = signOutError instanceof Error ? signOutError.message : String(signOutError)
                     getPostHogServer().capture({
                         distinctId: user.id,
                         event: 'middleware_domain_signout_failed',
-                        properties: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
+                        properties: { path: analyticsPath(request.nextUrl.pathname) },
                     })
                     logger.error('middleware_domain_signout_failed', {
                         distinctId: user.id,
-                        attrs: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
+                        attrs: { path: analyticsPath(request.nextUrl.pathname) },
                     })
                 } catch { /* observability must not affect request path */ }
             }
@@ -227,7 +224,6 @@ export async function updateSession(request: NextRequest) {
                         event: 'middleware_onboarding_query_error',
                         properties: {
                             error_code: queryError.code,
-                            error_message: queryError.message,
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
@@ -235,7 +231,6 @@ export async function updateSession(request: NextRequest) {
                         distinctId: user.id,
                         attrs: {
                             error_code: queryError.code,
-                            error_message: queryError.message,
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
@@ -257,17 +252,16 @@ export async function updateSession(request: NextRequest) {
                 return NextResponse.redirect(url)
             }
         }
-    } catch (error) {
+    } catch {
         // Catch any unexpected errors in middleware
         try {
-            const errMsg = error instanceof Error ? error.message : String(error)
             getPostHogServer().capture({
                 distinctId: 'middleware',
                 event: 'middleware_unexpected_error',
-                properties: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
+                properties: { path: analyticsPath(request.nextUrl.pathname) },
             })
             logger.error('middleware_unexpected_error', {
-                attrs: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
+                attrs: { path: analyticsPath(request.nextUrl.pathname) },
             })
         } catch { /* observability must not affect request path */ }
 

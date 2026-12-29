@@ -26,10 +26,21 @@ const fields = new Set([
   'has_query', 'query_length', 'step', 'trigger', 'view_mode', 'visible_count',
 ])
 
+const reasons = new Set(['profile_revision_conflict', 'profile_multiple_rows', 'save_profile_failed'])
+const errorClasses = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AbortError'])
+
+export function errorClass(name: unknown) {
+  return typeof name === 'string' && errorClasses.has(name) ? name : 'Error'
+}
+
+export function isTelemetryId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+}
+
 // Exception messages and source context can contain the full request. Keep
 // only the error class and positions in built scripts for diagnostics.
 function exceptionDetails(exception: Properties) {
-  const type = /^[a-zA-Z]+Error$/.test(exception?.type) ? exception.type : 'Error'
+  const type = errorClass(exception?.type)
   const frames = exception?.stacktrace?.frames
   return {
     type, value: type,
@@ -37,11 +48,16 @@ function exceptionDetails(exception: Properties) {
       type: 'raw',
       frames: Array.isArray(frames) ? frames.flatMap(frame => {
         const file = typeof frame?.filename === 'string'
-          ? frame.filename.split(/[?#]/, 1)[0].match(/\/_next\/static\/chunks\/[\w./%[\]()-]+\.js$/)
+          ? frame.filename.split(/[?#]/, 1)[0].match(/\/_next\/static\/chunks\/[\w./%[\]()~@-]+\.js$/)
           : null
         if (!file) return []
         return [{
-          filename: file[0],
+          filename: window.origin + file[0],
+          platform: 'web:javascript',
+          function: typeof frame.function === 'string' && /^[\w.$ <>-]{1,160}$/.test(frame.function)
+            ? frame.function : '?',
+          in_app: frame.in_app === true,
+          ...(isTelemetryId(frame.chunk_id) && { chunk_id: frame.chunk_id }),
           lineno: Number(frame.lineno) || 0,
           colno: Number(frame.colno) || 0,
         }]
@@ -61,6 +77,8 @@ export const privateEvent: BeforeSendFn = event => {
       properties[key] = value
     }
   }
+  const reason = event.properties.error_code ?? event.properties.error ?? event.properties.error_message
+  if (reason != null) properties.error_code = reasons.has(reason) ? reason : 'other'
   const exceptions = event.properties.$exception_list
   if (event.event === '$exception' && Array.isArray(exceptions)) {
     properties.$exception_list = exceptions.map(exceptionDetails)

@@ -1077,7 +1077,7 @@ function Stat({
   return (
     <div>
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 font-display text-2xl leading-none tabular-nums">
+      <div className="mt-1 font-sans text-2xl font-semibold leading-none tabular-nums">
         {value}
         {hint && (
           <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">

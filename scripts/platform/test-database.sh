@@ -11,5 +11,6 @@ psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/boots
 for task_migration in supabase/migrations/*.sql; do
   psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$task_migration"
 done
+psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/legacy-profile.sql
 psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 psql -X --dbname="$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/security.sql

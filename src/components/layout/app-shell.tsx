@@ -34,23 +34,23 @@ function PhoneTopRow({ overlay }: { overlay: boolean }) {
   const onProfile = pathname.replace(/\/$/, '') === '/profile'
 
   return (
-    // pt-safe adds padding for the iOS notch in PWA standalone mode.
+    // Keep equal space above and below the tap target, below the iOS safe area.
     // On a screen with the large dark header (Home, a schedule), the row sits
     // inside that header: no background, light text. `:has()` finds the header,
     // so a loading or error state of the same address keeps the plain row.
     <header
       className={cn(
-        'flex shrink-0 items-end justify-between border-b px-5 pb-2 pt-safe md:hidden',
+        'flex shrink-0 items-center justify-between border-b px-5 pb-1 pt-[calc(env(safe-area-inset-top,0px)+0.25rem)] md:hidden',
         overlay &&
           'group-has-[[data-dark-header]]/inset:absolute group-has-[[data-dark-header]]/inset:inset-x-0 group-has-[[data-dark-header]]/inset:top-0 group-has-[[data-dark-header]]/inset:z-10 group-has-[[data-dark-header]]/inset:border-transparent group-has-[[data-dark-header]]/inset:text-background',
       )}
     >
-      <YMWordmark className="mb-3 h-4 w-auto" />
+      <YMWordmark className="h-4 w-auto" />
       <Link
         href="/profile"
         aria-label="Your profile"
         aria-current={onProfile ? 'page' : undefined}
-        className="flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="-mr-1.5 flex size-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MemberAvatar
           name={name}

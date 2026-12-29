@@ -63,4 +63,56 @@ ALTER POLICY "Update own feedback" ON public.session_feedback
     )
   );
 
+-- Wait for in-flight check-ins before reading attendance history. Each
+-- following statement gets a fresh snapshot under READ COMMITTED.
+CREATE OR REPLACE FUNCTION public.remove_attendee(p_conference_id uuid, p_user_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+BEGIN
+  IF NOT public.is_event_admin(public.get_current_user_id()) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Not authorized');
+  END IF;
+
+  PERFORM 1 FROM public.conference_attendees
+    WHERE conference_id = p_conference_id AND user_id = p_user_id FOR UPDATE;
+
+  DELETE FROM public.session_feedback f USING public.sessions s
+    WHERE f.session_id = s.id AND s.conference_id = p_conference_id AND f.user_id = p_user_id;
+  DELETE FROM public.session_check_ins ci USING public.sessions s
+    WHERE ci.session_id = s.id AND s.conference_id = p_conference_id AND ci.user_id = p_user_id;
+  DELETE FROM public.session_signups r USING public.sessions s
+    WHERE r.session_id = s.id AND s.conference_id = p_conference_id AND r.user_id = p_user_id;
+  DELETE FROM public.conference_attendees
+    WHERE conference_id = p_conference_id AND user_id = p_user_id;
+  RETURN jsonb_build_object('success', true);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.cancel_signup(p_session_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE
+  v_user_id uuid := public.get_current_user_id();
+  v_end_at timestamptz;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Not authenticated');
+  END IF;
+  SELECT end_at INTO v_end_at FROM public.sessions WHERE id = p_session_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Session not found');
+  END IF;
+  IF now() >= v_end_at + interval '60 minutes' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Cannot cancel after the check-in window has closed');
+  END IF;
+
+  PERFORM 1 FROM public.session_signups
+    WHERE session_id = p_session_id AND user_id = v_user_id FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM public.session_check_ins
+             WHERE session_id = p_session_id AND user_id = v_user_id) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Cannot cancel after checking in');
+  END IF;
+  DELETE FROM public.session_signups WHERE session_id = p_session_id AND user_id = v_user_id;
+  RETURN jsonb_build_object('success', true);
+END;
+$$;
+
 COMMIT;

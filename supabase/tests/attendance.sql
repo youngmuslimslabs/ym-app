@@ -52,6 +52,8 @@ CREATE FUNCTION pg_temp.check_in(label text, code text DEFAULT 'TEST') RETURNS j
 $$;
 
 SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+SELECT pg_temp.assert(pg_temp.check_in('Live')->>'success'='false','unlinked account denied');
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 SELECT pg_temp.assert(pg_temp.check_in('Live')->>'success'='false','uninvited member denied');
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -87,5 +89,12 @@ INSERT INTO session_check_ins(session_id,user_id) VALUES(pg_temp.sid('Walk-in'),
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 INSERT INTO session_feedback(session_id,user_id,rating) VALUES(pg_temp.sid('Walk-in'),get_current_user_id(),5);
 SELECT pg_temp.assert((SELECT count(*)=2 FROM session_feedback),'organizer recorded walk-in can rate');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+UPDATE sessions SET end_at=now()+interval '1 hour' WHERE id=pg_temp.sid('Grace');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+DO $$ BEGIN
+  UPDATE session_feedback SET rating=1 WHERE session_id=pg_temp.sid('Grace');
+  RAISE EXCEPTION 'Unexpected edit before the revised end';
+EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;
 RESET ROLE;
 ROLLBACK;

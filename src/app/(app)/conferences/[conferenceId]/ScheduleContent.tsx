@@ -51,6 +51,7 @@ export function ScheduleContent({ initialView }: Props) {
   const [pendingSwap, setPendingSwap] = useState<{
     targetId: string
     conflicts: Session[]
+    undo: boolean
   } | null>(null)
 
   // Tick `now` every 60s so time-derived states (in_progress / ended) update.
@@ -95,7 +96,7 @@ export function ScheduleContent({ initialView }: Props) {
   async function handleSignup(sessionId: string, { undo = false }: { undo?: boolean } = {}) {
     const target = view.sessions.find((s) => s.id === sessionId)
     if (!target) return
-    // Mirror the swap rule in signup_for_session (00022): only signups the
+    // Mirror the swap rule in confirm_session_signup (00033): only signups the
     // user could still cancel — sign-up window open, not checked in — get
     // swapped out; everything else is attendance/no-show history and
     // survives, so don't warn about it. Uses a fresh clock, not the 60s-tick
@@ -110,7 +111,7 @@ export function ScheduleContent({ initialView }: Props) {
         getCheckInWindow(s.start_at, s.end_at, fresh).signUpOpen
     )
     if (conflicts.length > 0) {
-      setPendingSwap({ targetId: sessionId, conflicts })
+      setPendingSwap({ targetId: sessionId, conflicts, undo })
       return
     }
     await performSignup(sessionId, { undo })
@@ -123,11 +124,20 @@ export function ScheduleContent({ initialView }: Props) {
     handleSignupRef.current = handleSignup
   })
 
-  async function performSignup(sessionId: string, { undo = false }: { undo?: boolean } = {}) {
+  async function performSignup(sessionId: string, { undo, confirmedIds = [] }: { undo: boolean; confirmedIds?: string[] }) {
     setPending(true)
     setSignupError(null)
     try {
-      const result = await signupForSession(sessionId)
+      const result = await signupForSession(sessionId, confirmedIds)
+      if (!result.success && result.conflict_ids?.length) {
+        const ids = new Set(result.conflict_ids)
+        const conflicts = view.sessions.filter(s => ids.has(s.id))
+        // Never confirm a session that this tab cannot name.
+        if (conflicts.length === ids.size) {
+          setPendingSwap({ targetId: sessionId, conflicts, undo })
+          return
+        }
+      }
       if (!result.success) {
         if (undo) toast.error(result.error ?? 'Could not sign you up again')
         else {
@@ -361,10 +371,13 @@ export function ScheduleContent({ initialView }: Props) {
                 if (!pendingSwap) return
                 const targetId = pendingSwap.targetId
                 setPendingSwap(null)
-                await performSignup(targetId)
+                await performSignup(targetId, {
+                  undo: pendingSwap.undo,
+                  confirmedIds: pendingSwap.conflicts.map(s => s.id),
+                })
               }}
             >
-              {pending ? 'Signing you up' : 'Yes, replace'}
+              {pending ? 'Signing you up' : 'Replace my sign-up'}
             </Button>
           </DialogFooter>
         </DialogContent>

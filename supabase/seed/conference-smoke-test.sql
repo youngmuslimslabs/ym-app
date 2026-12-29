@@ -136,7 +136,7 @@ BEGIN
   -- Step 7: signup_for_session(session_b) — overlaps with A.
   -- Expected: {success:true, replaced_session_ids:[<session_a>]}
   -- ============================================================
-  v_result := signup_for_session(v_session_b);
+  v_result := confirm_session_signup(v_session_b, ARRAY[v_session_a]);
   IF (v_result->>'success')::boolean = true
      AND v_result->'replaced_session_ids' @> jsonb_build_array(v_session_a::text) THEN
     RAISE NOTICE '[07] PASS: %', v_result;

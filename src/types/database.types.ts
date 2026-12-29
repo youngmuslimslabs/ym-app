@@ -848,6 +848,10 @@ export type Database = {
         Args: { p_code: string; p_session_id: string }
         Returns: Json
       }
+      confirm_session_signup: {
+        Args: { p_session_id: string; p_confirmed_ids: string[] }
+        Returns: Json
+      }
       get_current_user_id: { Args: never; Returns: string }
       is_authenticated: { Args: never; Returns: boolean }
       is_event_admin: { Args: { p_user_id: string }; Returns: boolean }

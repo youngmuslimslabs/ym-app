@@ -82,3 +82,5 @@ SELECT pg_temp.assert(EXISTS(SELECT 1 FROM public.users WHERE email='updated@you
 RESET ROLE;
 ROLLBACK;
 \echo Security regression assertions passed.
+
+\ir swaps.sql

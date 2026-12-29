@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 export interface EntrySave<T extends { id: string }> {
   /** The entries as they were last saved. */
   saved: T[]
-  /** Saves the form. Resolves to true when the save was successful. */
+  /** Saves the entry. Resolves to true when the save was successful. */
   onSave: () => Promise<boolean>
   /** Puts the saved values back, or removes an entry that was never saved. */
   onRevert: (id: string) => void
@@ -41,8 +41,7 @@ const focusById = (id: string) => {
  *   saves it or cancels it. It has no header to close, so it cannot go away
  *   by accident.
  * - While a new entry is not saved, the Add button stays away.
- * - One entry is in edit at a time. An entry Save writes the whole profile,
- *   so a second entry with changes would be saved with it. An entry with
+ * - One entry is in edit at a time. An entry with
  *   changes stays open until Save or Cancel, and no other entry opens.
  */
 export function useEntryEditing<T extends { id: string }>({
@@ -58,6 +57,9 @@ export function useEntryEditing<T extends { id: string }>({
   const listId = useId()
   const addButtonId = `${listId}-add`
   const headerId = (id: string) => `${listId}-${id}`
+
+  const latestEntries = useRef(entries)
+  latestEntries.current = entries
 
   const savedOf = useCallback(
     (id: string) => entrySave?.saved.find((e) => e.id === id),
@@ -150,7 +152,8 @@ export function useEntryEditing<T extends { id: string }>({
               setSavingId(entry.id)
               const ok = await entrySave.onSave()
               setSavingId(null)
-              if (ok) {
+              const latest = latestEntries.current.find(e => e.id === entry.id)
+              if (ok && JSON.stringify(latest) === JSON.stringify(entry)) {
                 setExpandedId(null)
                 focusById(headerId(entry.id))
               }

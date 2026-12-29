@@ -1,22 +1,12 @@
--- Conference feature smoke test (Stage 0 regression suite)
--- Run with:  psql "$SUPABASE_DB_URL" -f supabase/seed/conference-smoke-test.sql
---
--- Prerequisites:
---   1. Migrations 00012 and 00013 applied.
---   2. A user exists with email an.omar.ees@gmail.com AND has logged in
---      (so auth_id is set).
---   3. That user has the event_admin role active (Task 0.5 in the plan).
---
--- The script wraps everything in BEGIN ... ROLLBACK so no rows persist.
--- Each step prints a NOTICE describing what happened. Expected outputs are
--- documented inline in comments next to each step.
---
--- The script switches to the `authenticated` role so RLS policies actually
--- fire (the postgres superuser bypasses RLS).
-
+-- Disposable local test database only. Run after migrations and seed.sql.
+-- All synthetic records roll back. Use the authenticated role to exercise RLS.
 \set ON_ERROR_STOP on
-
 BEGIN;
+INSERT INTO auth.users(id,email)
+  VALUES ('10000000-0000-4000-8000-000000000001','smoke@youngmuslims.com');
+INSERT INTO role_assignments(user_id,role_type_id)
+  SELECT u.id,r.id FROM users u CROSS JOIN role_types r
+  WHERE u.email='smoke@youngmuslims.com' AND r.code='event_admin';
 
 DO $smoke$
 DECLARE
@@ -31,20 +21,9 @@ DECLARE
   v_inserted_id UUID;
 BEGIN
   -- ============================================================
-  -- Setup: look up Omar and impersonate him via JWT claim.
-  -- ============================================================
-  SELECT id, auth_id INTO v_user_id, v_auth_id
-    FROM users WHERE email = 'an.omar.ees@gmail.com';
-
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Test user an.omar.ees@gmail.com not found. Create the user first.';
-  END IF;
-  IF v_auth_id IS NULL THEN
-    RAISE EXCEPTION 'Test user has not logged in yet (auth_id is NULL). Sign in once with Google, then re-run.';
-  END IF;
-  IF NOT is_event_admin(v_user_id) THEN
-    RAISE EXCEPTION 'Test user is not an event_admin. Run Task 0.5 first.';
-  END IF;
+  -- Use the synthetic organizer.
+  SELECT id, auth_id INTO STRICT v_user_id, v_auth_id
+    FROM users WHERE email = 'smoke@youngmuslims.com';
 
   PERFORM set_config('role', 'authenticated', true);
   PERFORM set_config(
@@ -83,22 +62,22 @@ BEGIN
   -- ============================================================
   INSERT INTO sessions (conference_id, start_at, end_at, title, capacity, check_in_code)
   VALUES (v_conf_id,
-          (CURRENT_DATE + TIME '09:00') AT TIME ZONE 'America/New_York',
-          (CURRENT_DATE + TIME '10:15') AT TIME ZONE 'America/New_York',
+          now() - interval '10 minutes',
+          now() + interval '65 minutes',
           'Session A', 30, 'AAAA')
   RETURNING id INTO v_session_a;
 
   INSERT INTO sessions (conference_id, start_at, end_at, title, capacity, check_in_code)
   VALUES (v_conf_id,
-          (CURRENT_DATE + TIME '09:00') AT TIME ZONE 'America/New_York',
-          (CURRENT_DATE + TIME '10:15') AT TIME ZONE 'America/New_York',
+          now() - interval '10 minutes',
+          now() + interval '65 minutes',
           'Session B', 30, 'BBBB')
   RETURNING id INTO v_session_b;
 
   INSERT INTO sessions (conference_id, start_at, end_at, title, is_break)
   VALUES (v_conf_id,
-          (CURRENT_DATE + TIME '10:15') AT TIME ZONE 'America/New_York',
-          (CURRENT_DATE + TIME '10:30') AT TIME ZONE 'America/New_York',
+          now() + interval '65 minutes',
+          now() + interval '80 minutes',
           'Coffee break', true)
   RETURNING id INTO v_break_id;
   RAISE NOTICE '[03] PASS: 2 parallel sessions + 1 break inserted';
@@ -213,7 +192,7 @@ BEGIN
 
   -- ============================================================
   -- Step 11: INSERT into session_feedback while session is in the future.
-  -- Expected: RLS rejects (session A's end_at is today, possibly past;
+  -- Expected: RLS rejects (session A is in progress;
   -- so use session_b which we'll force into the future first).
   -- ============================================================
   UPDATE sessions SET start_at = now() + INTERVAL '1 hour',
@@ -246,10 +225,10 @@ BEGIN
   -- ============================================================
   UPDATE sessions SET start_at = now() - INTERVAL '2 hours',
                       end_at   = now() - INTERVAL '1 hour'
-   WHERE id = v_session_b;
+   WHERE id = v_session_a;
 
   INSERT INTO session_feedback (session_id, user_id, rating, comment)
-  VALUES (v_session_b, v_user_id, 4, 'Good session')
+  VALUES (v_session_a, v_user_id, 4, 'Good session')
   RETURNING id INTO v_inserted_id;
   IF v_inserted_id IS NOT NULL THEN
     RAISE NOTICE '[12] PASS: feedback inserted id=%', v_inserted_id;

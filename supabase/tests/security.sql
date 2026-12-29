@@ -1,4 +1,7 @@
 \set ON_ERROR_STOP on
+\ir ../checks/directory-release.sql
+\ir directory-access.sql
+
 BEGIN;
 CREATE FUNCTION pg_temp.assert(ok boolean, message text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'Assertion failed: %', message; END IF; END;

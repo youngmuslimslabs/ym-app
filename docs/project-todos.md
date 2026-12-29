@@ -32,13 +32,15 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 
 | # | Item | State on 2026-12-28 |
 |---|---|---|
-| S1 | **Attendees can read every session's check-in code.** The `sessions` SELECT policy gives attendees the whole row, with `check_in_code`. A member can check in without being in the room. | Open. Checked in `00001_initial_schema.sql` and `00003`: no column guard or view. |
-| S2 | **Apply migration `00026_security_audit_guards.sql`** (#82): only linked members read the directory, a member cannot rebind their own login, a holder cannot delete or retag a system role, no anonymous RPC calls. | Written, **not applied**. Needs the owner's approval and a backup. This also closes the old item "role_assignments DELETE policy". |
+| S1 | Keep session codes private. | 00030 adds the admin function. Deploy the editor before 00031 restricts column reads. Tested locally. Pending review and coordinated rollout. |
+| S2 | **Apply migration `00026_security_audit_guards.sql`** (#82): only linked members read the directory, a member cannot rebind their own login, a holder cannot delete or retag a system role, no anonymous RPC calls. | Written, **not applied**. Check the target with `supabase/checks/directory-release.sql` before release. Needs the owner's approval and a backup. This also closes the old item "role_assignments DELETE policy". |
 | S3 | Confirm which migrations are applied to production (`00002`, `00003`, `00021` to `00025`). PR #122 records `00002` as applied. | Not checked against the database. |
+| S3a | Old profile tabs can delete newer entries after deployment. | 00032 rejects legacy profile requests. Coordinate with the versioned profile client in PR #158. Pending rollout. |
 | S4 | Rotate the Supabase database password and personal access token (exposed in an old session). | Not checked. Owner task. |
 | S5 | Rehearse one restore from a backup, end to end, and write it down. | Daily backups exist (Pro plan). No restore rehearsal is recorded. |
 | S6 | Audit table for destructive admin actions (remove attendee, role grant and revoke, go live). | Open. No audit table in the migrations. |
 | S7 | CSP still allows `'unsafe-inline'` and `'unsafe-eval'`. A nonce middleware removes them. | Open. The other security headers are in `netlify.toml`. |
+| S8 | Check-ins and ratings need database enforcement. | Migration 00029 tested locally with synthetic accounts. Pending review and application. |
 
 ### Redesign (the plan lives with the owner; this is the part that is left)
 
@@ -52,8 +54,10 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | R5 | Member location after onboarding: `/profile` has no subregion or NeighborNet field, so a wrong pick needs a database edit. | Open. Checked: the profile page holds the ids only as form state. |
 | R6 | Home: "Finish your profile, n of 4 parts", and the NeighborNet member count and meeting time. | Left out of #151. The first costs four queries for each load. The database has no meeting time. |
 | R7 | Tablet width (768): the phone layout stretches. Proposal: limit the content to about 640 px. | Deferred by the owner. |
+| R7a | Failed conference reads must stop actions and offer a retry. | Added read guards and paged counts. Local Chrome verified retry at phone and desktop widths with synthetic responses. |
 | R8 | Speed decisions: asymmetric JWT signing keys, the per-row check in the RLS policies, server-side People search, the Netlify region. | Owner decisions after #148. |
 | R9 | People still loads the full directory (in two parts). Server-side search and pages are not built. | Partly done in #148: only the needed columns, first 20 members first. |
+| R10 | A stale profile tab could delete newer projects or roles. | Fix on feature/profile-stale-saves. Check row versions and save only changed rows. Refresh old tabs after deployment. |
 
 ### Tests and tooling
 
@@ -66,6 +70,7 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | T5 | Service worker: `skipWaiting()` and `clients.claim()` swap the code in open tabs. Add a "new version, reload" message. | Open. Checked in `public/sw.js`. |
 | T6 | Avatar photos from Google expire. Copy them to storage at sync time. | Open. The initials fallback is done (#129). |
 | T7 | PostHog: build the onboarding funnel dashboard (a task in the PostHog UI). | Not checked. |
+| T7a | Directory searches and member URLs in analytics. | Browser filtering on feature/private-analytics. The data owner still needs to check historical PostHog retention. |
 | T8 | Bundle size check in CI. | Open. |
 
 ### Admin schedule editor (small, from the old audit; not checked again after the rebuild in #143)

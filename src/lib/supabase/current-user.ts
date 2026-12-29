@@ -51,9 +51,6 @@ export const getCurrentUserRow = cache(async (): Promise<CurrentUserRow | null> 
 
   const { data, error } =
     (early && sessionSub === authUser.id ? await early : null) ?? (await readUserRow(authUser.id))
-  if (error) {
-    console.error('getCurrentUserRow: users lookup failed', error)
-    return null
-  }
+  if (error) throw new Error('Could not load the current member')
   return data
 })

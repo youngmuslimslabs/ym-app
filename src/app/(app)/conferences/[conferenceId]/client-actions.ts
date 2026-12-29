@@ -46,8 +46,7 @@ export async function checkInToSession(
   return data as unknown as CheckInResult
 }
 
-// UPSERT direct to session_feedback. RLS gates INSERT on end_at < NOW();
-// UPDATE on own rows is unrestricted (24h window is a soft UI suggestion only).
+// RLS requires a check-in and an ended session for both insert and update.
 // User identity is resolved server-side from the auth session — never trust a
 // client-supplied user_id.
 export async function upsertFeedback(

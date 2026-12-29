@@ -53,6 +53,7 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | R5 | Member location after onboarding: `/profile` has no subregion or NeighborNet field, so a wrong pick needs a database edit. | Open. Checked: the profile page holds the ids only as form state. |
 | R6 | Home: "Finish your profile, n of 4 parts", and the NeighborNet member count and meeting time. | Left out of #151. The first costs four queries for each load. The database has no meeting time. |
 | R7 | Tablet width (768): the phone layout stretches. Proposal: limit the content to about 640 px. | Deferred by the owner. |
+| R7a | Failed conference reads must stop actions and offer a retry. | Added read guards and paged counts. Local Chrome verified retry at phone and desktop widths with synthetic responses. |
 | R8 | Speed decisions: asymmetric JWT signing keys, the per-row check in the RLS policies, server-side People search, the Netlify region. | Owner decisions after #148. |
 | R9 | People still loads the full directory (in two parts). Server-side search and pages are not built. | Partly done in #148: only the needed columns, first 20 members first. |
 | R10 | A stale profile tab could delete newer projects or roles. | Fix on feature/profile-stale-saves. Check row versions and save only changed rows. Refresh old tabs after deployment. |

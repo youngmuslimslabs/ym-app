@@ -58,6 +58,9 @@ export function useEntryEditing<T extends { id: string }>({
   const addButtonId = `${listId}-add`
   const headerId = (id: string) => `${listId}-${id}`
 
+  const latestEntries = useRef(entries)
+  latestEntries.current = entries
+
   const savedOf = useCallback(
     (id: string) => entrySave?.saved.find((e) => e.id === id),
     [entrySave],
@@ -149,7 +152,8 @@ export function useEntryEditing<T extends { id: string }>({
               setSavingId(entry.id)
               const ok = await entrySave.onSave()
               setSavingId(null)
-              if (ok) {
+              const latest = latestEntries.current.find(e => e.id === entry.id)
+              if (ok && JSON.stringify(latest) === JSON.stringify(entry)) {
                 setExpandedId(null)
                 focusById(headerId(entry.id))
               }

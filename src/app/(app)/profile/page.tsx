@@ -122,7 +122,9 @@ export default function ProfilePage() {
         posthog?.captureException(new Error(result.error ?? 'Profile save failed'), { context: 'profile_save' })
         posthog?.capture('profile_save_failed', { error: result.error ?? 'unknown' })
       } catch { /* observability */ }
-      if (!list && result.error === STALE_PROFILE) toast.error(saveMessage(result.error))
+      if (!list && (result.error === STALE_PROFILE || result.error === MIXED_SAVE)) {
+        toast.error(saveMessage(result.error))
+      }
       throw new Error(result.error ?? 'save_profile_failed')
     } else {
       try {

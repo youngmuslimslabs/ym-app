@@ -77,3 +77,15 @@ describe('useEntryEditing: one entry in edit at a time', () => {
     expect(onAdd).not.toHaveBeenCalled()
   })
 })
+
+it('keeps the editor open when the member types during a save', async () => {
+  const { result, rerender } = setup(saved)
+  act(() => result.current.cardProps(saved[0]).onToggle())
+  const first = { id: 'a', name: 'Edited' }
+  rerender({ entries: [first], blocked: false })
+  let saving: Promise<void> | undefined
+  act(() => { saving = result.current.cardProps(first).onSave?.() })
+  rerender({ entries: [{ ...first, name: 'Still typing' }], blocked: false })
+  await act(async () => { await saving })
+  expect(result.current.expandedId).toBe('a')
+})

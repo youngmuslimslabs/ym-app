@@ -11,6 +11,7 @@ vi.mock('@/lib/supabase/client', () => ({ createClient: () => db }))
 interface Row { id: string; updated_at: string; [key: string]: unknown }
 let tables: Record<string, Row[]>
 let writes: string[]
+let loseResponse = false
 const original: ProfileFormState = {
   revision: { authId: 'auth', owner: 'member', user: 'v1', roles: {}, projects: {} },
   ymRoles: [], ymProjects: [], education: [], skills: [], neighborNetId: 'group',
@@ -23,6 +24,7 @@ beforeEach(() => {
     user_projects: [], role_assignments: [], memberships: [],
   }
   writes = []
+  loseResponse = false
   db.from.mockImplementation((table: string) => {
     const filters: ((row: Row) => boolean)[] = []
     let op = 'read'
@@ -33,7 +35,7 @@ beforeEach(() => {
       if (op === 'delete') tables[table] = tables[table].filter(row => !rows.includes(row))
       if (op === 'update') rows.forEach(row => Object.assign(row, values, { updated_at: 'v2' }))
       if (op === 'insert') {
-        if (tables[table].some(row => row.id === values.id)) return { data: [], error: { code: '23505' } }
+        if (tables[table].some(row => row.id === values.id)) return { data: [], error: { code: '23505', message: 'Duplicate key' } }
         const row = { ...values, id: values.id!, updated_at: 'v2' }
         tables[table].push(row)
         return { data: [row], error: null }
@@ -42,6 +44,10 @@ beforeEach(() => {
     }
     const one = () => {
       const { data, error } = run()
+      if (op !== 'read' && loseResponse) {
+        loseResponse = false
+        return { data: null, error: { code: '', message: 'Connection lost' } }
+      }
       return { data: data[0] ?? null, error }
     }
     const query = {
@@ -83,6 +89,44 @@ describe('profile writes from a stale tab', () => {
     expect((await saveProfile(draft, original)).success).toBe(false)
     expect(tables.user_projects).toHaveLength(1)
     expect(tables.user_projects[0].role).toBe('Changed elsewhere')
+  })
+
+  it('recovers the version after lost project insert and update responses', async () => {
+    const draft = { ...original, ymProjects: [project] }
+    loseResponse = true
+    expect((await saveProfile(draft, original)).success).toBe(false)
+    expect(await saveProfile(draft, original)).toMatchObject({
+      success: true, revision: { projects: { project: 'v2' } },
+    })
+    expect(tables.user_projects).toHaveLength(1)
+    tables.user_projects[0].updated_at = 'v1'
+    const edited = { ...withProject, ymProjects: [{ ...project, role: 'Lead' }] }
+    loseResponse = true
+    expect((await saveProfile(edited, withProject)).success).toBe(false)
+    expect(await saveProfile(edited, withProject)).toMatchObject({
+      success: true, revision: { projects: { project: 'v2' } },
+    })
+    tables.user_projects[0].role = 'Other'
+    expect(await saveProfile(edited, withProject)).toEqual({ success: false, error: STALE_PROFILE })
+  })
+
+  it('recovers a lost role insert without overwriting a changed role', async () => {
+    const draft = { ...original, ymRoles: [{ id: 'local', roleTypeCustom: 'Local', isCurrent: true }] }
+    loseResponse = true
+    expect((await saveProfile(draft, original)).success).toBe(false)
+    expect(await saveProfile(draft, original)).toMatchObject({ success: true, revision: { roles: { local: 'v2' } } })
+    tables.role_assignments[0].notes = 'Changed'
+    expect(await saveProfile(draft, original)).toEqual({ success: false, error: STALE_PROFILE })
+    expect(tables.role_assignments).toHaveLength(1)
+  })
+
+  it('recovers a user edit only when the entire editable row matches', async () => {
+    const edit = { ...original, phoneNumber: 'new' }
+    loseResponse = true
+    expect((await saveProfile(edit, original)).success).toBe(false)
+    expect(await saveProfile(edit, original)).toMatchObject({ success: true, revision: { user: 'v2' } })
+    tables.users[0].skills = ['Changed elsewhere']
+    expect(await saveProfile(edit, original)).toEqual({ success: false, error: STALE_PROFILE })
   })
 
   it('updates only the intended project and rejects an old edit or removal', async () => {

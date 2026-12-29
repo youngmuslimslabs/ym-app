@@ -45,21 +45,33 @@ function changed(a: unknown, b: unknown) {
   return JSON.stringify(a) !== JSON.stringify(b)
 }
 
-function userPatch(data: ProfileFormState, original: ProfileFormState): TablesUpdate<'users'> {
-  const patch: TablesUpdate<'users'> = {}
-  if (data.phoneNumber !== original.phoneNumber) patch.phone = data.phoneNumber || null
-  if (data.personalEmail !== original.personalEmail) patch.personal_email = data.personalEmail || null
-  if (data.ethnicity !== original.ethnicity) patch.ethnicity = data.ethnicity || null
-  if (changed(data.dateOfBirth, original.dateOfBirth)) {
-    const date = data.dateOfBirth
-    patch.date_of_birth = date
+function userValues(data: ProfileFormState) {
+  const date = data.dateOfBirth
+  return {
+    phone: data.phoneNumber || null,
+    personal_email: data.personalEmail || null,
+    ethnicity: data.ethnicity || null,
+    date_of_birth: date
       ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-      : null
+      : null,
+    education_level: data.educationLevel || null,
+    education: transformEducationToDb(data.education),
+    skills: data.skills ?? [],
   }
-  if (data.educationLevel !== original.educationLevel) patch.education_level = data.educationLevel || null
-  if (changed(data.education, original.education)) patch.education = transformEducationToDb(data.education)
-  if (changed(data.skills, original.skills)) patch.skills = data.skills ?? []
-  return patch
+}
+
+// After an ambiguous response, accept a retry only when the stored values
+// match the complete editable row. Never adopt a version for a different draft.
+function sameValues(stored: Record<string, unknown>, expected: Record<string, unknown>) {
+  return Object.entries(expected).every(([key, value]) => {
+    const actual = stored[key] ?? (Array.isArray(value) ? [] : null)
+    // PostgreSQL JSONB does not preserve object key order.
+    if (key === 'education') {
+      const keys = ['school_name', 'school_custom', 'degree_type', 'field_of_study', 'graduation_year']
+      return JSON.stringify(actual, keys) === JSON.stringify(value, keys)
+    }
+    return !changed(actual, value)
+  })
 }
 
 // Compare the two local snapshots only. A row added by another tab never
@@ -85,7 +97,11 @@ export async function saveProfile(
 ): Promise<SaveProfileResult> {
   const revision = original.revision
   if (!revision?.owner || !revision.user) return stale
-  const patch = userPatch(data, original)
+  const desired = userValues(data)
+  const previous = userValues(original)
+  const patch: TablesUpdate<'users'> = Object.fromEntries(
+    Object.entries(desired).filter(([key, value]) => changed(value, previous[key as keyof typeof previous]))
+  )
   const roles = changes(original.ymRoles, data.ymRoles)
   const projects = changes(original.ymProjects, data.ymProjects)
   const count = Number(Object.keys(patch).length > 0) + roles.length + projects.length
@@ -105,8 +121,16 @@ export async function saveProfile(
         .eq('id', owner).eq('auth_id', user.id).eq('updated_at', revision.user)
         .select('updated_at').maybeSingle()
       if (result.error) return { success: false, error: result.error.message }
-      if (!result.data?.updated_at) return stale
-      return { success: true, revision: { ...revision, user: result.data.updated_at } }
+      let version = result.data?.updated_at
+      if (!version) {
+        const current = await supabase.from('users')
+          .select('updated_at,phone,personal_email,ethnicity,date_of_birth,education_level,education,skills')
+          .eq('id', owner).eq('auth_id', user.id).maybeSingle()
+        if (current.error || !current.data || !sameValues(current.data, desired)) return stale
+        version = current.data.updated_at
+      }
+      if (!version) return stale
+      return { success: true, revision: { ...revision, user: version } }
     }
 
     const { id, prior, row } = entry
@@ -151,9 +175,18 @@ export async function saveProfile(
       : (values ? query.update(values) : query.delete())
           .eq('user_id', owner).eq('id', id).eq('updated_at', expected)
     const result = await mutation.select('updated_at').maybeSingle()
-    if (result.error) return { success: false, error: result.error.message }
-    if (!result.data?.updated_at) return stale
-    if (row) versions[id] = result.data.updated_at
+    const duplicateInsert = !prior && result.error?.code === '23505'
+    if (result.error && !duplicateInsert) return { success: false, error: result.error.message }
+    let version = result.data?.updated_at
+    if (!version && values) {
+      // A lost insert response can leave the same ID on the server. Read it
+      // back instead of upserting over a possible newer edit.
+      const current = await supabase.from(table).select('*').eq('user_id', owner).eq('id', id).maybeSingle()
+      if (current.error || !current.data || !sameValues(current.data, values)) return stale
+      version = current.data.updated_at
+    }
+    if (!version) return stale
+    if (row) versions[id] = version
     else delete versions[id]
     return { success: true, revision: { ...revision, [key]: versions } }
   } catch {

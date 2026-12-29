@@ -1,16 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { getPeoplePageData } from '@/app/(app)/people/data'
 import type {
-  AdminSession,
   Conference,
   ConferenceEditorView,
   SessionFeedbackAggregate,
 } from '../types'
-
-// All columns admins are allowed to see — including check_in_code, which is
-// stripped at the query layer for attendees in /conferences/.../data.ts.
-const ADMIN_SESSION_COLUMNS =
-  'id, conference_id, start_at, end_at, title, description, speaker, room, is_break, capacity, check_in_code, created_at, updated_at'
 
 export async function getConferenceEditorView(
   conferenceId: string
@@ -26,18 +20,16 @@ export async function getConferenceEditorView(
   const conference = confRow as Conference
 
   const [sessionsRes, attendeesRes, peopleData] = await Promise.all([
-    supabase
-      .from('sessions')
-      .select(ADMIN_SESSION_COLUMNS)
-      .eq('conference_id', conferenceId)
-      .order('start_at', { ascending: true }),
+    supabase.rpc('admin_conference_sessions', { p_conference_id: conferenceId }),
     supabase
       .from('conference_attendees')
       .select('user_id')
       .eq('conference_id', conferenceId),
     getPeoplePageData(),
   ])
-  const sessions = (sessionsRes.data ?? []) as AdminSession[]
+  // An unavailable admin RPC must never look like an empty schedule.
+  if (sessionsRes.error || !sessionsRes.data) throw new Error('Could not load admin sessions')
+  const sessions = sessionsRes.data
   const sessionIds = sessions.map((s) => s.id)
   const attendeeRows = (attendeesRes.data ?? []) as { user_id: string }[]
   const invitedCount = attendeeRows.length

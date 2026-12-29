@@ -843,6 +843,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_conference_sessions: {
+        Args: { p_conference_id: string }
+        Returns: {
+          id: string
+          conference_id: string
+          start_at: string
+          end_at: string
+          title: string
+          description: string | null
+          speaker: string | null
+          room: string | null
+          is_break: boolean
+          capacity: number | null
+          check_in_code: string | null
+          created_at: string
+          updated_at: string
+        }[]
+      }
       cancel_signup: { Args: { p_session_id: string }; Returns: Json }
       check_in_to_session: {
         Args: { p_code: string; p_session_id: string }

@@ -8,9 +8,7 @@ import type {
 
 const SESSION_COLUMNS =
   'id, conference_id, start_at, end_at, title, description, speaker, room, is_break, capacity, created_at, updated_at'
-// NOTE: check_in_code is intentionally omitted — attendee responses must
-// never include it. RLS allows reads of the column to attendees, so the
-// guard lives here at the query layer (per the design's password-non-leak rule).
+// Migration 00030 grants only these schedule columns to authenticated readers.
 
 /**
  * Fetch everything an attendee needs to render the schedule for one conference.

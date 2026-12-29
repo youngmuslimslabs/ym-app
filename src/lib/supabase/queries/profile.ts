@@ -160,8 +160,8 @@ export async function fetchUserProfileById(userId: string): Promise<{
     if (membershipResult.error) {
       console.error('Error fetching membership:', membershipResult.error)
     }
-    // A part that did not load must not show as "none". The form saves the
-    // whole profile, so an empty list here would delete the member's real rows.
+    // A part that did not load must not show as "none". Only a complete
+    // snapshot can establish the original values and revisions.
     const partError = rolesResult.error ?? projectsResult.error ?? membershipResult.error
     if (partError) {
       return { data: null, error: `Failed to fetch profile: ${partError.message}` }
@@ -188,6 +188,13 @@ export async function fetchUserProfileById(userId: string): Promise<{
 
     // Transform database data to form state
     const formState: ProfileFormState = {
+      revision: {
+        authId: user.auth_id,
+        owner: user.id,
+        user: user.updated_at,
+        roles: Object.fromEntries((rolesResult.data ?? []).map(row => [row.id, row.updated_at])),
+        projects: Object.fromEntries((projectsResult.data ?? []).map(row => [row.id, row.updated_at])),
+      },
       googleEmail: user.email,
       firstName: user.first_name ?? undefined,
       lastName: user.last_name ?? undefined,

@@ -39,6 +39,7 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | S5 | Rehearse one restore from a backup, end to end, and write it down. | Daily backups exist (Pro plan). No restore rehearsal is recorded. |
 | S6 | Audit table for destructive admin actions (remove attendee, role grant and revoke, go live). | Open. No audit table in the migrations. |
 | S7 | CSP still allows `'unsafe-inline'` and `'unsafe-eval'`. A nonce middleware removes them. | Open. The other security headers are in `netlify.toml`. |
+| S8 | Check-ins and ratings need database enforcement. | Migration 00029 tested locally with synthetic accounts. Pending review and application. |
 
 ### Redesign (the plan lives with the owner; this is the part that is left)
 

@@ -2,15 +2,13 @@
 //
 // Issue #53. Check-in is open for the whole session PLUS a grace tail after it
 // ends; feedback opens once the session ends but only for attendees who checked
-// in. Enforcement is app-layer (internal app, no meaningful bypass threat); the
-// pre-existing "feedback only after session ends" RLS gate still backstops the
-// timing half. See docs/plans/2026-07-11-session-checkin-grace-feedback-design.md.
+// in. Migration 00029 also checks attendance and timing at write time.
 
 /**
  * Minutes check-in (and RSVP) stay open after a session's end_at. Mirrored
- * server-side as `interval '60 minutes'` in signup_for_session/cancel_signup
- * (supabase/migrations/00001_initial_schema.sql and 00023_grace_60_minutes.sql)
- * — change all three together.
+ * server-side as `interval '60 minutes'` in signup_for_session, cancel_signup and check_in_to_session
+ * (supabase/migrations/00023_grace_60_minutes.sql and 00029_attendance_rules.sql)
+ * — change these together.
  */
 export const GRACE_MINUTES = 60
 export const GRACE_MS = GRACE_MINUTES * 60_000

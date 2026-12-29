@@ -27,10 +27,25 @@ const fields = new Set([
 ])
 
 const reasons = new Set(['profile_revision_conflict', 'profile_multiple_rows', 'save_profile_failed'])
-const errorClasses = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AbortError'])
 
 export function errorClass(name: unknown) {
-  return typeof name === 'string' && errorClasses.has(name) ? name : 'Error'
+  return typeof name === 'string' && /^[A-Za-z]{1,48}Error$/.test(name) ? name : 'Error'
+}
+
+// Keep only JS frame names and source positions. Drop the original message,
+// cause, directories, URLs and lines that do not match a stack frame.
+export function serverException(error: unknown) {
+  const name = errorClass(error instanceof Error ? error.name : undefined)
+  const safe = new Error(name)
+  safe.name = name
+  const frames = error instanceof Error ? error.stack?.split('\n').slice(1) ?? [] : []
+  const locations = frames.flatMap(line => {
+    const match = line.match(/^\s+at (?:([\w.$ <>-]+) \()?[^:?@#]*\/([\w.-]+\.[cm]?[jt]sx?:\d+:\d+)\)?$/)
+    if (!match) return []
+    return ['    at ' + (match[1] || '?') + ' (/app/' + match[2] + ')']
+  })
+  safe.stack = [name, ...locations].join('\n')
+  return safe
 }
 
 export function isTelemetryId(value: unknown): value is string {

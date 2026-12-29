@@ -7,12 +7,18 @@ vi.mock('../server', () => ({ getPostHogServer: () => ({ captureExceptionImmedia
 it('omits private paths, headers, causes and messages from server exceptions', async () => {
   vi.stubEnv('NEXT_RUNTIME', 'nodejs')
   try {
-    await onRequestError(new TypeError('private@example.org', { cause: 'private' }), {
+    const source = new Error('private@example.org', { cause: 'private' })
+    source.name = 'ChunkLoadError'
+    source.stack = 'ChunkLoadError: private@example.org\n    at loadMember (/private/home/route.js:2:8)\n    at https://example.org/people/private.js?q=private:3:9'
+    await onRequestError(source, {
       path: '/people/private-id?back=%2Fpeople%3Fq%3Dprivate', method: 'GET',
       headers: { 'x-posthog-distinct-id': 'private', 'x-posthog-session-id': 'private' },
-    }, { routerKind: 'App Router', routePath: '/people/[id]', routeType: 'render' })
+    }, { routerKind: 'App Router', routePath: '/(app)/people/[id]/page', routeType: 'render' })
     const [error, distinct, properties] = send.mock.calls[0]
-    expect(error.message).toBe('TypeError')
+    expect(error.message).toBe('ChunkLoadError')
+    expect(error.stack).toContain('at loadMember (/app/route.js:2:8)')
+    expect(error.stack).not.toContain('private')
+    expect(properties.route_path).toBe('/people/[id]')
     expect(error.cause).toBeUndefined()
     expect(distinct).toBe('server')
     expect(properties.$current_url).toBe('/people/[id]')

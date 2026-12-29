@@ -1,4 +1,4 @@
-import { analyticsPath, errorClass, isTelemetryId } from './src/lib/posthog/privacy'
+import { analyticsPath, isTelemetryId, serverException } from './src/lib/posthog/privacy'
 import { logs } from '@opentelemetry/api-logs'
 
 export function register() {
@@ -27,14 +27,12 @@ export const onRequestError = async (
       const { getPostHogServer } = await import('./src/lib/posthog/server')
       const session = request.headers['x-posthog-session-id']
       const distinct = request.headers['x-posthog-distinct-id']
-      // The original error can contain the request, stack, cause and user input.
-      const name = errorClass(err instanceof Error ? err.name : undefined)
-      const safe = new Error(name)
-      safe.name = name
+      const safe = serverException(err)
+      const route = context.routePath.replace(/^\/\(app\)/, '').replace(/\/page$/, '') || '/'
       await getPostHogServer().captureExceptionImmediate(safe, isTelemetryId(distinct) ? distinct : 'server', {
         ...(isTelemetryId(session) && { $session_id: session }),
         $current_url: analyticsPath(request.path),
-        route_path: analyticsPath(context.routePath),
+        route_path: analyticsPath(route),
         route_type: context.routeType,
       })
     } catch { /* Telemetry must not mask the original exception. */ }

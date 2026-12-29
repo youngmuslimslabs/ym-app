@@ -1077,10 +1077,10 @@ function Stat({
   return (
     <div>
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 font-sans text-2xl font-semibold leading-none tabular-nums">
-        {value}
+      <div className="mt-1 flex flex-col gap-x-2 gap-y-1 font-sans text-2xl font-semibold leading-none tabular-nums md:flex-row md:flex-wrap md:items-baseline">
+        <span className="whitespace-nowrap">{value}</span>
         {hint && (
-          <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">
+          <span className="whitespace-nowrap text-sm font-normal text-muted-foreground">
             {hint}
           </span>
         )}

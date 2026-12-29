@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { analyticsPath } from '@/lib/posthog/privacy'
 import { getPostHogServer } from '@/lib/posthog/server'
 import { logger } from '@/lib/posthog/logger'
 import { claimUserByEmail } from '@/lib/supabase/claim-user'
@@ -99,14 +100,14 @@ export async function updateSession(request: NextRequest) {
                         properties: {
                             error_status: getUserError.status,
                             error_message: getUserError.message,
-                            path: request.nextUrl.pathname,
+                            path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
                     logger.error('middleware_auth_error', {
                         attrs: {
                             error_status: getUserError.status,
                             error_message: getUserError.message,
-                            path: request.nextUrl.pathname,
+                            path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
                 } catch { /* observability must not affect request path */ }
@@ -153,11 +154,11 @@ export async function updateSession(request: NextRequest) {
                     getPostHogServer().capture({
                         distinctId: user.id,
                         event: 'middleware_domain_signout_failed',
-                        properties: { error_message: errMsg, path: request.nextUrl.pathname },
+                        properties: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
                     })
                     logger.error('middleware_domain_signout_failed', {
                         distinctId: user.id,
-                        attrs: { error_message: errMsg, path: request.nextUrl.pathname },
+                        attrs: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
                     })
                 } catch { /* observability must not affect request path */ }
             }
@@ -227,7 +228,7 @@ export async function updateSession(request: NextRequest) {
                         properties: {
                             error_code: queryError.code,
                             error_message: queryError.message,
-                            path: request.nextUrl.pathname,
+                            path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
                     logger.error('middleware_onboarding_query_error', {
@@ -235,7 +236,7 @@ export async function updateSession(request: NextRequest) {
                         attrs: {
                             error_code: queryError.code,
                             error_message: queryError.message,
-                            path: request.nextUrl.pathname,
+                            path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
                 } catch { /* observability must not affect request path */ }
@@ -263,10 +264,10 @@ export async function updateSession(request: NextRequest) {
             getPostHogServer().capture({
                 distinctId: 'middleware',
                 event: 'middleware_unexpected_error',
-                properties: { error_message: errMsg, path: request.nextUrl.pathname },
+                properties: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
             })
             logger.error('middleware_unexpected_error', {
-                attrs: { error_message: errMsg, path: request.nextUrl.pathname },
+                attrs: { error_message: errMsg, path: analyticsPath(request.nextUrl.pathname) },
             })
         } catch { /* observability must not affect request path */ }
 

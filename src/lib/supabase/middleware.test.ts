@@ -4,7 +4,8 @@ import { updateSession } from './middleware'
 import { unverifiedJwtSub } from './session-sub'
 
 vi.mock('@/lib/posthog/logger', () => ({ logger: { error: vi.fn() } }))
-vi.mock('@/lib/posthog/server', () => ({ getPostHogServer: vi.fn() }))
+const capture = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/posthog/server', () => ({ getPostHogServer: () => ({ capture }) }))
 vi.mock('@/lib/supabase/claim-user', () => ({ claimUserByEmail: vi.fn(async () => ({ claimed: false })) }))
 
 const jwtFor = (sub: string) =>
@@ -156,4 +157,13 @@ describe('unverifiedJwtSub', () => {
     expect(unverifiedJwtSub('a.b.c')).toBeNull()
     expect(unverifiedJwtSub(`h.${Buffer.from('{"sub":7}').toString('base64url')}.s`)).toBeNull()
   })
+})
+
+it('keeps private request and error details out of middleware telemetry', async () => {
+  const { logger } = await import('@/lib/posthog/logger')
+  state.sessionError = { status: 500, message: 'private@example.org' }
+  await updateSession(new NextRequest('https://example.org/people/private-id/?q=private'))
+  expect(capture).toHaveBeenCalledWith(expect.objectContaining({ event: 'middleware_auth_error' }))
+  expect(logger.error).toHaveBeenCalled()
+  expect(JSON.stringify([capture.mock.calls, vi.mocked(logger.error).mock.calls])).not.toContain('private')
 })

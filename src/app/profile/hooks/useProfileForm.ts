@@ -1,16 +1,17 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useRef } from 'react'
 import type {
   OnboardingData,
   YMRoleEntry,
   YMProjectEntry,
   EducationEntry,
 } from '@/contexts/OnboardingContext'
-import { saveProfile } from '../services/profileService'
+import { saveProfile, type ProfileRevision } from '../services/profileService'
 import { toUserMessage } from '@/lib/errors/userMessage'
 
 export interface ProfileFormState extends OnboardingData {
+  revision?: ProfileRevision
   // Google auth email (read-only)
   googleEmail?: string
   // Display name fields (read-only for viewing profiles)
@@ -43,8 +44,8 @@ interface UseProfileFormReturn {
   /** Puts one entry back as it was saved, or removes it if it was never saved. */
   revertEntry: (list: EntryListKey, id: string) => void
   resetForm: () => void
-  /** Saves the form. With `next`, saves that data and makes it the form. */
-  saveForm: (next?: ProfileFormState) => Promise<{ success: boolean; error?: string }>
+  /** Entry actions commit only the selected list. Other fields stay dirty. */
+  saveForm: (list?: EntryListKey, removalId?: string) => Promise<{ success: boolean; error?: string }>
   setInitialData: (data: ProfileFormState) => void
 }
 
@@ -216,25 +217,40 @@ export function useProfileForm(initialData: ProfileFormState): UseProfileFormRet
     setFormData(data)
   }, [])
 
-  const saveForm = useCallback(async (next?: ProfileFormState): Promise<{ success: boolean; error?: string }> => {
-    const data = next ?? formData
+  const pending = useRef(false)
+  const saveForm = useCallback(async (list?: EntryListKey, removalId?: string) => {
+    if (pending.current) return { success: false, error: 'A save is in progress.' }
+    let data = list ? { ...originalData, [list]: formData[list] } : formData
+    if (list && removalId) {
+      const saved = originalData[list] ?? []
+      if (!saved.some(row => row.id === removalId)) return { success: false, error: 'Unknown entry' }
+      data = { ...originalData, [list]: saved.filter(row => row.id !== removalId) }
+    }
+
+    pending.current = true
     setIsSaving(true)
     setSaveError(null)
+    try {
+      const result = await saveProfile(data, originalData, removalId)
+      if (!result.success) {
+        setSaveError(toUserMessage(result.error, { action: 'save your profile' }))
+        return result
+      }
 
-    const result = await saveProfile(data)
-
-    setIsSaving(false)
-
-    if (result.success) {
-      // After successful save, update originalData so hasChanges becomes false
-      setOriginalData(data)
-      if (next) setFormData(next)
+      setOriginalData({ ...data, revision: result.revision })
+      // Keep edits made while the request was in flight, including drafts in
+      // other sections. Only a confirmed removal changes the current values.
+      setFormData(current => ({
+        ...current,
+        ...(list && removalId && { [list]: current[list]?.filter(row => row.id !== removalId) }),
+        revision: result.revision,
+      }))
       return { success: true }
-    } else {
-      setSaveError(toUserMessage(result.error, { action: 'save your profile' }))
-      return { success: false, error: result.error }
+    } finally {
+      pending.current = false
+      setIsSaving(false)
     }
-  }, [formData])
+  }, [formData, originalData])
 
   return {
     formData,

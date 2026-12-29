@@ -24,6 +24,7 @@ import { ProfileModeProvider } from '@/contexts/ProfileModeContext'
 import { toUserMessage } from '@/lib/errors/userMessage'
 import { profileSaveBlocker } from '@/lib/profile-completion'
 import { useProfileForm, type EntryListKey, type ProfileFormState } from '@/app/profile/hooks/useProfileForm'
+import { MIXED_SAVE, STALE_PROFILE } from '@/app/profile/services/profileService'
 import { useProfileData } from '@/app/profile/hooks/useProfileData'
 import { PersonalInfoSection } from '@/app/profile/components/PersonalInfoSection'
 import { YMRolesSection } from '@/app/profile/components/YMRolesSection'
@@ -38,6 +39,12 @@ import {
   UnsavedChangesModal,
   useUnsavedChangesWarning,
 } from '@/app/profile/components/UnsavedChangesModal'
+
+function saveMessage(error?: string) {
+  if (error === STALE_PROFILE) return 'Your profile changed. Copy your edits, then reload before saving.'
+  if (error === MIXED_SAVE) return 'Save the open entry first. Then save your other changes.'
+  return toUserMessage(error, { action: 'save your profile' })
+}
 
 // Empty initial state for form (will be populated from Supabase)
 const EMPTY_PROFILE_DATA: ProfileFormState = {
@@ -101,12 +108,12 @@ export default function ProfilePage() {
   // together can write a row again after it was removed.
   const entrySaving = useRef(false)
 
-  const handleSave = async () => {
+  const handleSave = async (list?: EntryListKey) => {
     if (entrySaving.current) throw new Error('A save is in progress. Try again.')
     entrySaving.current = true
     let result: Awaited<ReturnType<typeof saveForm>>
     try {
-      result = await saveForm()
+      result = await saveForm(list)
     } finally {
       entrySaving.current = false
     }
@@ -115,6 +122,7 @@ export default function ProfilePage() {
         posthog?.captureException(new Error(result.error ?? 'Profile save failed'), { context: 'profile_save' })
         posthog?.capture('profile_save_failed', { error: result.error ?? 'unknown' })
       } catch { /* observability */ }
+      if (!list && result.error === STALE_PROFILE) toast.error(saveMessage(result.error))
       throw new Error(result.error ?? 'save_profile_failed')
     } else {
       try {
@@ -131,9 +139,7 @@ export default function ProfilePage() {
   const onProjectsEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, projects: v })), [])
   const onEducationEditing = useCallback((v: boolean) => setOpenEditors((p) => ({ ...p, education: v })), [])
 
-  // An entry Save writes the whole form. So it follows the same rule as the
-  // save bar: a different entry with no main field or with wrong dates stops it.
-  const handleEntrySave = async (): Promise<boolean> => {
+  const handleEntrySave = async (list: EntryListKey): Promise<boolean> => {
     if (entrySaving.current) {
       toast.error('A save is in progress. Try again.')
       return false
@@ -143,11 +149,11 @@ export default function ProfilePage() {
       return false
     }
     try {
-      await handleSave()
+      await handleSave(list)
       toast.success('Saved')
       return true
     } catch (error) {
-      toast.error(toUserMessage(error instanceof Error ? error.message : undefined, { action: 'save your profile' }))
+      toast.error(saveMessage(error instanceof Error ? error.message : undefined))
       return false
     }
   }
@@ -166,9 +172,9 @@ export default function ProfilePage() {
     }
     entrySaving.current = true
     try {
-      const result = await saveForm(next)
+      const result = await saveForm(list, id)
       if (!result.success) {
-        toast.error(toUserMessage(result.error, { action: 'save your profile' }))
+        toast.error(saveMessage(result.error))
         return false
       }
       toast.success('Removed')
@@ -224,12 +230,13 @@ export default function ProfilePage() {
         router.push(pendingNavigation)
       }
     } else {
-      console.error('Save profile failed:', result.error)
+      setShowUnsavedModal(false)
+      setPendingNavigation(null)
       try {
         posthog?.captureException(new Error(result.error ?? 'Profile save failed'), { context: 'profile_save' })
         posthog?.capture('profile_save_failed', { error: result.error ?? 'unknown' })
       } catch { /* observability */ }
-      toast.error(toUserMessage(result.error, { action: 'save your profile' }))
+      toast.error(saveMessage(result.error))
     }
   }
 
@@ -315,7 +322,7 @@ export default function ProfilePage() {
                   onUpdateRole={updateRole}
                   onAddRole={addRole}
                   onRemoveRole={removeRole}
-                  entrySave={{ saved: originalData.ymRoles ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymRoles', id), onRemove: (id) => handleEntryRemove('ymRoles', id) }}
+                  entrySave={{ saved: originalData.ymRoles ?? [], onSave: () => handleEntrySave('ymRoles'), onRevert: (id) => revertEntry('ymRoles', id), onRemove: (id) => handleEntryRemove('ymRoles', id) }}
                   onEditingChange={onRolesEditing}
                   blocked={openEditors.projects || openEditors.education}
                 />
@@ -327,7 +334,7 @@ export default function ProfilePage() {
                   onUpdateProject={updateProject}
                   onAddProject={addProject}
                   onRemoveProject={removeProject}
-                  entrySave={{ saved: originalData.ymProjects ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('ymProjects', id), onRemove: (id) => handleEntryRemove('ymProjects', id) }}
+                  entrySave={{ saved: originalData.ymProjects ?? [], onSave: () => handleEntrySave('ymProjects'), onRevert: (id) => revertEntry('ymProjects', id), onRemove: (id) => handleEntryRemove('ymProjects', id) }}
                   onEditingChange={onProjectsEditing}
                   blocked={openEditors.roles || openEditors.education}
                 />
@@ -339,7 +346,7 @@ export default function ProfilePage() {
                   onUpdateEducation={updateEducation}
                   onAddEducation={addEducation}
                   onRemoveEducation={removeEducation}
-                  entrySave={{ saved: originalData.education ?? [], onSave: handleEntrySave, onRevert: (id) => revertEntry('education', id), onRemove: (id) => handleEntryRemove('education', id) }}
+                  entrySave={{ saved: originalData.education ?? [], onSave: () => handleEntrySave('education'), onRevert: (id) => revertEntry('education', id), onRemove: (id) => handleEntryRemove('education', id) }}
                   onEditingChange={onEducationEditing}
                   blocked={openEditors.roles || openEditors.projects}
                 />
@@ -427,7 +434,7 @@ export default function ProfilePage() {
       <SaveButton
         hasChanges={hasChanges && !entryOpen}
         changeCount={changeCount}
-        onSave={handleSave}
+        onSave={() => handleSave()}
         blockedReason={saveBlocker ?? undefined}
       />
 

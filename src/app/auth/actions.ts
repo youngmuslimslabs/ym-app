@@ -33,7 +33,7 @@ export async function signInWithGoogle(
     if (error || !data.user) {
         const message = error?.message ?? 'No user returned from sign-in'
         try {
-            logger.error('google_sign_in_failed', { attrs: { error_message: message } })
+            logger.error('google_sign_in_failed', { attrs: { error_status: error?.status } })
         } catch { /* observability must not affect the request path */ }
         return { success: false, error: message }
     }

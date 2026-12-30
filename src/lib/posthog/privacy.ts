@@ -1,4 +1,4 @@
-import type { BeforeSendFn, Properties } from 'posthog-js'
+import type { BeforeSendFn, PostHogConfig, Properties } from 'posthog-js'
 
 const pages = new Set([
   '/', '/login', '/home', '/onboarding', '/no-access', '/legal-lol', '/profile',
@@ -82,7 +82,20 @@ function exceptionDetails(exception: Properties) {
 }
 
 export const privateEvent: BeforeSendFn = event => {
-  if (!event || event.event === '$snapshot' || event.event === '$autocapture') return null
+  if (!event || event.event === '$autocapture') return null
+  if (event.event === '$snapshot') {
+    const { $snapshot_data, $snapshot_bytes, $session_id, $window_id, $lib, $lib_version, token, distinct_id } = event.properties
+    if (!Array.isArray($snapshot_data)) return null
+    const frames = $snapshot_data.flatMap(privateFrame)
+    if (!frames.length) return null
+    return {
+      event: event.event, uuid: event.uuid, timestamp: event.timestamp,
+      properties: {
+        $snapshot_data: frames, $snapshot_bytes, $session_id, $window_id,
+        $lib, $lib_version, token, distinct_id,
+      },
+    }
+  }
   const path = analyticsPath(window.location.pathname)
   const properties: Properties = { $pathname: path, $current_url: window.origin + path }
   for (const [key, value] of Object.entries(event.properties)) {
@@ -99,4 +112,71 @@ export const privateEvent: BeforeSendFn = event => {
     properties.$exception_list = exceptions.map(exceptionDetails)
   }
   return { event: event.event, uuid: event.uuid, timestamp: event.timestamp, properties }
+}
+
+export const replayOptions: PostHogConfig['session_recording'] = {
+  maskAllInputs: true,
+  maskTextSelector: '*',
+  blockSelector: 'img, video, canvas, iframe, object, embed, script',
+  recordHeaders: false,
+  recordBody: false,
+  // Keep rrweb frames inspectable until before_send. HTTP compression still applies.
+  compress_events: false,
+  maskCapturedNetworkRequestFn: request => {
+    // The recorder passes only a name for navigation. Drop actual network requests.
+    if (Object.keys(request).length !== 1) return null
+    const name = replayUrl(request.name)
+    return name ? { ...request, name } : null
+  },
+}
+
+function replayUrl(url: string) {
+  try {
+    return window.origin + analyticsPath(new URL(url, window.origin).pathname)
+  } catch {
+    return null
+  }
+}
+
+// Text masking leaves names in aria-label, contact links and searches in back links.
+// Apply the same attribute allowlist to initial snapshots and subsequent mutations.
+const layoutAttributes = new Set([
+  'class', 'type', 'role', 'dir', 'hidden', 'disabled', 'width', 'height',
+  'viewBox', 'd', 'fill', 'stroke', 'rr_width', 'rr_height', '_cssText',
+])
+
+function privateDom(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(privateDom)
+  if (!value || typeof value !== 'object') return value
+  const node = value as Properties
+  const result: Properties = {}
+  for (const [key, item] of Object.entries(node)) {
+    if (key === 'attributes' && !Array.isArray(item) && item) {
+      result.attributes = Object.fromEntries(Object.entries(item).filter(([name]) => layoutAttributes.has(name)))
+    } else if (typeof item !== 'string' || key === 'tagName' || (key === 'textContent' && node.isStyle)) {
+      result[key] = privateDom(item)
+    } else if (key === 'textContent' || key === 'text' || key === 'value') {
+      result[key] = item.replace(/\S/g, '*')
+    }
+  }
+  return result
+}
+
+// Permit rrweb metadata, full snapshots, DOM edits and input/pointer activity.
+// Exclude plugins, console logs, arbitrary custom payloads, canvas and opaque frames.
+function privateFrame(frame: Properties): Properties[] {
+  if (!frame?.data || typeof frame.data !== 'object' || frame.cv) return []
+  const { type, timestamp, data } = frame
+  if (type === 5 && (data.tag === '$pageview' || data.tag === '$url_changed')) {
+    const href = typeof data.payload?.href === 'string' && replayUrl(data.payload.href)
+    return href ? [{ type, timestamp, data: { tag: data.tag, payload: { href } } }] : []
+  }
+  if (type === 4 && typeof data.href === 'string') {
+    const href = replayUrl(data.href)
+    return href ? [{ type, timestamp, data: { href, width: data.width, height: data.height } }] : []
+  }
+  if (type === 2 || (type === 3 && [0, 1, 2, 3, 4, 5, 6, 12, 14].includes(data.source))) {
+    return [{ type, timestamp, data: privateDom(data) }]
+  }
+  return []
 }

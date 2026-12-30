@@ -26,17 +26,25 @@ describe('PHProvider', () => {
       render(<PHProvider><p>test</p></PHProvider>)
     })
     expect(mockInit).toHaveBeenCalledOnce()
+    const config = mockInit.mock.calls[0][1]
+    expect(config.disable_session_recording).toBeFalsy()
+    expect(config.advanced_disable_flags).toBeFalsy()
     expect(mockInit).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
         capture_pageview: false,
         before_send: expect.any(Function),
         autocapture: false,
-        disable_session_recording: true,
+        session_recording: expect.objectContaining({
+          maskAllInputs: true,
+          maskTextSelector: '*',
+          compress_events: false,
+        }),
+        enable_recording_console_log: false,
         capture_performance: false,
         save_referrer: false,
         save_campaign_params: false,
-        advanced_disable_flags: true,
+        advanced_disable_feature_flags: true,
         person_profiles: 'identified_only',
       })
     )

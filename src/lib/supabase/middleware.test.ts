@@ -5,7 +5,7 @@ import { unverifiedJwtSub } from './session-sub'
 
 vi.mock('@/lib/posthog/logger', () => ({ logger: { error: vi.fn() } }))
 const capture = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/posthog/server', () => ({ getPostHogServer: () => ({ capture }) }))
+vi.mock('@/lib/posthog/server', () => ({ getPostHogServer: () => ({ capture, flush: vi.fn() }) }))
 vi.mock('@/lib/supabase/claim-user', () => ({ claimUserByEmail: vi.fn(async () => ({ claimed: false })) }))
 
 const jwtFor = (sub: string) =>

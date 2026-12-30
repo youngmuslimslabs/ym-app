@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createClient } from '@supabase/supabase-js'
+import { logger } from '@/lib/posthog/logger'
 import { getPostHogServer } from '@/lib/posthog/server'
 import {
   fetchGoogleWorkspaceUsers,
@@ -94,6 +95,11 @@ export async function POST() {
     try {
       await getPostHogServer().flush()
     } catch { /* ignore flush errors */ }
+    try {
+      await logger.error('admin_google_sync_failed', {
+        distinctId: triggeredByUserId, attrs: { error_status: status, step },
+      })
+    } catch { /* observability */ }
     return NextResponse.json({ error: message }, { status })
   }
 
@@ -148,5 +154,11 @@ export async function POST() {
     await getPostHogServer().flush()
   } catch { /* ignore flush errors */ }
 
+  try {
+    await logger.info('admin_google_sync_completed', {
+      distinctId: triggeredByUserId,
+      attrs: { users_added: result.created, users_updated: result.updated, duration_ms: Date.now() - startTime },
+    })
+  } catch { /* observability */ }
   return NextResponse.json(result)
 }

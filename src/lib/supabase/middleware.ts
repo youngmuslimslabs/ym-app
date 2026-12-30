@@ -102,7 +102,10 @@ export async function updateSession(request: NextRequest) {
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
-                    logger.error('middleware_auth_error', {
+                    await getPostHogServer().flush()
+                } catch { /* observability */ }
+                try {
+                    await logger.error('middleware_auth_error', {
                         attrs: {
                             error_status: getUserError.status,
                             path: analyticsPath(request.nextUrl.pathname),
@@ -153,7 +156,10 @@ export async function updateSession(request: NextRequest) {
                         event: 'middleware_domain_signout_failed',
                         properties: { path: analyticsPath(request.nextUrl.pathname) },
                     })
-                    logger.error('middleware_domain_signout_failed', {
+                    await getPostHogServer().flush()
+                } catch { /* observability */ }
+                try {
+                    await logger.error('middleware_domain_signout_failed', {
                         distinctId: user.id,
                         attrs: { path: analyticsPath(request.nextUrl.pathname) },
                     })
@@ -227,7 +233,10 @@ export async function updateSession(request: NextRequest) {
                             path: analyticsPath(request.nextUrl.pathname),
                         },
                     })
-                    logger.error('middleware_onboarding_query_error', {
+                    await getPostHogServer().flush()
+                } catch { /* observability */ }
+                try {
+                    await logger.error('middleware_onboarding_query_error', {
                         distinctId: user.id,
                         attrs: {
                             error_code: queryError.code,
@@ -260,7 +269,10 @@ export async function updateSession(request: NextRequest) {
                 event: 'middleware_unexpected_error',
                 properties: { path: analyticsPath(request.nextUrl.pathname) },
             })
-            logger.error('middleware_unexpected_error', {
+            await getPostHogServer().flush()
+        } catch { /* observability */ }
+        try {
+            await logger.error('middleware_unexpected_error', {
                 attrs: { path: analyticsPath(request.nextUrl.pathname) },
             })
         } catch { /* observability must not affect request path */ }

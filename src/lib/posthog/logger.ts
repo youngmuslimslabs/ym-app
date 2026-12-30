@@ -1,5 +1,5 @@
 import { SeverityNumber } from '@opentelemetry/api-logs'
-import { loggerProvider } from './otel'
+import { exporter, loggerProvider } from './otel'
 
 type LogAttrs = Record<string, string | number | boolean | undefined>
 
@@ -11,12 +11,13 @@ interface LogOptions {
 
 const otelLogger = loggerProvider.getLogger('ym-app')
 
-function emit(
+async function emit(
   severity: SeverityNumber,
   severityText: string,
   message: string,
   options: LogOptions = {}
 ) {
+  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return
   otelLogger.emit({
     body: message,
     severityNumber: severity,
@@ -27,6 +28,8 @@ function emit(
       ...options.attrs,
     },
   })
+  // SimpleLogRecordProcessor starts the HTTP export without waiting for it.
+  await exporter.forceFlush()
 }
 
 export const logger = {

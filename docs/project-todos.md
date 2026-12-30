@@ -70,7 +70,7 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | T5 | Service worker: `skipWaiting()` and `clients.claim()` swap the code in open tabs. Add a "new version, reload" message. | Open. Checked in `public/sw.js`. |
 | T6 | Avatar photos from Google expire. Copy them to storage at sync time. | Open. The initials fallback is done (#129). |
 | T7 | PostHog: build the onboarding funnel dashboard (a task in the PostHog UI). | Not checked. |
-| T7a | Directory searches and member URLs in analytics. | Browser filtering on feature/private-analytics. The data owner still needs to check historical PostHog retention. |
+| T7a | Directory searches and member URLs in analytics. | Browser filtering shipped. Masked replay, server log delivery and source map updates on feature/private-replay. Verify production ingestion after deployment. The data owner still needs to check historical PostHog retention. |
 | T8 | Bundle size check in CI. | Open. |
 
 ### Admin schedule editor (small, from the old audit; not checked again after the rebuild in #143)

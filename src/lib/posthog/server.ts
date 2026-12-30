@@ -10,6 +10,9 @@ export function getPostHogServer(): PostHog {
     }
     client = new PostHog(key, {
       host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
+      // Middleware awaits delivery. Do not retry during a sign-in request.
+      requestTimeout: 1500,
+      fetchRetryCount: 0,
       flushAt: 1,
       flushInterval: 0,
       enableExceptionAutocapture: false,

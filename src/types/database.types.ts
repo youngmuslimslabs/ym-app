@@ -191,6 +191,163 @@ export type Database = {
           },
         ]
       }
+      fundraising_drives: {
+        Row: {
+          accept_nizam: boolean
+          active: boolean
+          goal_cents: number
+          id: string
+          nizam_cutover_at: string | null
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          accept_nizam?: boolean
+          active?: boolean
+          goal_cents: number
+          id?: string
+          nizam_cutover_at?: string | null
+          starts_at: string
+          title: string
+        }
+        Update: {
+          accept_nizam?: boolean
+          active?: boolean
+          goal_cents?: number
+          id?: string
+          nizam_cutover_at?: string | null
+          starts_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      fundraising_nizam_campaigns: {
+        Row: {
+          campaign_id: string
+          drive_id: string
+          neighbor_net_id: string
+        }
+        Insert: {
+          campaign_id: string
+          drive_id: string
+          neighbor_net_id: string
+        }
+        Update: {
+          campaign_id?: string
+          drive_id?: string
+          neighbor_net_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fundraising_nizam_campaigns_drive_id_fkey"
+            columns: ["drive_id"]
+            isOneToOne: false
+            referencedRelation: "fundraising_drives"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fundraising_nizam_campaigns_neighbor_net_id_fkey"
+            columns: ["neighbor_net_id"]
+            isOneToOne: false
+            referencedRelation: "neighbor_nets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fundraising_nizam_lines: {
+        Row: {
+          campaign_id: string
+          drive_id: string
+          id: string
+          line_id: string
+          neighbor_net_id: string
+          subregion_id: string
+          transaction_id: string
+        }
+        Insert: {
+          campaign_id: string
+          drive_id: string
+          id?: string
+          line_id: string
+          neighbor_net_id: string
+          subregion_id: string
+          transaction_id: string
+        }
+        Update: {
+          campaign_id?: string
+          drive_id?: string
+          id?: string
+          line_id?: string
+          neighbor_net_id?: string
+          subregion_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fundraising_nizam_lines_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "fundraising_nizam_campaigns"
+            referencedColumns: ["campaign_id"]
+          },
+          {
+            foreignKeyName: "fundraising_nizam_lines_drive_id_fkey"
+            columns: ["drive_id"]
+            isOneToOne: false
+            referencedRelation: "fundraising_drives"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fundraising_nizam_lines_neighbor_net_id_fkey"
+            columns: ["neighbor_net_id"]
+            isOneToOne: false
+            referencedRelation: "neighbor_nets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fundraising_nizam_lines_subregion_id_fkey"
+            columns: ["subregion_id"]
+            isOneToOne: false
+            referencedRelation: "subregions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fundraising_nizam_operations: {
+        Row: {
+          amount_cents: number
+          event_id: string
+          kind: string
+          line_id: string
+          occurred_at: string
+          operation_id: string
+        }
+        Insert: {
+          amount_cents: number
+          event_id: string
+          kind: string
+          line_id: string
+          occurred_at: string
+          operation_id: string
+        }
+        Update: {
+          amount_cents?: number
+          event_id?: string
+          kind?: string
+          line_id?: string
+          occurred_at?: string
+          operation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fundraising_nizam_operations_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "fundraising_nizam_lines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           created_at: string
@@ -843,6 +1000,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fundraising_dashboard: {
+        Args: { p_action: string }
+        Returns: Json
+      }
+      ingest_fundraising_nizam_lines: {
+        Args: { p_lines: Json }
+        Returns: Json
+      }
       admin_conference_sessions: {
         Args: { p_conference_id: string }
         Returns: {

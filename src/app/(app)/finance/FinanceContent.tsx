@@ -31,6 +31,11 @@ export function FinanceContent() {
       <div className="mx-auto max-w-3xl space-y-10">
         <PageHeader title="Finance" />
 
+        {/* Phone members can reach Fundraising without changing the four-icon bottom bar. */}
+        <RowList>
+          <ListRow title="Fundraising" detail="Live totals, NeighborNet and subregional rankings" href="/fundraising/" documentNavigation />
+        </RowList>
+
         {/* The request form and the other forms are one group: all are requests. */}
         <section className="space-y-3">
           <h2 className="text-[22px] font-bold leading-tight tracking-tight">Requests</h2>

@@ -1,4 +1,4 @@
-import { FileText, Home, Receipt, Users, type LucideIcon } from 'lucide-react'
+import { FileText, HandCoins, Home, Receipt, Users, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   href: string
@@ -7,8 +7,8 @@ export interface NavItem {
 }
 
 /**
- * The four main sections. The phone bottom bar and the desktop side menu both
- * use this list, so they cannot differ.
+ * Keep the four core phone sections. The desktop sidebar adds the fundraising
+ * display immediately after Finance; phones reach it from Finance.
  */
 export const PRIMARY_NAV: NavItem[] = [
   { href: '/home', label: 'Home', icon: Home },
@@ -16,3 +16,10 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: '/finance', label: 'Finance', icon: Receipt },
   { href: '/docs', label: 'Docs', icon: FileText },
 ]
+
+/** The campaign display opens as a full document, not an embedded page. */
+export const FUNDRAISING_NAV: NavItem = { href: '/fundraising', label: 'Fundraising', icon: HandCoins }
+
+export const DESKTOP_NAV: NavItem[] = PRIMARY_NAV.flatMap(item =>
+  item.href === '/finance' ? [item, FUNDRAISING_NAV] : [item],
+)

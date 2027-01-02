@@ -1,7 +1,11 @@
-import { type NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
+import { isFundraisingDemoPath, isNizamWebhookRequest } from '@/lib/fundraising/config'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export async function middleware(request: NextRequest) {
+  // Only local development demo paths bypass member authentication.
+  if (isFundraisingDemoPath(request.nextUrl.pathname)) return NextResponse.next()
+  if (isNizamWebhookRequest(request.nextUrl.pathname, request.method)) return NextResponse.next()
   return await updateSession(request)
 }
 

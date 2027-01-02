@@ -53,7 +53,7 @@ import { useCanNavigate } from '@/contexts/NavigationGuardContext'
 import { FEEDBACK_URL } from '@/lib/feedback'
 import { YMMark, YMWordmark } from '@/components/brand/ym-logo'
 import { isSectionActive } from '@/components/layout/bottom-nav'
-import { PRIMARY_NAV } from '@/components/layout/nav-items'
+import { DESKTOP_NAV, FUNDRAISING_NAV } from '@/components/layout/nav-items'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
@@ -72,7 +72,7 @@ export function AppSidebar() {
   const isCollapsed = state === 'collapsed'
   // In the phone sheet a row is 48px high, so it is easy to tap.
   const rowSize = isMobile ? 'lg' : 'default'
-  const activeIndex = PRIMARY_NAV.findIndex((item) => isSectionActive(pathname, item.href))
+  const activeIndex = DESKTOP_NAV.findIndex((item) => isSectionActive(pathname, item.href))
 
   // Extract display name from email (e.g., "omar.khan@..." -> "Omar")
   const displayName = user?.email?.split('@')[0]?.split('.')[0] ?? 'User'
@@ -205,8 +205,8 @@ export function AppSidebar() {
 
       {/* Navigation - using shadcn's built-in tooltip support */}
       <SidebarContent>
-        {/* The four sections. On a phone they are in the bottom bar, so the
-            menu sheet does not repeat them. */}
+        {/* Desktop adds the standalone fundraising display. Phone members
+            reach it from Finance, preserving the four-section bottom bar. */}
         {!isMobile && (
           <SidebarGroup>
             <SidebarGroupContent>
@@ -223,7 +223,7 @@ export function AppSidebar() {
                     activeIndex < 0 && 'opacity-0',
                   )}
                 />
-                {PRIMARY_NAV.map((item, index) => {
+                {DESKTOP_NAV.map((item, index) => {
                   const active = index === activeIndex
                   return (
                     <SidebarMenuItem key={item.href}>
@@ -235,10 +235,19 @@ export function AppSidebar() {
                         // The square behind the row gives the colour.
                         className="relative transition-[width,height,padding,color] duration-200 data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent data-[active=true]:active:bg-transparent data-[active=true]:active:text-sidebar-primary-foreground"
                       >
-                        <Link href={item.href} aria-current={active ? 'page' : undefined}>
-                          <item.icon />
-                          <span>{item.label}</span>
-                        </Link>
+                        {item.href === FUNDRAISING_NAV.href ? (
+                          // This route returns a complete HTML document, so use a regular link.
+                          // eslint-disable-next-line @next/next/no-html-link-for-pages
+                          <a href="/fundraising/" aria-current={active ? 'page' : undefined}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                          </a>
+                        ) : (
+                          <Link href={item.href} aria-current={active ? 'page' : undefined}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                          </Link>
+                        )}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   )

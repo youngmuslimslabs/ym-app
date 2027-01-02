@@ -24,6 +24,8 @@ interface ListRowProps {
   href?: string
   /** Opens the link in a new tab, also for a file of the app such as a PDF. */
   newTab?: boolean
+  /** Loads a same-site standalone document rather than a Next.js screen. */
+  documentNavigation?: boolean
   /** Makes the row a button. */
   onClick?: () => void
   className?: string
@@ -38,7 +40,7 @@ const interactiveClass =
  * One row. At least 56px high, so it is easy to tap. With `href` it is a
  * link, with `onClick` it is a button, and with neither it is plain text.
  */
-export function ListRow({ title, detail, leading, trailing, href, newTab, onClick, className }: ListRowProps) {
+export function ListRow({ title, detail, leading, trailing, href, newTab, documentNavigation, onClick, className }: ListRowProps) {
   const external = newTab ?? href?.startsWith('http') ?? false
   const body = (
     <>
@@ -61,6 +63,14 @@ export function ListRow({ title, detail, leading, trailing, href, newTab, onClic
       <a href={href} target="_blank" rel="noopener noreferrer" className={cn(rowClass, interactiveClass, className)}>
         {body}
         <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    )
+  } else if (href && documentNavigation) {
+    inner = (
+      // A route handler may return a complete document, not a Next.js screen.
+      // eslint-disable-next-line @next/next/no-html-link-for-pages
+      <a href={href} className={cn(rowClass, interactiveClass, className)}>
+        {body}
       </a>
     )
   } else if (href) {

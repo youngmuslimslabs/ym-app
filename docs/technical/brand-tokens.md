@@ -71,14 +71,14 @@ See them live at `/design` (signed-in members only). The page shows the real com
 - **Phone:** a top row with the wordmark and the member's own button, and a bottom bar with the four main sections (`BottomNav`). The bar has icons only, and each link has a name for screen readers. It hides while the member scrolls down or types, and it returns on a scroll up.
 - **Desktop:** a side menu that collapses to icons. A Royal square marks the current section, and it slides when the section changes, as in the phone bar.
 - **Phone, the member's own button:** it opens the profile. On a phone the profile has a "Manage" group with the member's conferences and the admin links, and an "Account" group with feedback and log out. There is no side menu on a phone.
-- The four sections are one list, `PRIMARY_NAV` in `src/components/layout/nav-items.ts`. Add a section there, and both menus get it. Keep it to four on a phone.
+- The four core sections are one list, `PRIMARY_NAV` in `src/components/layout/nav-items.ts`. `DESKTOP_NAV` inserts Fundraising below Finance; phones reach it from the Finance screen. Keep the phone bar to four.
 - **Brand marks:** `YMWordmark` and `YMMark` in `src/components/brand/ym-logo.tsx`. They take the current text colour. Set the height only.
 
 ## Page pieces
 
 - **`PageHeader`:** the compact title row of a screen. Plain text, no icon, no dark band. The large dark header is for Home and the conference schedule only.
 - **`PageSection`:** a titled group inside a screen.
-- **`RowList` and `ListRow`:** rows with a line between them, at least 56px high. A row is a link (`href`), a button (`onClick`) or plain text. An outside address opens in a new tab, and the row says so to screen readers.
+- **`RowList` and `ListRow`:** rows with a line between them, at least 56px high. A row is a link (`href`), a button (`onClick`) or plain text. An outside address opens in a new tab, and the row says so to screen readers. Use `documentNavigation` for a same-site standalone HTML document.
 - **`StateMessage`:** the message in place of content. `kind="empty"` when there is nothing to show. `kind="error"` when something failed: it has a red line, it is announced, and it should have a "Try again" action.
 
 ## Whole-screen states

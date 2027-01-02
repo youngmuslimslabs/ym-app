@@ -11,6 +11,13 @@ vi.mock('@/components/finance/JotformEmbed', () => ({
 }))
 
 describe('Finance', () => {
+  it('opens the fundraising campaign as a same-site page', () => {
+    render(<FinanceContent />)
+    const link = screen.getByRole('link', { name: /Fundraising/ })
+    expect(link).toHaveAttribute('href', '/fundraising/')
+    expect(link).not.toHaveAttribute('target')
+  })
+
   it('starts with the request form closed and not loaded', () => {
     render(<FinanceContent />)
     const toggle = screen.getByRole('button', { name: /Make a request/ })

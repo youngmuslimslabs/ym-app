@@ -41,6 +41,8 @@ Last full check against `main`: **2026-12-28**, at commit `6ae0fec`. Each open i
 | S6 | Audit table for destructive admin actions (remove attendee, role grant and revoke, go live). | Open. No audit table in the migrations. |
 | S7 | CSP still allows `'unsafe-inline'` and `'unsafe-eval'`. A nonce middleware removes them. | Open. The other security headers are in `netlify.toml`. |
 | S8 | Check-ins and ratings need database enforcement. | Migration 00029 tested locally with synthetic accounts. Pending review and application. |
+| S9 | Fix all 12 high-severity dependency findings. | ✅ **[DONE]** PR #168 includes `ws` 8.23.4 and `js-yaml` 4.3.3. On 2027-01-02, the frozen install passed and Bun 1.2.21 reported zero high or critical findings. |
+| S10 | Review the eight moderate findings in minimatch, glob, postcss-selector-parser, qs and semver and the one low finding in glob. | Open. All nine also affected `main` on 2027-01-02. |
 
 ### Redesign (the plan lives with the owner; this is the part that is left)
 

@@ -84,6 +84,14 @@ All profile list sections use `ExpandableCardList` → `ExpandableCard` and must
 - Always verify current branch before making edits
 - **Always mirror to remote**: immediately `git push` after every commit, and when creating a new branch also create it on the remote (`git push -u origin <branch>`) — never leave local commits or branches unpushed.
 
+### Worktrees
+- Keep the primary checkout in `ym-app`. Create all linked worktrees, including PR reviews, under `../ym-worktrees/<task>` relative to that checkout. Use the same folder for temporary test copies.
+- After a PR merges, remove its worktree. At the start of each session, check for PRs that merged between sessions.
+- Use `git worktree list` to identify linked checkouts. Confirm GitHub reports the PR as merged and its final head SHA matches the worktree HEAD.
+- Check for active users, running processes, locks, local changes, untracked files and valuable ignored files. If uncertain, keep the worktree and report why.
+- From the primary checkout, run `git worktree remove <path>` without force. Verify removal with `git worktree list`. Keep the primary checkout and branches.
+- Remove temporary test copies after verification. Preserve unique files before cleanup.
+
 ## Project Roadmap
 - **`docs/project-todos.md` is the single source of truth for what's left.** At the **end of every session**, update it: mark finished items `✅ **[DONE]**` (with a one-line note on how/where verified), add any newly-discovered work, and correct status that has drifted. Don't leave completed work showing as open.
 

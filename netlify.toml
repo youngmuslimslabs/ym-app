@@ -25,9 +25,9 @@
   command = "bun run build"
 
 # Production settings — inject + upload source maps to PostHog after build
-# Requires POSTHOG_CLI_PERSONAL_API_KEY in Netlify environment variables
+# Set HOG_PERSONAL_API_KEY and HOG_PROJECT_ID in the production build environment.
 [context.production]
-  command = "bun run build && (bunx posthog-cli sourcemaps inject --directory .next && bunx posthog-cli sourcemaps upload --directory .next || true) && find .next -name '*.map' -delete"
+  command = "bun run build && (HOG_PERSONAL_API_KEY=${HOG_PERSONAL_API_KEY:-$POSTHOG_CLI_PERSONAL_API_KEY} HOG_PROJECT_ID=${HOG_PROJECT_ID:-$POSTHOG_CLI_PROJECT_ID} bun run hog --no-telemetry error-tracking process --kind js .next/static/chunks || echo 'WARNING: PostHog source map upload failed') && find .next -name '*.map' -delete"
 
 # Local development with Netlify Dev CLI
 [dev]

@@ -3,7 +3,7 @@
 import { useLayoutEffect } from 'react'
 import posthog from 'posthog-js'
 import { PostHogProvider } from 'posthog-js/react'
-import { privateEvent } from '@/lib/posthog/privacy'
+import { privateEvent, replayOptions } from '@/lib/posthog/privacy'
 
 export function PHProvider({ children }: { children: React.ReactNode }) {
   useLayoutEffect(() => {
@@ -13,11 +13,14 @@ export function PHProvider({ children }: { children: React.ReactNode }) {
       capture_pageview: false,
       before_send: privateEvent,
       autocapture: false,
-      disable_session_recording: true,
+      session_recording: replayOptions,
+      enable_recording_console_log: false,
       capture_performance: false,
       save_referrer: false,
       save_campaign_params: false,
-      advanced_disable_flags: true,
+      // Allow remote replay settings while keeping feature flag evaluation off.
+      advanced_disable_feature_flags: true,
+      disable_surveys: true,
       capture_exceptions: true,
     })
   }, [])

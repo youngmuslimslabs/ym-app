@@ -1,11 +1,12 @@
 import { analyticsPath, isTelemetryId, serverException } from './src/lib/posthog/privacy'
 import { logs } from '@opentelemetry/api-logs'
 
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    import('./src/lib/posthog/otel').then(({ loggerProvider }) => {
+    try {
+      const { loggerProvider } = await import('./src/lib/posthog/otel')
       logs.setGlobalLoggerProvider(loggerProvider)
-    })
+    } catch { /* Telemetry must not prevent startup. */ }
   }
 }
 
@@ -29,6 +30,14 @@ export const onRequestError = async (
       const distinct = request.headers['x-posthog-distinct-id']
       const safe = serverException(err)
       const route = context.routePath.replace(/^\/\(app\)/, '').replace(/\/page$/, '') || '/'
+      try {
+        const { logger } = await import('./src/lib/posthog/logger')
+        await logger.error('request_failed', {
+          distinctId: isTelemetryId(distinct) ? distinct : undefined,
+          sessionId: isTelemetryId(session) ? session : undefined,
+          attrs: { path: analyticsPath(request.path), error_type: safe.name, route_type: context.routeType },
+        })
+      } catch { /* Keep exception reporting independent of log delivery. */ }
       await getPostHogServer().captureExceptionImmediate(safe, isTelemetryId(distinct) ? distinct : 'server', {
         ...(isTelemetryId(session) && { $session_id: session }),
         $current_url: analyticsPath(request.path),

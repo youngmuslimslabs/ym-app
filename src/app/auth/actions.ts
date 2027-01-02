@@ -33,7 +33,7 @@ export async function signInWithGoogle(
     if (error || !data.user) {
         const message = error?.message ?? 'No user returned from sign-in'
         try {
-            logger.error('google_sign_in_failed', { attrs: { error_status: error?.status } })
+            await logger.error('google_sign_in_failed', { attrs: { error_status: error?.status } })
         } catch { /* observability must not affect the request path */ }
         return { success: false, error: message }
     }
@@ -57,9 +57,15 @@ export async function signOut(): Promise<{ success: boolean; error?: string }> {
     try {
         const supabase = await createClient()
         const { error } = await supabase.auth.signOut()
-        if (error) return { success: false, error: error.message }
+        if (error) {
+            try {
+                await logger.error('sign_out_failed', { attrs: { error_status: error.status } })
+            } catch { /* observability */ }
+            return { success: false, error: error.message }
+        }
         return { success: true }
     } catch (error) {
+        try { await logger.error('sign_out_failed') } catch { /* observability */ }
         return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
     }
 }

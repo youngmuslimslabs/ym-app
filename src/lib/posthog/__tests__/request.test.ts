@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { onRequestError } from '../../../../instrumentation'
 
+const log = vi.hoisted(() => vi.fn())
+vi.mock('../logger', () => ({ logger: { error: log } }))
 const send = vi.hoisted(() => vi.fn())
 vi.mock('../server', () => ({ getPostHogServer: () => ({ captureExceptionImmediate: send }) }))
 
@@ -14,6 +16,10 @@ it('omits private paths, headers, causes and messages from server exceptions', a
       path: '/people/private-id?back=%2Fpeople%3Fq%3Dprivate', method: 'GET',
       headers: { 'x-posthog-distinct-id': 'private', 'x-posthog-session-id': 'private' },
     }, { routerKind: 'App Router', routePath: '/(app)/people/[id]/page', routeType: 'render' })
+    expect(log).toHaveBeenCalledWith('request_failed', expect.objectContaining({
+      attrs: { path: '/people/[id]', error_type: 'ChunkLoadError', route_type: 'render' },
+    }))
+    expect(JSON.stringify(log.mock.calls)).not.toContain('private')
     const [error, distinct, properties] = send.mock.calls[0]
     expect(error.message).toBe('ChunkLoadError')
     expect(error.stack).toContain('at loadMember (/app/route.js:2:8)')

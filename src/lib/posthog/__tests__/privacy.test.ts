@@ -69,10 +69,40 @@ describe('outgoing browser events', () => {
     }
   })
 
-  it('drops automatic interaction and recording payloads', () => {
+  it('drops automatic interaction and malformed recordings', () => {
     expect(privateEvent(null)).toBeNull()
     for (const event of ['$snapshot', '$autocapture']) {
       expect(privateEvent({ ...data, event })).toBeNull()
     }
+  })
+  it('keeps replay structure but hides member data on first paint and after edits', () => {
+    const attributes = {
+      class: 'rounded', 'aria-label': 'private', title: 'private', value: 'private',
+      href: '/people/private?back=private', src: 'https://example.org/private',
+    }
+    const frames = [
+      { type: 4, data: { href: 'https://example.org/people/private?q=private#private', width: 400 } },
+      { type: 2, data: { node: { tagName: 'div', attributes, childNodes: [{ textContent: 'private' }] } } },
+      { type: 3, data: { source: 0, attributes: [{ id: 2, attributes }], texts: [{ id: 3, value: 'private' }] } },
+      { type: 3, data: { source: 5, text: 'private' } },
+      { type: 3, data: { source: 2, x: 10, y: 20, id: 2 } },
+      { type: 5, data: { tag: '$pageview', payload: { href: '/people?q=private', extra: 'private' } } },
+      { type: 6, data: { payload: 'private' } },
+      { type: 2, cv: '2024-10', data: 'private' },
+    ]
+    const result = privateEvent({
+      ...data, event: '$snapshot',
+      properties: { ...data.properties, $session_id: 'session', $window_id: 'window', $snapshot_data: frames },
+    })
+    expect(result?.properties).toMatchObject({
+      $session_id: 'session', $window_id: 'window', token: 'phc_test', distinct_id: '123',
+    })
+    const output = result?.properties.$snapshot_data
+    expect(output).toHaveLength(6)
+    expect(output[5].data.payload).toEqual({ href: window.origin + '/people' })
+    expect(output[0].data.href).toBe(window.origin + '/people/[id]')
+    expect(output[1].data.node.attributes).toEqual({ class: 'rounded' })
+    expect(output[4]).toEqual(frames[4])
+    expect(JSON.stringify(result)).not.toContain('private')
   })
 })

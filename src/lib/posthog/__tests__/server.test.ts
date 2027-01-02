@@ -20,6 +20,10 @@ describe('getPostHogServer', () => {
   it('returns a PostHog instance', async () => {
     const { getPostHogServer } = await import('../server')
     const client = getPostHogServer()
+    const { PostHog } = await import('posthog-node')
+    expect(PostHog).toHaveBeenCalledWith('test-key', expect.objectContaining({
+      requestTimeout: 1500, fetchRetryCount: 0,
+    }))
     expect(client).toBeDefined()
     expect(client.capture).toBeDefined()
   })

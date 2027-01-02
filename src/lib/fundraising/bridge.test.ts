@@ -37,8 +37,8 @@ describe('fundraising database API boundary', () => {
     ])
     expect(loader).toHaveBeenCalledOnce()
     const x = await a.json(), y = await b.json(), z = await g.json()
-    expect(x.data.personalRegion).toEqual({state:'ready',name:'Same SR',memberNN:'Same NN',total:100,rankings:[
-      {rank:1,name:'Same NN',amount:100},{rank:2,name:'Zero NN',amount:0},
+    expect(x.data.personalRegion).toEqual({state:'ready',name:'Same SR',srId:'one',memberNNId:'a',total:100,rankings:[
+      {id:'a',rank:1,name:'Same NN',amount:100},{id:'zero-one',rank:2,name:'Zero NN',amount:0},
     ]})
     expect(y.data.personalRegion.total).toBe(50)
     expect(z.data.personalRegion).toEqual({state:'guest'})
@@ -51,8 +51,23 @@ describe('fundraising database API boundary', () => {
       expect(body.data.recentDonations[0]).toEqual({id:'anon-id',nn:'Sample NN',sr:'Sample SR',amount:150})
     }
   })
+  it('keeps two identical NN names separate, including an SR-only member', async () => {
+    const standings = [...sample.regionalStandings, {nnId:'c',srId:'one',nn:'Same NN',sr:'Same SR',amount:125}]
+    const region = {state:'region' as const,name:'Same SR',srId:'one',memberNN:null,memberNNId:null,roster:[{id:'a',name:'Same NN'},{id:'c',name:'Same NN'}]}
+    const loader = vi.fn(async () => ({...sample,regionalStandings:standings}))
+    for(const memberNNId of [null,'a','c']) {
+      const response=await handleFundraisingApi(get(),cfg,loader,'fundraising',{...region,memberNNId,memberNN:memberNNId?'Same NN':null})
+      const {data}=await response.json()
+      expect(data.personalRegion).toEqual({state:'ready',name:'Same SR',srId:'one',memberNNId,total:225,rankings:[
+        {id:'c',rank:1,name:'Same NN',amount:125},{id:'a',rank:2,name:'Same NN',amount:100},
+      ]})
+    }
+    expect(loader).toHaveBeenCalledOnce()
+  })
   it('never shows zero when there is no drive or the source fails', async () => {
-    expect((await handleFundraisingApi(get(),cfg,async()=>null)).status).toBe(502)
+    const notReady=await handleFundraisingApi(get(),cfg,async()=>null)
+    expect(notReady.status).toBe(503)
+    expect((await notReady.json()).code).toBe('not_ready')
     const failure=await handleFundraisingApi(get(),cfg,async()=>{throw new Error('secret database detail')})
     expect(failure.status).toBe(502)
     expect(await failure.text()).not.toContain('secret database detail')

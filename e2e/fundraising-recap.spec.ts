@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
+import { renderFundraisingHtml } from '../src/lib/fundraising/markup'
 
 import { test, expect } from '@playwright/test'
 
 // This test serves the exact dashboard document in synthetic demo mode.
 // It never signs in to, reads, or writes the production Supabase/Sheets systems.
-const dashboard = readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8')
-  .replace('__YM_FUNDRAISING_LIVE__', 'false')
+const dashboard = renderFundraisingHtml(readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8'), false)
 
 for (const width of [375, 393, 430, 1280]) {
   test(`fundraising recap at ${width}px: responsive and dismissed for the day`, async ({ page }) => {
@@ -66,7 +66,12 @@ for (const width of [375, 393, 430, 1280]) {
     await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).not.toBeVisible()
+    await expect(page.getByRole('link', { name: /Back to YM/ })).toHaveAttribute('href','/home')
+    await expect(page.locator('#hero [role=progressbar]')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Simulate $500', exact: true })).not.toBeVisible()
+    await page.locator('#debugMenu summary').click()
     await page.getByRole('button', { name: 'Simulate $500', exact: true }).click()
+    await expect(page.locator('#debugMenu')).not.toHaveAttribute('open','')
     await expect(page.locator('#total')).toHaveText('$33,000.00')
     await expect(page.locator('#regionTotal')).toHaveText('$10,700')
     await expect(page.locator('#regionRows .own .region-amount')).toHaveText('$8,100')
@@ -76,8 +81,7 @@ for (const width of [375, 393, 430, 1280]) {
 }
 
 test('a failed live recap does not interrupt the scoreboard and can be retried', async ({ page }) => {
-  const live = readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8')
-    .replace('__YM_FUNDRAISING_LIVE__', 'true')
+  const live = renderFundraisingHtml(readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8'), true)
   let unavailable = true
   await page.route('**/fundraising/', route => route.fulfill({
     status: 200, contentType: 'text/html; charset=utf-8', body: live,

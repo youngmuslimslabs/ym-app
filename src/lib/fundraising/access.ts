@@ -1,9 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import { isFundraisingOpen } from '@/lib/fundraising/config'
+import { isFundraisingDemo } from '@/lib/fundraising/config'
 
 /** Middleware is not the only access check. Fail closed on authentication errors. */
 export async function mayViewFundraising(): Promise<boolean> {
-  if (isFundraisingOpen()) return true
+  if (isFundraisingDemo()) return true
   try {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.getUser()

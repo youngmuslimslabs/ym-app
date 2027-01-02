@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { isOpenFundraisingPath, isNizamWebhookRequest } from '@/lib/fundraising/config'
+import { isFundraisingDemoPath, isNizamWebhookRequest } from '@/lib/fundraising/config'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export async function middleware(request: NextRequest) {
-  // The explicitly enabled campaign display is public, not the member portal.
-  if (isOpenFundraisingPath(request.nextUrl.pathname)) return NextResponse.next()
+  // Only local development demo paths bypass member authentication.
+  if (isFundraisingDemoPath(request.nextUrl.pathname)) return NextResponse.next()
   if (isNizamWebhookRequest(request.nextUrl.pathname, request.method)) return NextResponse.next()
   return await updateSession(request)
 }

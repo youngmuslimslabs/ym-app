@@ -12,6 +12,8 @@ describe('owner-operated campaign mapping generator',()=>{
     expect(sql).toMatch(/begin;/)
     expect(sql).toMatch(/Manifest does not cover every active NN/)
     expect(sql).toMatch(/already attributed elsewhere/)
+    expect(sql).toContain('n.id as nn_id, n.name as neighbor_net')
+    expect(sql).toContain('s.id as subregion_id, s.name as subregion')
     expect(sql).toMatch(/rollback; -- dry run only/)
     expect(sql).not.toMatch(/\bcommit;/)
     expect(planMapping(manifest,true)).toMatch(/\ncommit;\n$/)

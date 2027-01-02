@@ -19,6 +19,8 @@ const json = (data: RecordData, status = 200) => Response.json(data, {
   headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 })
 const error = (message: string, status: number) => json({ ok: false, message }, status)
+const notReady = () => json({ ok: false, code: 'not_ready', message: 'Fundraising will appear here once the campaign is configured.' }, 503)
+class DriveNotReady extends Error {}
 
 function scalars(value: unknown, keys: string[]): RecordData {
   if (!isRecord(value)) throw new Error('Invalid upstream data')
@@ -100,6 +102,7 @@ async function load(loader: FundraisingLoader, action: FundraisingAction): Promi
   const pending = inFlight.get(action)
   if (pending) return pending
   const promise = loader(action).then(value => {
+    if (value === null) throw new DriveNotReady()
     const data = action === 'dailyRecap' ? publicRecapData(value) : publicData(value)
     cache.set(action, { data, expires: Date.now() + (action === 'dailyRecap' ? 60_000 : 5_000) })
     return data
@@ -113,7 +116,7 @@ export async function handleFundraisingApi(request: Request, config: Fundraising
   if (config.demo) return error('Demo preview: no live API requests.', 503)
   const origin = request.headers.get('origin')
   if (origin && origin !== new URL(request.url).origin) return error('Origin not allowed.', 403)
-  if (!config.enabled) return error('Fundraising API is not configured yet. Contact the organizer.', 503)
+  if (!config.enabled) return notReady()
   try {
     const data = await load(loader, action)
     if (action === 'dailyRecap') return json({ ok: true, data })
@@ -123,7 +126,8 @@ export async function handleFundraisingApi(request: Request, config: Fundraising
     return json({ ok: true, data: {
       ...national, personalRegion: personalRegion(viewer, regionalCredits(regionalStandings)),
     } })
-  } catch {
+  } catch (failure) {
+    if (failure instanceof DriveNotReady) return notReady()
     return error('Live fundraising data is unavailable. Contact the organizer.', 502)
   }
 }

@@ -1,193 +1,172 @@
-# YM fundraising — direct Nizam integration
+# Ramadan fundraising — launch guide
 
-The Fundraising tab uses the existing YM App, not a Google web app or spreadsheet.
-The design, national NN/SR rankings, authenticated member's own SR leaderboard,
-animated receipt callouts, Eastern Time daily recap and shareable PNG remain in
-the existing dashboard.
+The YM App Fundraising tab displays confirmed Nizam donations, national NN/SR
+rankings, each member's own subregion standings, daily recaps, and shareable
+snapshots. It is available only to signed-in YM members. The dedicated dashboard
+has a Back to YM link; demo controls exist only in local development.
 
-## Architecture
+**Current status: not ready to accept live donations.** The ledger and read
+APIs are implemented and the test payload shape is known. Nizam's real
+signature contract has not been verified; the production receiver intentionally
+refuses deliveries until it is. Campaign IDs have not been mapped, and no
+production migration or activation has been performed.
 
-```text
-Nizam (one signed delivery, possibly several donation lines)
-    → POST /api/fundraising/nizam/webhook/
-    → verified, canonical USD-cent line batch
-    → Supabase ledger (atomic and idempotent)
-    → /api/fundraising/summary/ and /api/fundraising/recap/
-    → YM App Fundraising dashboard
-```
+## Who does what, and when?
 
-Existing `neighbor_nets.id` and `subregions.id` identify the geography.
-`neighbor_nets.subregion_id` provides the SR; active `memberships` determines
-the viewer's SR. Display labels are not database identifiers. No second NN/SR
-directory or manually entered SR is required. Duplicate national NN labels are
-disambiguated with their SR name.
+These are proposed responsibilities; the IT and fundraising leads should confirm
+the named owners and backup contact before Ramadan.
 
-Migration `00034_fundraising.sql` creates four server-only tables:
+| Stage | Owner | What must happen |
+| --- | --- | --- |
+| Before merge | YM IT maintainer | Review UI and authorization, pass CI, run the database migration and regression tests in a disposable database, and verify a signed-in isolated preview on desktop and mobile. Confirm production flags stay off. |
+| Before campaigns open | Fundraising lead + NN/SR coordinators | Confirm the campaign roster and actual Nizam campaign IDs. Each SR coordinator checks their NNs' donation pages; a second reviewer cross-checks the IDs against the mapping report. |
+| Before activating | YM IT / database owner + fundraising lead | Complete signed donation and refund tests, approve the goal and dates, apply the reviewed migration and mappings, reconcile any earlier receipts, and agree on the go/no-go decision. |
+| Activation | YM IT / database owner | Enable the verified receiver, point Nizam at the approved HTTPS endpoint, verify reconciliation and repeat delivery, then publish the active drive to members. |
+| During Ramadan | Fundraising lead + IT on-call | Compare net principal totals and refund totals against Nizam daily; investigate missing/unmapped events. If they differ, pause ingestion and reconcile before restarting. |
+| After Ramadan | Fundraising lead + IT | Agree on the closing balance, account for late refunds, archive the drive when appropriate, and disable the receiver only once the reconciliation/export is complete. |
 
-- `fundraising_drives`: event title, goal in integer cents, start/cutover,
-  the single active campaign display and an independent ingestion switch.
-- `fundraising_nizam_campaigns`: maps the provider's stable campaign ID to
-  one drive and an existing NN UUID. The existing NN fundraising link remains
-  usable for donors, but a link or display name is not proof of its provider ID.
-- `fundraising_nizam_lines`: one credited donation line per original
-  transaction + line identity, with the geographic membership captured when
-  the line first arrives. A random internal ID powers anonymous notifications.
-- `fundraising_nizam_operations`: immutable settlements and refund operations.
-  Retries do not add money twice. Refunds reduce credited principal, including
-  when received before the settlement. Conflicting or excessive refunds
-  reject the whole event instead of silently adjusting the ledger.
+## 1. Before merge
 
-Only server-role RPCs can read or insert ledger entries. RLS and explicit
-privilege revocation deny anonymous and ordinary authenticated database
-access. The app releases aggregate values, ranked group names, anonymous
-receipt IDs, and the current user's authorized regional standings; not donor
-names, emails, payment references, raw Nizam events, or service credentials.
-Summary reads poll every ten seconds with short server-side coalescing.
-The recap reconstructs balances before and after a rolling 24-hour window,
-net of refunds; daily dismissal uses America/New_York (EST/EDT).
+Merging deploys the YM App; it does **not** need to activate the provider.
 
-## Status: prepared, not activated
+- Keep `YM_FUNDRAISING_ENABLED=false`, `YM_NIZAM_WEBHOOK_ENABLED=false`
+  and `YM_NIZAM_PROBE_ENABLED=false` in production. The default receiver
+  also fails closed while its verifier is unset.
+- Pass focused tests, the normal app CI (types, lint, tests and builds), and
+  the local database regression. Confirm the isolated preview can sign in,
+  return to YM, share a snapshot and display correctly on desktop/mobile.
+  Test a member in each of two NNs, a member assigned directly to an SR,
+  an unassigned YM member, and an unauthenticated/outsider account.
+  Duplicate NN names must remain distinct and only the matching NN UUID
+  can be marked "Your NN."
+- If the provider isn't ready, merge only with maintainer approval and the
+  integration disabled. Members see **NOT LIVE** and a setup message,
+  not demo figures or a fabricated zero. If an already configured read fails,
+  the open dashboard retains its last confirmed totals and shows reconnecting.
+  The live badge indicates a successful ledger read, not Nizam delivery health.
 
-The real vendor adapter in the webhook route intentionally remains **null**.
-The direct database handler, canonical schema and read layer are implemented;
-a disabled verifier rejects any real webhook even if the enable flag is
-accidentally set. No live project migration, campaign insertion, data import,
-deployment, or webhook switch has been performed.
+## 2. When the NN campaigns are created
 
-The Nizam integration remains paused. On Jan 2, 2027, the actual delivery
-history confirmed that the December 31 synthetic succeeded and refunded events
-both returned HTTP 200 from the old probe. Nizam's delivery UI shows the JSON
-request and response, but does not expose the signature headers on that
-screen. The original Apps Script transport could not inspect those headers.
-No live money was processed.
+Nizam records the fundraising campaign, not the SR. YM already knows each NN's
+UUID and its parent SR. We use those existing relationships.
 
-Both synthetic event types use the following API version 2026-07-01 shape:
+1. The fundraising lead obtains the authoritative campaign IDs and donation
+   URLs from Nizam's campaign detail/export, not guessed names or old links.
+2. Each SR coordinator checks that the actual Nizam page belongs to their
+   NeighborNet; the fundraising lead pairs it with the ID of the corresponding
+   NN from YM's roster. Keep a private review list: campaign ID, URL, NN name,
+   NN UUID, SR name/UUID, verifier and date. If names collide, check the page
+   and UUID, not just the display label.
+3. IT generates the [dry-run mapping report](TECHNICAL.md#map-campaign-ids-database-owner-only). Compare every
+   row against the verified list, confirm the active NN roster count, and
+   approve the insert. The tool rejects duplicate IDs, inactive/missing NNs,
+   incomplete coverage and conflicting existing attribution.
+4. If one campaign will **open late but already has its correct campaign ID**,
+   include its mapping now; its zero balance remains legitimate until donations
+   arrive. If even one active NN's campaign does not yet exist, the complete
+   roster validation intentionally blocks the mapping/activation. Keep the
+   existing fundraising process available; do not invent placeholders or
+   silently omit it. A staged rollout would require a separately reviewed
+   scope change. The expected roster was 118 active NNs, but recheck when
+   mapping because membership/geography can change.
 
-- envelope: `id`, `type`, `object`, `created`, `api_version`, `organization`,
-  `data.object`;
-- transaction: `id`, `status`, `completed_at`, `lines[]`; each line includes
-  `id`, `campaign.id`, `amounts.amount`, `covered_fee`, `grand_total`,
-  `currency`, and matching line-level `settled` fields;
-- refund: **`data.refund`** holds the refund ID, total and `lines[]`. Each
-  refund line has its own `id`, original `order_line_id`, `campaign_id`,
-  `refund_line_grand_total`, and `refund_line_covered_fee`. The synthetic
-  full example has gross 5300, covered fee 300, and original principal 5000.
+## 3. Signed isolated test before activation
 
-A candidate wire parser now converts the observed shape into canonical
-settlement/refund operations, checks exact totals, original-line attribution,
-currency, version and optional organization identity, and strips all donor
-fields. The amount candidates are integer USD minor units and refund gross
-minus covered fee. That matches the synthetic example; units, fee policy,
-partial-refund semantics and signing/replay requirements still need actual
-verification. The candidate remains disconnected from the real receiver.
-The test-only probe reports its candidate shape result and line count plus
-matching signing protocol candidates, not monetary values or raw data.
+**Help needed from IT/Nizam:** an approved isolated HTTPS deploy preview with a
+disposable Supabase database, test YM logins and an approved Google sign-in origin; access to the existing Nizam
+test webhook and signing secret via a secure environment-variable manager; the
+official signature header(s), signing bytes/algorithm/encoding, timestamp and
+retry rules, organization identity, amount units, covered-fee treatment,
+partial-refund identity and history/replay options. Do not put secrets into
+Git or send them in chat.
 
-No individual NN campaign exists yet in the Nizam campaign list as checked Jan
-2, 2027. The YM database has 118 active NNs across 22 SRs. The organizer asked
-to wait for the team to create the NN campaigns, not create or publish them
-here. The existing general/annual/draft campaigns and old NN fundraising links
-must not be used as guesses for the new campaign IDs.
+The December 31 synthetic deliveries (success and refund) had HTTP 200 responses
+from the previous probe. That shows delivery, not cryptographic verification.
+The observed payload shape has a candidate parser; the provider-specific
+verifier is deliberately not wired into the real endpoint.
 
-## Finish verification on an isolated HTTPS preview
+Run these two independent checks:
 
-1. Apply the migration to a disposable/local database and run the regression
-   tests. The production project ID in the repo is not a staging database.
-2. Temporarily enable the new diagnostic route on an approved isolated HTTPS
-   host. Set `YM_NIZAM_PROBE_ENABLED=true`, a random 32+ character
-   `YM_NIZAM_PROBE_TOKEN`, `YM_NIZAM_PROBE_EXPIRES_AT` to an absolute UTC
-   expiry within 24 hours, and `YM_NIZAM_PROBE_SECRET` to the signing secret
-   of the existing **test** webhook only. Never put secrets in Git or a browser
-   bundle. Set the test webhook URL to
-   `/api/fundraising/nizam/probe/?key=<temporary token>`. Treat this URL as a
-   credential and remove it after testing.
-3. Use the existing Nizam Send test controls for succeeded/refunded events.
-   The probe accepts only synthetic `de_test_` IDs with the test token. It
-   reports recognized signing header names and exact-match HMAC candidate
-   formats (if any), and whether the candidate payload parser accepted the shape, not header values or bodies. It never touches a database.
-   A 200 with an empty matches list is **not** signature verification.
-   A match is diagnostic evidence, not a production verifier. Confirm the
-   exact protocol, time/replay protections and financial units/linkage with
-   Nizam or a sufficiently representative signed test workflow.
-4. Implement the one verified contract in the real route. Verify original
-   raw bytes before parsing. Test signature mismatch/tampering, delayed
-   retries, multiple campaign lines, fee exclusion, partial and full refunds.
-   Disable the probe, remove its environment variables, and retire the old
-   test webhook after verification. Use a separate live signing secret.
-5. When the actual NN campaigns exist in Nizam, obtain their stable campaign
-   IDs and map each against the existing NN UUIDs using the owner-operated mapping generator below. Review unmapped IDs in
-   Nizam's campaign list; unrelated campaigns are ignored by design. Replaying
-   a previously ignored event after mapping is safe if it is in the approved
-   import window. Do not guess mappings or remap used campaign IDs to another
-   drive.
-6. Agree on the real drive title, goal, start and cutover, and reconcile any
-   pre-existing donations against Nizam's transaction export/API before
-   switching sources. For a new drive with no receipts, choose a cutover before
-   the first eligible donation. For a drive already accepting donations,
-   explicitly plan its historical backfill and refund coverage. No old sheet
-   values should be copied blindly or counted twice. Keep the old working
-   Google dashboard unchanged until the new one is validated.
-7. With maintainer approval, apply the reviewed migration once on the actual
-   YM App environment, configure the mapping and active drive, set
-   `YM_FUNDRAISING_ENABLED=true` and (only if desired) the existing
-   `YM_FUNDRAISING_PUBLIC=true` flag. Only after the signed adapter and mapping
-   tests pass, set the drive's `accept_nizam=true` and
-   `YM_NIZAM_WEBHOOK_ENABLED=true`. Point Nizam at the direct live URL.
-   Verify reconciliation and a retry before decommissioning the old Google
-   deployment. The new code has no Google runtime requirement.
+- **Signature diagnostic:** temporarily enable the expiring, synthetic-only
+  [probe on an isolated HTTPS preview](TECHNICAL.md#temporary-nizam-diagnostics). Deliver Nizam's signed success and refund
+  tests, confirm exact signatures against the agreed provider contract, and
+  implement that contract in the real receiver. Bad signatures, modified
+  bytes, and out-of-policy timestamps must be rejected without a write.
+  A successful synthetic test never enters the financial ledger.
+- **End-to-end financial test:** use the provider's supported isolated test
+  transaction/refund workflow with genuine transaction/operation identities
+  (not the synthetic `de_test_` delivery IDs that are intentionally excluded
+  from the ledger). Map two test campaigns to two fixture NNs in different SRs.
+  Confirm all three levels against the provider after each action:
 
-Only the database owner/migration process should configure drive and mapping
-rows. The service role has ledger insert/read privileges, not configuration
-writes. Nizam campaign IDs are not currently configured. The app displays
-unavailable, rather than a fabricated zero, when no active drive exists.
+| Action on test NN A (NN B unchanged at $300) | NN A | SR A | National total |
+| --- | ---: | ---: | ---: |
+| Initial $500 verified donation | $500 | $500 | $800 |
+| Retry of the same delivery | $500 | $500 | $800 |
+| $350 partial refund | $150 | $150 | $450 |
+| Retry of that refund | $150 | $150 | $450 |
+| Remaining $150 refund | $0 | $0 | $300 |
 
-## Testing
+This assumes the test SRs contain only the two fixture NNs and that amounts are
+credited principal, excluding covered fees. Compare the authorized member views,
+national rankings, net totals and underlying operation IDs. Also test multi-line
+donations, out-of-order refunds, and any earlier receipts. The canonical SQL
+regression exercises these behaviors with synthetic fixtures; it does not
+prove Nizam signature verification. If Nizam cannot provide a true isolated,
+signed financial workflow, maintainers must agree on a safe equivalent test
+before enabling live ingestion; the synthetic signing probe alone cannot pass
+the financial check.
 
-- `bun run test -- src/lib/fundraising/` verifies app read/write boundaries,
-  data minimization, login-based regional scoping, signatures (synthetic
-  diagnostic only), demo animation and no-write test events.
-- `scripts/platform/test-database.sh` replays migrations and runs
-  `supabase/tests/fundraising.sql` against an empty **local** PostgreSQL
-  database. It covers privileges, multi-line donations, retries, both refund
-  arrival orders, historic standings, invalid batches and full refunds.
-- `YM_FUNDRAISING_DEMO=true` in development uses the original sample UI;
-  it never contacts the fundraising database or admits a webhook.
+## 4. Activate without duplicating earlier donations
 
-The removed Apps Script integration is still accessible in Git history.
-No existing external project, spreadsheet, or active deployment was deleted.
+The fundraising lead provides the approved goal, dates, campaign list and a
+reconciled Nizam export at a known cutoff. IT/database owner:
 
+1. Apply migration `00034_fundraising.sql` once, after approval; prepare the
+   drive with `active=false` and `accept_nizam=false`. Review and insert
+   verified mappings. Keep the existing Google dashboard running unchanged.
+2. Choose the cutover at or before the **earliest eligible donation**, not
+   simply the day the new dashboard launches. If there is earlier activity,
+   obtain all qualifying settlements and refunds, including original transaction,
+   line and refund-operation IDs. Verify amounts and timestamps using the same
+   canonical rules as the live receiver. Do not import aggregate sheet totals.
+   There is no automated historical import adapter yet: agree on an approved
+   provider export/API/replay and implement/test the historical import if needed.
+   An unreconciled historical gap blocks activation.
+3. With the verified signing adapter, set the isolated or approved live
+   environment variables and enable the mapped drive's `accept_nizam`
+   and the webhook. Backfill/replay verified operations and reconcile Nizam's
+   records through the agreed cutoff, including overlap with incoming events.
+   The ledger deduplicates by original transaction + line + operation kind/ID;
+   retries with the same facts are no-ops. Conflicting identities or amounts
+   reject the batch. Never simply add up an export and live totals.
+4. Finance and IT jointly sign off on counts and net principal at national,
+   SR and NN level, each mapped campaign's gross/fee/refund treatment, and a
+   confirmed retry. When all match, publish the drive (`active=true`) and
+   confirm member views. Only retire the previous dashboard after the new one
+   is verified and an agreed rollback window has passed.
 
-## Prepare and import the real NN campaign mappings (owner/maintainer)
+The database service role cannot change drive or mapping configuration. These
+changes are the database owner's responsibility, not a member-facing feature.
 
-The mapping tool assumes one real Nizam campaign for every active NN in this
-drive. It will not create campaigns, infer IDs from names or links, enable
-ingestion, or edit existing attribution. Obtain the real stable campaign IDs
-from Nizam once those campaigns exist, and use this read-only roster query to
-resolve the existing UUIDs:
+## 5. If totals differ
 
-```sql
-select n.id as nn_id, n.name as nn, s.name as subregion
-from public.neighbor_nets n
-join public.subregions s on s.id = n.subregion_id
-where n.is_active
-order by s.name, n.name, n.id;
-```
+**IT on-call** pauses the affected drive's ingestion immediately
+(`accept_nizam=false`); leave the active drive and read API enabled to preserve
+the last confirmed ledger totals. Disable/pause Nizam delivery if supported and
+notify the fundraising lead that the board is temporarily stale. Do not erase
+transactions, modify totals by hand, remap credited campaign IDs, or reset the
+database. The old dashboard remains available during cutover if needed.
 
-Create an untracked, private JSON manifest with the reviewed drive UUID and
-one `{"nnId":"<NN UUID>","campaignId":"<actual Nizam campaign ID>"}` entry per
-active NN in its `mappings` array. Do not commit real manifests or credentials.
-The maintenance utility generates SQL, never opens an external connection:
+**Fundraising lead** compares the provider's campaign-by-campaign IDs, settled
+principal and refunds as of the same cutoff. **IT** locates the missing or
+conflicting operations, reviews the correction on the isolated preview and
+replays the verified records from the provider with their original identities.
+Unmapped campaigns return an ignored success response; do not assume Nizam
+will automatically retry them. Recover any such eligible events explicitly
+from delivery records or export. Verify paused/failed deliveries and replay
+coverage as well. Both owners sign off on all three totals and retry behavior
+before IT enables ingestion again. Communicate the restart and monitor for
+further discrepancies.
 
-```sh
-bun scripts/platform/fundraising-campaign-mapping.ts /private/path/mapping.json > /private/path/mapping-preview.sql
-```
-
-After the reviewed migration and inactive/unenabled drive exist, have the owner
-run the generated preview using the repository's private database maintenance
-process. The preview validates complete active-roster coverage, rejects
-duplicate or synthetic IDs, missing/inactive NNs, and prior conflicting
-campaign assignments, and then rolls back the transaction. After validating
-the actual manifest and approving the database write, regenerate it with
-`--apply` for an insert-only, idempotent transaction; never run both a preview
-and a live write automatically. This does not enable Nizam delivery.
-Tested against a disposable PostgreSQL instance with fixture data.
+For environment variables, mapping commands, data schema, and test commands, see the [technical setup reference](TECHNICAL.md).

@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { isFundraisingDemo, isFundraisingOpen } from '@/lib/fundraising/config'
+import { isFundraisingDemo } from '@/lib/fundraising/config'
 import type { FundraisingViewer } from '@/lib/fundraising/region'
 
 interface ViewerAccess {
@@ -11,8 +11,8 @@ interface ViewerAccess {
  * Keep auth/placement separate from the cached national fundraising results.
  */
 export async function getFundraisingViewer(): Promise<ViewerAccess> {
-  const guest: ViewerAccess = { allowed: isFundraisingOpen(), viewer: { state: 'guest' } }
-  if (isFundraisingDemo()) return guest
+  const guest: ViewerAccess = { allowed: false, viewer: { state: 'guest' } }
+  if (isFundraisingDemo()) return { allowed: true, viewer: { state: 'guest' } }
   try {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.getUser()

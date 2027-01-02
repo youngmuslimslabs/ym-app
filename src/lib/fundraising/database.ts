@@ -19,7 +19,7 @@ function ledgerClient() {
 
 export const loadFundraisingDatabase: FundraisingLoader = async action => {
   const { data, error } = await ledgerClient().rpc('fundraising_dashboard', { p_action: action })
-  if (error || !data) throw new Error('Fundraising snapshot unavailable')
+  if (error) throw new Error('Fundraising snapshot unavailable')
   return data
 }
 

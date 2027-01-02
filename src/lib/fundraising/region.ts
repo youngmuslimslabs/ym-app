@@ -15,7 +15,7 @@ export interface RegionalCredit {
 
 export type PersonalRegion =
   | { state: 'guest' | 'unassigned' | 'unavailable'; name?: string }
-  | { state: 'ready'; name: string; memberNN: string | null; total: number; rankings: { rank: number; name: string; amount: number }[] }
+  | { state: 'ready'; name: string; srId: string; memberNNId: string | null; total: number; rankings: { id: string; rank: number; name: string; amount: number }[] }
 
 export function personalRegion(viewer: FundraisingViewer, credits: RegionalCredit[] | null): PersonalRegion {
   if (viewer.state !== 'region') return { state: viewer.state }
@@ -32,10 +32,10 @@ export function personalRegion(viewer: FundraisingViewer, credits: RegionalCredi
     entry.cents += Math.round(credit.amount * 100)
     entries.set(nn, entry)
   }
-  const ranked = [...entries.values()].sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
+  const ranked = [...entries].map(([id, entry]) => ({ id, ...entry })).sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
   return {
-    state: 'ready', name: viewer.name, memberNN: viewer.memberNN,
+    state: 'ready', name: viewer.name, srId: viewer.srId, memberNNId: viewer.memberNNId,
     total: ranked.reduce((sum, nn) => sum + nn.cents, 0) / 100,
-    rankings: ranked.map((nn, i) => ({ rank: i + 1, name: nn.name, amount: nn.cents / 100 })),
+    rankings: ranked.map((nn, i) => ({ id: nn.id, rank: i + 1, name: nn.name, amount: nn.cents / 100 })),
   }
 }

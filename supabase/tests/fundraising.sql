@@ -50,6 +50,11 @@ begin
     or jsonb_array_length(summary->'regionalStandings')<>2 then
     raise exception 'Initial totals / UUID grouping failed: %',summary;
   end if;
+
+  if not (summary->'regionalStandings' @> '[{"nnId":"00000000-0000-4000-8000-00000000f201","srId":"00000000-0000-4000-8000-00000000f101","amount":500},{"nnId":"00000000-0000-4000-8000-00000000f202","srId":"00000000-0000-4000-8000-00000000f102","amount":300}]'::jsonb)
+    or not (summary->'nn' @> '[{"name":"Shared Test NN · Fundraising Test SR East","amount":500},{"name":"Shared Test NN · Fundraising Test SR West","amount":300}]'::jsonb)
+    or not (summary->'subregions' @> '[{"name":"Fundraising Test SR East","amount":500},{"name":"Fundraising Test SR West","amount":300}]'::jsonb)
+    then raise exception 'Incorrect NN/SR attribution or totals: %',summary; end if;
   old_id:=summary->'recentDonations'->0->>'id';
   -- Partial refund changes the net leaderboard and reconstructs yesterday's rank.
   refund:=east || jsonb_build_object('eventId','refund-a','operationId','ref-1','type','transaction.refunded','amountCents',35000,'occurredAt',today);
@@ -63,6 +68,11 @@ begin
     or summary->'recentDonations'->0->>'id'<>old_id then
     raise exception 'Refund or historic rank failed: %, %',summary,recap;
   end if;
+
+  if not (summary->'regionalStandings' @> '[{"nnId":"00000000-0000-4000-8000-00000000f201","srId":"00000000-0000-4000-8000-00000000f101","amount":150},{"nnId":"00000000-0000-4000-8000-00000000f202","srId":"00000000-0000-4000-8000-00000000f102","amount":300}]'::jsonb)
+    or not (summary->'nn' @> '[{"name":"Shared Test NN · Fundraising Test SR East","amount":150},{"name":"Shared Test NN · Fundraising Test SR West","amount":300}]'::jsonb)
+    or not (summary->'subregions' @> '[{"name":"Fundraising Test SR East","amount":150},{"name":"Fundraising Test SR West","amount":300}]'::jsonb)
+    then raise exception 'Incorrect NN/SR attribution or totals: %',summary; end if;
   -- Refund before success (arrival order, not occurrence time) must not add credit.
   perform public.ingest_fundraising_nizam_lines(jsonb_build_array(refund || jsonb_build_object(
     'eventId','refund-b','transactionId','tx-b','lineId','line-b','operationId','ref-b','amountCents',10000)));
@@ -98,6 +108,11 @@ begin
   perform public.ingest_fundraising_nizam_lines(jsonb_build_array(refund || jsonb_build_object('operationId','ref-final','amountCents',15000)));
   summary:=public.fundraising_dashboard('fundraising');
   if (summary->>'total')::numeric<>400 or (summary->'nn'->0->>'amount')::numeric<>300 then raise exception 'Full refund failed'; end if;
+
+  if not (summary->'regionalStandings' @> '[{"nnId":"00000000-0000-4000-8000-00000000f201","srId":"00000000-0000-4000-8000-00000000f101","amount":100},{"nnId":"00000000-0000-4000-8000-00000000f202","srId":"00000000-0000-4000-8000-00000000f102","amount":300}]'::jsonb)
+    or not (summary->'nn' @> '[{"name":"Shared Test NN · Fundraising Test SR East","amount":100},{"name":"Shared Test NN · Fundraising Test SR West","amount":300}]'::jsonb)
+    or not (summary->'subregions' @> '[{"name":"Fundraising Test SR East","amount":100},{"name":"Fundraising Test SR West","amount":300}]'::jsonb)
+    then raise exception 'Incorrect NN/SR attribution or totals: %',summary; end if;
   perform public.ingest_fundraising_nizam_lines(jsonb_build_array(west || jsonb_build_object(
     'eventId','refund-west','type','transaction.refunded','operationId','refund-west','occurredAt',today)));
   recap:=public.fundraising_dashboard('dailyRecap');

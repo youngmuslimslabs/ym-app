@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
+import { renderFundraisingHtml } from '../src/lib/fundraising/markup'
 import { test, expect } from '@playwright/test'
 
-const dashboard = readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8')
-  .replace('__YM_FUNDRAISING_LIVE__', 'false')
+const dashboard = renderFundraisingHtml(readFileSync('src/lib/fundraising/views/dashboard.html', 'utf8'), false)
 
 for (const width of [375, 430, 768, 1280]) {
   test(`share snapshot at ${width}px: preview, download, and close`, async ({ page }) => {

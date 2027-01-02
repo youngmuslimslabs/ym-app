@@ -68,6 +68,13 @@ $mapping$;
 insert into public.fundraising_nizam_campaigns (campaign_id, drive_id, neighbor_net_id)
 select campaign_id, '${drive}', nn_id from ym_campaign_mapping_input
 on conflict (campaign_id) do nothing;
+-- Review provider IDs against the actual database roster, including same-name NNs.
+select m.campaign_id, n.id as nn_id, n.name as neighbor_net,
+       s.id as subregion_id, s.name as subregion
+from ym_campaign_mapping_input m
+join public.neighbor_nets n on n.id = m.nn_id
+join public.subregions s on s.id = n.subregion_id
+order by s.name, n.name, n.id;
 select count(*) as mapped_active_nns from public.fundraising_nizam_campaigns
 where drive_id = '${drive}';
 ${apply ? 'commit;' : 'rollback; -- dry run only: no persistent changes'}

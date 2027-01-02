@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { mayViewFundraising } from '@/lib/fundraising/access'
 import { isFundraisingDemo } from '@/lib/fundraising/config'
+import { renderFundraisingHtml } from './markup'
 import { loginUrlFor } from '@/lib/auth/next-path'
 
 /** Serve the existing campaign scoreboard as an independent same-origin document.
@@ -14,7 +15,7 @@ export async function fundraisingDocument(request: Request): Promise<Response> {
 
   const html = await readFile(path.join(process.cwd(), 'src/lib/fundraising/views/dashboard.html'), 'utf8')
 
-  return new Response(html.replace('__YM_FUNDRAISING_LIVE__', isFundraisingDemo() ? 'false' : 'true'), {
+  return new Response(renderFundraisingHtml(html, !isFundraisingDemo()), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',

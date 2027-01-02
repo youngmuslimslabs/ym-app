@@ -3,11 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
   createClient: vi.fn(),
-  open: vi.fn(() => false),
   demo: vi.fn(() => false),
 }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: mock.createClient }))
-vi.mock('@/lib/fundraising/config', () => ({ isFundraisingOpen: mock.open, isFundraisingDemo: mock.demo }))
+vi.mock('@/lib/fundraising/config', () => ({ isFundraisingDemo: mock.demo }))
 
 import { getFundraisingViewer } from './viewer'
 
@@ -32,7 +31,6 @@ function fixture(options: { email?: string | null; membership?: unknown; members
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mock.open.mockReturnValue(false)
   mock.demo.mockReturnValue(false)
 })
 describe('fundraising viewer placement', () => {
@@ -49,20 +47,20 @@ describe('fundraising viewer placement', () => {
   })
   it('supports direct SR membership, distinguishes missing and failed placement', async () => {
     fixture({ membership: { neighbor_nets: null, subregion_id: 'sr-2', subregions: { name: 'Houston' } } })
-    expect(await getFundraisingViewer()).toMatchObject({ allowed: true, viewer: { state: 'region', name: 'Houston', memberNN: null } })
+    expect(await getFundraisingViewer()).toMatchObject({ allowed: true, viewer: { state: 'region', name: 'Houston', memberNN: null, memberNNId: null, srId: 'sr-2' } })
     fixture()
     expect(await getFundraisingViewer()).toEqual({ allowed: true, viewer: { state: 'unassigned' } })
     fixture({ membershipError: true })
     expect(await getFundraisingViewer()).toEqual({ allowed: true, viewer: { state: 'unavailable' } })
   })
-  it('never queries membership for guests or outside accounts, even when national view is public', async () => {
+  it('denies guests and outside accounts; only isolated development demo bypasses authentication', async () => {
     const { query } = fixture({ email: null })
     expect(await getFundraisingViewer()).toEqual({ allowed: false, viewer: { state: 'guest' } })
-    mock.open.mockReturnValue(true)
-    expect(await getFundraisingViewer()).toEqual({ allowed: true, viewer: { state: 'guest' } })
     expect(query).not.toHaveBeenCalled()
     const outsider = fixture({ email: 'outside@example.test' })
-    expect(await getFundraisingViewer()).toEqual({ allowed: true, viewer: { state: 'guest' } })
+    expect(await getFundraisingViewer()).toEqual({ allowed: false, viewer: { state: 'guest' } })
     expect(outsider.query).not.toHaveBeenCalled()
+    mock.demo.mockReturnValue(true)
+    expect(await getFundraisingViewer()).toEqual({ allowed: true, viewer: { state: 'guest' } })
   })
 })

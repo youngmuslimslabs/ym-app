@@ -1,7 +1,5 @@
-/** Only the campaign display and its two read-only API endpoints can be opened publicly.
- * No other YM routes or Supabase member records are included.
- */
-const OPEN_PATHS = new Set([
+/** Only local development demo paths bypass member authentication. */
+const DEMO_PATHS = new Set([
   '/fundraising',
   '/api/fundraising/summary',
   '/api/fundraising/recap',
@@ -11,12 +9,8 @@ export function isFundraisingDemo(env: NodeJS.ProcessEnv = process.env): boolean
   return env.NODE_ENV === 'development' && env.YM_FUNDRAISING_DEMO === 'true'
 }
 
-export function isFundraisingOpen(env: NodeJS.ProcessEnv = process.env): boolean {
-  return isFundraisingDemo(env) || env.YM_FUNDRAISING_PUBLIC === 'true'
-}
-
-export function isOpenFundraisingPath(pathname: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return isFundraisingOpen(env) && OPEN_PATHS.has(pathname.replace(/\/$/, ''))
+export function isFundraisingDemoPath(pathname: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return isFundraisingDemo(env) && DEMO_PATHS.has(pathname.replace(/\/$/, ''))
 }
 
 export interface FundraisingConfig {
